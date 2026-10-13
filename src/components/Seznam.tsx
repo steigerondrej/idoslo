@@ -221,12 +221,12 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
   async function pozvat() {
     if (!domacnost) return;
     const odkaz = `${window.location.origin}/?pozvanka=${domacnost.kod_pozvanky}`;
-    const text = `Přidej se k nám do iDošlo (${domacnost.nazev}): ${odkaz}`;
+    const text = `Přidej se k nám do iDošlo (${domacnost.nazev}): ${odkaz}\n\nAppku si přidej na plochu (Safari → Sdílet → Přidat na plochu). Když se tě zeptá na pozvánku, kód je: ${domacnost.kod_pozvanky}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: "iDošlo", text, url: odkaz });
+        await navigator.share({ title: "iDošlo", text });
       } else {
-        await navigator.clipboard.writeText(odkaz);
+        await navigator.clipboard.writeText(text);
         ukaz("Odkaz na pozvánku je zkopírovaný.");
       }
     } catch {
@@ -260,6 +260,9 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
               <div className="absolute right-0 mt-1 w-56 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
                 <button type="button" onClick={pozvat} className="block w-full px-4 py-3 text-left active:bg-zinc-100 dark:active:bg-zinc-800">
                   Pozvat do domácnosti
+                  {domacnost && (
+                    <span className="block text-xs text-zinc-500">Kód pozvánky: {domacnost.kod_pozvanky}</span>
+                  )}
                 </button>
                 <button
                   type="button"
