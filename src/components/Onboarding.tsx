@@ -9,19 +9,34 @@ import {
   zajistitPrihlaseni,
   type UlozenyKosik,
 } from "@/lib/kosik";
+import KosikIkona, { IKONY_KOSIKU, VYCHOZI_IKONA } from "./KosikIkona";
 import Postavicky from "./Postavicky";
 import { Karta, Logo, Pole, Tlacitko } from "./ui";
 
 // Úvodní obrazovka a vstup do košíku: uložený košík jedním klepnutím, kód košíku, nebo nový košík.
 // Žádný e-mail ani heslo: telefon dostane anonymní účet, přístup dává kód košíku (D21).
 
+// Návrhy názvu košíku: pár obyčejných a pár pro radost.
+const NAVRHY_NAZVU = [
+  "Doma",
+  "Chalupa",
+  "Lednice na dálku",
+  "Velitelství spíže",
+  "Operace Nákup",
+  "Kdo snědl poslední jogurt",
+  "Tým Rohlík",
+  "Spíž snů",
+  "Máslo nedošlo",
+  "U Hladových",
+];
+
 type Clen = UlozenyKosik["clenove"][number];
 type Krok =
   | { k: "start" }
   | { k: "kod" }
-  | { k: "kdo"; kod: string; nazev: string; clenove: Clen[] }
+  | { k: "kdo"; kod: string; nazev: string; ikona: string | null; clenove: Clen[] }
   | { k: "novy" }
-  | { k: "hotovo"; domacnostId: string; nazev: string; kod: string };
+  | { k: "hotovo"; domacnostId: string; nazev: string; kod: string; ikona: string };
 
 export default function Onboarding({
   ulozeny: ulozenyPuvodni,
@@ -45,6 +60,7 @@ export default function Onboarding({
   const [kod, setKod] = useState(kodZOdkazu ? formatKod(kodZOdkazu) : "");
   const [jmeno, setJmeno] = useState("");
   const [nazevKosiku, setNazevKosiku] = useState("");
+  const [ikona, setIkona] = useState(VYCHOZI_IKONA);
   const [chyba, setChyba] = useState<string | null>(null);
   const [pracuji, setPracuji] = useState(false);
 
@@ -85,8 +101,8 @@ export default function Onboarding({
       setChyba("Košík s tímhle kódem neexistuje. Zkontroluj ho prosím.");
       return;
     }
-    const k = data as { nazev: string; clenove: Clen[] };
-    jdi({ k: "kdo", kod, nazev: k.nazev, clenove: k.clenove });
+    const k = data as { nazev: string; ikona?: string; clenove: Clen[] };
+    jdi({ k: "kdo", kod, nazev: k.nazev, ikona: k.ikona ?? null, clenove: k.clenove });
   }
 
   async function vstoupit(e: React.FormEvent | null, puvodni?: Clen) {
@@ -116,8 +132,9 @@ export default function Onboarding({
       return;
     }
     const { data: id, error } = await supabase.rpc("zalozit_domacnost", {
-      p_nazev: nazevKosiku || "Náš košík",
+      p_nazev: nazevKosiku.trim() || "Doma",
       p_jmeno: jmeno,
+      p_ikona: ikona,
     });
     if (error || !id) {
       setPracuji(false);
@@ -126,7 +143,7 @@ export default function Onboarding({
     }
     const { data: dom } = await supabase.from("domacnosti").select("nazev, kod_pozvanky").eq("id", id).single();
     setPracuji(false);
-    jdi({ k: "hotovo", domacnostId: id as string, nazev: dom?.nazev ?? nazevKosiku, kod: dom?.kod_pozvanky ?? "" });
+    jdi({ k: "hotovo", domacnostId: id as string, nazev: dom?.nazev ?? nazevKosiku, kod: dom?.kod_pozvanky ?? "", ikona });
   }
 
   const zpet = (
@@ -141,23 +158,36 @@ export default function Onboarding({
         krok.k === "start" ? "justify-center" : ""
       }`}
     >
-      <div className="flex w-full max-w-sm flex-col items-center">
-        <Postavicky className={`w-full ${krok.k === "start" ? "max-w-[400px]" : "max-w-[340px]"}`} />
-        <div className="mt-3 flex flex-col items-center text-center">
-          <Logo velke />
-          <p className="mt-3 max-w-[19rem] text-[1.05rem] leading-snug text-tlumena">
-            Aby se z obchodu nosilo všechno, pro co se šlo. Ne jen to, na co si kdo vzpomene.
-          </p>
+      {krok.k === "start" ? (
+        <div className="flex w-full max-w-sm flex-col items-center">
+          <Postavicky className="w-full max-w-[400px]" />
+          <div className="mt-3 flex flex-col items-center text-center">
+            <Logo velke />
+            <p className="mt-3 max-w-[19rem] text-[1.05rem] leading-snug text-tlumena">
+              Aby se z obchodu nosilo všechno, pro co se šlo. Ne jen to, na co si kdo vzpomene.
+            </p>
+          </div>
         </div>
-      </div>
+      ) : (
+        // Na dalších krocích jen malá hlavička, ať klávesnice nepřekryje formulář.
+        <div className="flex w-full max-w-sm items-center justify-between">
+          <Logo />
+          <Postavicky className="w-36" />
+        </div>
+      )}
 
-      <div className="mt-8 w-full max-w-sm">
+      <div className={`w-full max-w-sm ${krok.k === "start" ? "mt-8" : "mt-4"}`}>
         {krok.k === "start" && (
           <div className="flex flex-col gap-3">
             {ulozeny && (
               <Karta>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-tlumena">Tvůj košík</p>
-                <p className="mt-1 text-2xl font-extrabold tracking-tight">{ulozeny.nazev}</p>
+                <div className="flex items-center gap-3">
+                  <KosikIkona id={ulozeny.ikona} className="h-16 w-16 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-tlumena">Tvůj košík</p>
+                    <p className="truncate text-2xl font-extrabold tracking-tight">{ulozeny.nazev}</p>
+                  </div>
+                </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {ulozeny.clenove.map((c) => (
                     <span key={c.user_id} className="rounded-full bg-akcent-svetle px-2.5 py-1 text-sm font-bold text-akcent">
@@ -223,8 +253,13 @@ export default function Onboarding({
         {krok.k === "kdo" && (
           <Karta>
             {zpet}
-            <p className="text-sm text-tlumena">Vstupuješ do košíku</p>
-            <p className="text-2xl font-extrabold tracking-tight">{krok.nazev}</p>
+            <div className="flex items-center gap-3">
+              <KosikIkona id={krok.ikona} className="h-14 w-14 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-sm text-tlumena">Vstupuješ do košíku</p>
+                <p className="truncate text-2xl font-extrabold tracking-tight">{krok.nazev}</p>
+              </div>
+            </div>
 
             {krok.clenove.length > 0 && (
               <div className="mt-5">
@@ -269,28 +304,66 @@ export default function Onboarding({
         {krok.k === "novy" && (
           <Karta>
             {zpet}
-            <form onSubmit={zalozit} className="flex flex-col gap-3">
-              <label className="text-sm font-bold" htmlFor="nazev">
-                Jak se košík bude jmenovat?
-              </label>
-              <Pole
-                id="nazev"
-                value={nazevKosiku}
-                onChange={(e) => setNazevKosiku(e.target.value)}
-                placeholder="Třeba Doma, Chalupa…"
-              />
-              <label className="mt-1 text-sm font-bold" htmlFor="jmeno-novy">
+            <form onSubmit={zalozit} className="flex flex-col">
+              <label className="text-lg font-extrabold" htmlFor="jmeno-novy">
                 Jak ti říkat?
               </label>
               <Pole
                 id="jmeno-novy"
+                className="mt-2"
                 required
+                autoFocus
                 autoComplete="given-name"
                 value={jmeno}
                 onChange={(e) => setJmeno(e.target.value)}
                 placeholder="Tvoje jméno"
               />
-              <Tlacitko type="submit" disabled={pracuji || !jmeno.trim()}>
+              <p className="mt-1.5 text-sm text-tlumena">Takhle tě uvidí ostatní v košíku.</p>
+
+              <label className="mt-6 text-lg font-extrabold" htmlFor="nazev">
+                Jak se košík bude jmenovat?
+              </label>
+              <Pole
+                id="nazev"
+                className="mt-2"
+                value={nazevKosiku}
+                onChange={(e) => setNazevKosiku(e.target.value)}
+                placeholder="Doma"
+              />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {NAVRHY_NAZVU.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setNazevKosiku(n)}
+                    className={`rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
+                      nazevKosiku === n ? "bg-akcent text-white" : "bg-povrch-2 text-inkoust active:bg-linka"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+
+              <p className="mt-6 text-lg font-extrabold">Vyber obrázek košíku</p>
+              <div className="mt-2 grid grid-cols-5 gap-2">
+                {IKONY_KOSIKU.map((i) => (
+                  <button
+                    key={i.id}
+                    type="button"
+                    aria-label={i.nazev}
+                    aria-pressed={ikona === i.id}
+                    onClick={() => setIkona(i.id)}
+                    className={`aspect-square rounded-2xl p-1 transition-all ${
+                      ikona === i.id ? "bg-akcent-svetle ring-2 ring-akcent" : "bg-povrch-2 active:scale-95"
+                    }`}
+                  >
+                    <KosikIkona id={i.id} className="h-full w-full" />
+                  </button>
+                ))}
+              </div>
+
+              <Tlacitko type="submit" className="mt-6 py-4 text-lg" disabled={pracuji || !jmeno.trim()}>
                 {pracuji ? "Zakládám…" : "Založit košík"}
               </Tlacitko>
             </form>
@@ -299,7 +372,8 @@ export default function Onboarding({
 
         {krok.k === "hotovo" && (
           <Karta>
-            <p className="text-2xl font-extrabold tracking-tight">Košík je připravený 🎉</p>
+            <KosikIkona id={krok.ikona} className="mx-auto h-24 w-24" />
+            <p className="mt-2 text-center text-2xl font-extrabold tracking-tight">Košík je připravený 🎉</p>
             <p className="mt-2 text-tlumena">Pošli ostatním odkaz nebo kód. Kdokoli v košíku může zvát další.</p>
             <div className="mt-4 rounded-2xl bg-akcent-svetle py-4 text-center">
               <p className="text-xs font-extrabold uppercase tracking-wider text-akcent">Kód košíku</p>

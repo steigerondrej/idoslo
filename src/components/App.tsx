@@ -51,7 +51,7 @@ export default function App() {
       return;
     }
     const [{ data: dom }, { data: clenove }] = await Promise.all([
-      supabase.from("domacnosti").select("nazev, kod_pozvanky").eq("id", clen.domacnost_id).single(),
+      supabase.from("domacnosti").select("nazev, kod_pozvanky, ikona").eq("id", clen.domacnost_id).single(),
       supabase.from("clenove").select("user_id, jmeno, iniciala").eq("domacnost_id", clen.domacnost_id).order("vytvoreno"),
     ]);
     setStav({
@@ -61,6 +61,7 @@ export default function App() {
         domacnostId: clen.domacnost_id,
         nazev: dom?.nazev ?? "Košík",
         kod: dom?.kod_pozvanky ?? "",
+        ikona: dom?.ikona ?? null,
         clenove: clenove ?? [],
       },
     });

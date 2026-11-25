@@ -41,6 +41,7 @@ export type UlozenyKosik = {
   domacnostId: string;
   nazev: string;
   kod: string;
+  ikona: string | null;
   clenove: { user_id: string; jmeno: string; iniciala: string }[];
 };
 
