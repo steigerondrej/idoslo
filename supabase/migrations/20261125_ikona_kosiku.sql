@@ -1,12 +1,10 @@
 -- iDošlo: obrázek košíku (košík s veselými potravinami), vybírá se při založení.
--- Zpětně kompatibilní: stávající košíky dostanou výchozí obrázek, starší appka volá
--- zalozit_domacnost bez p_ikona a funguje dál.
+-- Spuštěno 2026-11-25. Nová funkce zalozit_kosik vedle staré zalozit_domacnost(text, text):
+-- odstranění staré funkce Supabase přes MCP dvakrát odmítl, stará zůstává nepoužívaná (uklidit ručně v SQL editoru).
 
 alter table public.domacnosti add column if not exists ikona text not null default 'kosik-zelenina';
 
-drop function if exists public.zalozit_domacnost(text, text);
-
-create or replace function public.zalozit_domacnost(p_nazev text, p_jmeno text, p_ikona text default 'kosik-zelenina')
+create or replace function public.zalozit_kosik(p_nazev text, p_jmeno text, p_ikona text)
 returns uuid
 language plpgsql security definer set search_path = ''
 as $$
@@ -26,8 +24,8 @@ begin
   return v_id;
 end $$;
 
-revoke execute on function public.zalozit_domacnost(text, text, text) from public, anon;
-grant execute on function public.zalozit_domacnost(text, text, text) to authenticated;
+revoke execute on function public.zalozit_kosik(text, text, text) from public, anon;
+grant execute on function public.zalozit_kosik(text, text, text) to authenticated;
 
 -- Vstup kódem ukáže i obrázek košíku.
 create or replace function public.kosik_podle_kodu(p_kod text)

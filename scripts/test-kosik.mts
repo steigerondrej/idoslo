@@ -13,7 +13,7 @@ const A = telefon(), B = telefon(), C = telefon(), cizi = telefon();
 const idA = await prihlasit(A);
 ok(!!idA, "Telefon A: anonymní přihlášení bez e-mailu");
 
-const { data: dom, error: e1 } = await A.rpc("zalozit_domacnost", { p_nazev: "Test Claude", p_jmeno: "Tester A" });
+const { data: dom, error: e1 } = await A.rpc("zalozit_kosik", { p_nazev: "Test Claude", p_jmeno: "Tester A", p_ikona: "kosik-ovoce" });
 ok(!e1 && !!dom, "A založí košík „Test Claude“");
 const { data: d } = await A.from("domacnosti").select("kod_pozvanky").eq("id", dom).single();
 const kod = d!.kod_pozvanky as string;
@@ -27,6 +27,7 @@ const zapis = `${kod.slice(0, 4).toLowerCase()}-${kod.slice(4).toLowerCase()}`;
 const { data: info } = await B.rpc("kosik_podle_kodu", { p_kod: zapis });
 ok((info as { nazev: string })?.nazev === "Test Claude", `B najde košík kódem napsaným malými písmeny (${zapis})`);
 ok((info as { clenove: unknown[] })?.clenove.length === 1, "B vidí, kdo už v košíku je (Tester A)");
+ok((info as { ikona: string })?.ikona === "kosik-ovoce", "B vidí obrázek košíku (banán a jablko)");
 const { data: spatne } = await B.rpc("kosik_podle_kodu", { p_kod: "XXXX-YYYY" });
 ok(spatne === null, "Špatný kód nenajde nic");
 const { error: e3 } = await B.rpc("pridat_se", { p_kod: zapis, p_jmeno: "Tester B" });

@@ -131,7 +131,7 @@ export default function Onboarding({
       setChyba(chybaPrihlaseni);
       return;
     }
-    const { data: id, error } = await supabase.rpc("zalozit_domacnost", {
+    const { data: id, error } = await supabase.rpc("zalozit_kosik", {
       p_nazev: nazevKosiku.trim() || "Doma",
       p_jmeno: jmeno,
       p_ikona: ikona,
