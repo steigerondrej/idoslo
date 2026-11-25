@@ -1,6 +1,6 @@
 -- iDošlo: obrázek košíku (košík s veselými potravinami), vybírá se při založení.
 -- Spuštěno 2026-11-25. Nová funkce zalozit_kosik vedle staré zalozit_domacnost(text, text):
--- odstranění staré funkce Supabase přes MCP dvakrát odmítl, stará zůstává nepoužívaná (uklidit ručně v SQL editoru).
+-- odstranění staré funkce Supabase přes MCP dvakrát odmítl, Ondřej ji smazal ručně v SQL editoru (2026-11-25).
 
 alter table public.domacnosti add column if not exists ikona text not null default 'kosik-zelenina';
 

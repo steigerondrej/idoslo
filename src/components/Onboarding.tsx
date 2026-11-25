@@ -11,6 +11,7 @@ import {
 } from "@/lib/kosik";
 import KosikIkona, { IKONY_KOSIKU, VYCHOZI_IKONA } from "./KosikIkona";
 import Postavicky from "./Postavicky";
+import { KodKosiku, Konfety, QrPozvanka } from "./Pozvanka";
 import { Karta, Logo, Pole, Tlacitko } from "./ui";
 
 // Úvodní obrazovka a vstup do košíku: uložený košík jedním klepnutím, kód košíku, nebo nový košík.
@@ -61,6 +62,7 @@ export default function Onboarding({
   const [jmeno, setJmeno] = useState("");
   const [nazevKosiku, setNazevKosiku] = useState("");
   const [ikona, setIkona] = useState(VYCHOZI_IKONA);
+  const [qr, setQr] = useState(false);
   const [chyba, setChyba] = useState<string | null>(null);
   const [pracuji, setPracuji] = useState(false);
 
@@ -372,19 +374,30 @@ export default function Onboarding({
 
         {krok.k === "hotovo" && (
           <Karta>
-            <KosikIkona id={krok.ikona} className="mx-auto h-24 w-24" />
-            <p className="mt-2 text-center text-2xl font-extrabold tracking-tight">Košík je připravený 🎉</p>
-            <p className="mt-2 text-tlumena">Pošli ostatním odkaz nebo kód. Kdokoli v košíku může zvát další.</p>
-            <div className="mt-4 rounded-2xl bg-akcent-svetle py-4 text-center">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-akcent">Kód košíku</p>
-              <p className="mt-1 text-3xl font-extrabold tracking-[0.15em] text-inkoust">{formatKod(krok.kod)}</p>
+            <div className="relative">
+              <Konfety />
+              <KosikIkona id={krok.ikona} className="oslava mx-auto h-24 w-24" />
             </div>
-            <Tlacitko className="mt-4 w-full" onClick={() => sdiletPozvanku(krok.nazev, krok.kod)}>
-              Pozvat ostatní
-            </Tlacitko>
-            <Tlacitko varianta="vedlejsi" className="mt-2 w-full" onClick={() => onOtevrit(krok.domacnostId)}>
+            <p className="mt-2 text-center text-2xl font-extrabold tracking-tight">Košík je připravený 🎉</p>
+            <p className="mt-2 text-center text-tlumena">
+              Pošli ostatním odkaz. Otevřou ho, napíšou jméno a jsou v košíku s tebou.
+            </p>
+            <div className="mt-4">
+              <KodKosiku kod={krok.kod} />
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Tlacitko varianta="vedlejsi" onClick={() => sdiletPozvanku(krok.nazev, krok.kod)}>
+                Poslat odkaz
+              </Tlacitko>
+              <Tlacitko varianta="vedlejsi" onClick={() => setQr(true)}>
+                Ukázat QR
+              </Tlacitko>
+            </div>
+            <Tlacitko className="mt-3 w-full py-4 text-lg" onClick={() => onOtevrit(krok.domacnostId)}>
               Otevřít košík
             </Tlacitko>
+            <p className="mt-3 text-center text-sm text-tlumena">Kód a pozvánku najdeš kdykoli v menu košíku.</p>
+            {qr && <QrPozvanka nazev={krok.nazev} kod={krok.kod} onZavrit={() => setQr(false)} />}
           </Karta>
         )}
 
