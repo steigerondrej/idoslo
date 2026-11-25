@@ -41,7 +41,7 @@ export default function Postavicka({
   }
   return (
     <span className={`flex items-center justify-center rounded-full bg-akcent-svetle ${className}`}>
-      <svg viewBox="-17 2 34 34" className="h-[88%] w-[88%]" role="img" aria-label={p.nazev}>
+      <svg viewBox="-17 2 34 34" className="kresba h-[88%] w-[88%]" role="img" aria-label={p.nazev}>
         {POTRAVINY[p.id]}
       </svg>
     </span>

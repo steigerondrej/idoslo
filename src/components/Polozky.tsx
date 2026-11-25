@@ -1,11 +1,12 @@
 "use client";
 
+import { EmojiPolozky } from "./Emoji";
 import { useRef, useState } from "react";
 import { kdyPridano } from "@/lib/cas";
 import { KATEGORIE, barvaKategorie } from "@/lib/kategorie";
-import { emojiPolozky } from "@/lib/katalog";
 import type { Clen, Polozka } from "@/lib/typy";
 import Postavicka from "./Postavicka";
+import { useTema } from "@/lib/tema";
 
 // Řádek položky: ťuknutí = do košíku (a zpět), ťuknutí na ikonu = detail,
 // táhnutí doprava = koupeno, doleva = smazat.
@@ -15,17 +16,20 @@ const PRAH = 90; // kolik pixelů táhnout, než se akce provede
 export function Radek({
   p,
   kdo,
+  novy = false,
   onPrepnout,
   onSmazat,
   onDetail,
 }: {
   p: Polozka;
   kdo: Clen | undefined;
+  novy?: boolean;
   onPrepnout: () => void;
   onSmazat: () => void;
   onDetail: () => void;
 }) {
   const vKosiku = p.stav === "v_kosiku";
+  const { tema } = useTema();
   const [posun, setPosun] = useState(0);
   const [tahne, setTahne] = useState(false);
   const start = useRef<{ x: number; y: number; vodorovne: boolean | null } | null>(null);
@@ -97,23 +101,34 @@ export function Radek({
       </div>
 
       <div
-        className={`relative flex touch-pan-y items-center gap-3 bg-povrch px-3 py-2.5 select-none ${tahne ? "" : "transition-transform duration-200"}`}
+        className={`relative flex touch-pan-y items-center gap-3 bg-povrch px-3 py-2.5 select-none ${tahne ? "" : "transition-transform duration-200"} ${novy ? "novy-radek" : ""}`}
         style={{ transform: posun ? `translateX(${posun}px)` : undefined }}
         onPointerDown={dolu}
         onPointerMove={pohyb}
         onPointerUp={nahoru}
         onPointerCancel={nahoru}
       >
-        <button
-          type="button"
-          onClick={klik(onPrepnout)}
-          aria-label={vKosiku ? "Vrátit na seznam" : "Do košíku"}
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
-            vKosiku ? "border-akcent bg-akcent text-white" : "border-linka active:border-akcent"
-          }`}
-        >
-          {vKosiku && "✓"}
-        </button>
+        {tema === "terminal" ? (
+          <button
+            type="button"
+            onClick={klik(onPrepnout)}
+            aria-label={vKosiku ? "Vrátit na seznam" : "Do košíku"}
+            className="w-9 shrink-0 text-left text-base font-bold text-akcent"
+          >
+            {vKosiku ? "[x]" : "[ ]"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={klik(onPrepnout)}
+            aria-label={vKosiku ? "Vrátit na seznam" : "Do košíku"}
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
+              vKosiku ? "border-akcent bg-akcent text-na-akcentu" : "border-linka active:border-akcent"
+            }`}
+          >
+            {vKosiku && "✓"}
+          </button>
+        )}
         <button
           type="button"
           onClick={klik(onDetail)}
@@ -122,7 +137,7 @@ export function Radek({
             vKosiku ? "opacity-40 grayscale" : ""
           }`}
         >
-          {emojiPolozky(p.nazev, p.kategorie)}
+          <EmojiPolozky nazev={p.nazev} kategorie={p.kategorie} />
         </button>
         <button type="button" onClick={klik(onPrepnout)} className="min-w-0 flex-1 py-1 text-left">
           <span className={`block truncate text-base font-semibold ${vKosiku ? "font-normal text-tlumena line-through" : ""}`}>
@@ -199,7 +214,7 @@ export function DetailPolozky({
       >
         <div className="flex items-center gap-3">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-povrch-2 text-3xl">
-            {emojiPolozky(nazev, kategorie)}
+            <EmojiPolozky nazev={nazev} kategorie={kategorie} />
           </span>
           <input
             value={nazev}
@@ -237,7 +252,7 @@ export function DetailPolozky({
                 key={j}
                 type="button"
                 onClick={() => setJednotka(jednotka === j ? "" : j)}
-                className={`rounded-full px-2.5 py-1.5 text-sm font-semibold ${jednotka === j ? "bg-akcent text-white" : "bg-povrch-2"}`}
+                className={`tlacitko rounded-full px-2.5 py-1.5 text-sm font-semibold ${jednotka === j ? "bg-akcent text-na-akcentu" : "bg-povrch-2"}`}
               >
                 {j}
               </button>
@@ -264,7 +279,7 @@ export function DetailPolozky({
                 kategorie === k.id ? "bg-inkoust text-pozadi" : "bg-povrch-2"
               }`}
             >
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: barvaKategorie(k.id) }} />
+              <span className="tecka-kategorie h-2 w-2 rounded-full" style={{ backgroundColor: barvaKategorie(k.id) }} />
               {k.nazev}
             </button>
           ))}
@@ -277,7 +292,7 @@ export function DetailPolozky({
           <button
             type="button"
             onClick={ulozit}
-            className="flex-1 rounded-2xl bg-akcent py-3.5 text-base font-bold text-white active:bg-akcent-tmave"
+            className="tlacitko flex-1 rounded-2xl bg-akcent py-3.5 text-base font-bold text-na-akcentu active:bg-akcent-tmave"
           >
             Hotovo
           </button>

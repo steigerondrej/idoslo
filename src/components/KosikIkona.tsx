@@ -1,6 +1,25 @@
+"use client";
+
+import { useTema } from "@/lib/tema";
+
 // Obrázek košíku: proutěný košík a v něm veselé potraviny. Každý košík si jeden vybere při založení.
 
 function Tvar({ y }: { y: number }) {
+  const { tema } = useTema();
+  if (tema === "hrdina") {
+    // superhrdinská maska přes oči
+    return (
+      <g>
+        <path
+          d={`M-6.6 ${y - 1.1} Q-3.3 ${y - 3.6} 0 ${y - 1.5} Q3.3 ${y - 3.6} 6.6 ${y - 1.1} L6.2 ${y + 1.6} Q3.2 ${y + 0.5} 0 ${y + 1.3} Q-3.2 ${y + 0.5} -6.2 ${y + 1.6}Z`}
+          fill="#111"
+        />
+        <ellipse cx={-2.6} cy={y} rx={1.25} ry={0.95} fill="#fff" />
+        <ellipse cx={2.6} cy={y} rx={1.25} ry={0.95} fill="#fff" />
+        <path d={`M-1.7 ${y + 2.6} Q0 ${y + 4.1} 1.7 ${y + 2.6}`} stroke="#2a2238" strokeWidth={1} strokeLinecap="round" fill="none" />
+      </g>
+    );
+  }
   return (
     <g>
       <circle cx={-2.4} cy={y} r={1.1} fill="#2a2238" />
@@ -133,7 +152,7 @@ export default function KosikIkona({ id, className = "" }: { id: string | null |
   const pozice = ikona.obsah.length === 3 ? [19, 32, 45] : [24, 40];
   const meritko = ikona.obsah.length === 3 ? 0.82 : 1;
   return (
-    <svg viewBox="0 0 64 64" className={className} role="img" aria-label={`Košík: ${ikona.nazev}`}>
+    <svg viewBox="0 0 64 64" className={`kresba ${className}`} role="img" aria-label={`Košík: ${ikona.nazev}`}>
       {/* ucho košíku */}
       <path d="M14 31 C14 4 50 4 50 31" stroke="#b5763b" strokeWidth="3.2" fill="none" strokeLinecap="round" />
       {ikona.obsah.map((p, i) => (

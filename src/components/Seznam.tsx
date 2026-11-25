@@ -1,5 +1,6 @@
 "use client";
 
+import { EmojiPolozky } from "./Emoji";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { barvaKategorie, nazevKategorie, poradiKategorie } from "@/lib/kategorie";
@@ -10,9 +11,11 @@ import { DetailPolozky, Radek } from "./Polozky";
 import RezimNakupu from "./RezimNakupu";
 import PanelKosiku, { POPIS_UKLIDU } from "./PanelKosiku";
 import Navod, { KLIC_NAVOD } from "./Navod";
+import { hlaska, useTema } from "@/lib/tema";
+import Vybuch, { vybuchnout } from "./Vybuch";
 import { Konfety } from "./Pozvanka";
 import Postavicka from "./Postavicka";
-import { emojiPolozky, hledatVKatalogu, najdiVKatalogu } from "@/lib/katalog";
+import { hledatVKatalogu, najdiVKatalogu } from "@/lib/katalog";
 import { normalizuj, sVelkym } from "@/lib/text";
 import { formatKod, sdiletPozvanku } from "@/lib/kosik";
 import { kdyPridano } from "@/lib/cas";
@@ -55,6 +58,8 @@ export default function Seznam({
   const hlavicka = useRef<HTMLElement>(null);
   const [vyskaHlavicky, setVyskaHlavicky] = useState(0);
   const [panel, setPanel] = useState(false);
+  const { tema } = useTema();
+  const [noveId, setNoveId] = useState<string | null>(null);
   // Úvodní návod: poprvé na tomhle telefonu sám, pak z panelu Košík.
   const [navod, setNavod] = useState(() => {
     try {
@@ -253,6 +258,9 @@ export default function Seznam({
     };
     setPolozky((p) => [...p, nova]);
     navigator.vibrate?.(15);
+    setNoveId(nova.id);
+    setTimeout(() => setNoveId((x) => (x === nova.id ? null : x)), 1200);
+    if (tema === "terminal" || tema === "hrdina") ukaz(hlaska(tema, "pridano", nazev));
     const { error } = await supabase.from("polozky").insert({
       id: nova.id,
       seznam_id: nova.seznam_id,
@@ -281,6 +289,7 @@ export default function Seznam({
       odskrtnuto: doKosiku ? new Date().toISOString() : null,
     };
     setPolozky((vse) => vse.map((x) => (x.id === p.id ? { ...x, ...zmena } : x)));
+    if (doKosiku && tema === "hrdina") vybuchnout();
     const { error } = await supabase.from("polozky").update(zmena).eq("id", p.id);
     if (error && seznamId) {
       ukaz("Změnu se nepodařilo uložit.");
@@ -291,7 +300,7 @@ export default function Seznam({
   function prepnout(p: Polozka) {
     const doKosiku = p.stav === "koupit";
     nastavitStav(p, doKosiku);
-    if (doKosiku) ukaz(`Koupeno: ${p.nazev}`, { popis: "Vrátit", fn: () => nastavitStav(p, false) });
+    if (doKosiku) ukaz(hlaska(tema, "koupeno", p.nazev), { popis: "Vrátit", fn: () => nastavitStav(p, false) });
   }
 
   async function smazat(p: Polozka) {
@@ -303,7 +312,7 @@ export default function Seznam({
       nactiPolozky(seznamId);
       return;
     }
-    ukaz(`Smazáno: ${p.nazev}`, {
+    ukaz(hlaska(tema, "smazano", p.nazev), {
       popis: "Vrátit",
       fn: async () => {
         setPolozky((vse) => [...vse, p]);
@@ -346,7 +355,8 @@ export default function Seznam({
     } else {
       setOslava(true);
       setTimeout(() => setOslava(false), 1600);
-      ukaz(`Nákup uzavřený, ${pocetKoupenych} ${pocetKoupenych === 1 ? "věc" : pocetKoupenych < 5 ? "věci" : "věcí"} v historii 🎉`);
+      const kolik = `${pocetKoupenych} ${pocetKoupenych === 1 ? "věc" : pocetKoupenych < 5 ? "věci" : "věcí"}`;
+      ukaz(tema === "levandule" ? `Nákup uzavřený, ${kolik} v historii 🎉` : hlaska(tema, "uzavreno", kolik));
     }
   }
 
@@ -390,7 +400,10 @@ export default function Seznam({
         <div className="flex items-center gap-3">
           <KosikIkona id={domacnost?.ikona} className="h-12 w-12 shrink-0" />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-2xl leading-tight font-extrabold tracking-tight">{domacnost?.nazev ?? ""}</h1>
+            <h1 className="truncate text-2xl leading-tight font-extrabold tracking-tight">
+              <span className="nadpis-tecka">{domacnost?.nazev ?? ""}</span>
+              <span className="terminal-kurzor" />
+            </h1>
             <div className="mt-0.5 flex items-center gap-2">
               <div className="flex -space-x-1.5">
                 {clenove.slice(0, 6).map((c) => (
@@ -410,9 +423,9 @@ export default function Seznam({
             <button
               type="button"
               onClick={() => setRezim(true)}
-              className="shrink-0 rounded-full bg-akcent px-3.5 py-2 text-sm font-bold text-white shadow-sm active:bg-akcent-tmave"
+              className="tlacitko shrink-0 rounded-full bg-akcent px-3.5 py-2 text-sm font-bold text-na-akcentu shadow-sm active:bg-akcent-tmave"
             >
-              🛒 Nakoupit
+              <span className="ikona-emoji">🛒</span> Nakoupit
             </button>
           )}
           <div className="relative">
@@ -454,7 +467,7 @@ export default function Seznam({
                 style={{ top: vyskaHlavicky }}
                 aria-expanded={!sbaleno}
               >
-                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: barvaKategorie(kat) }} aria-hidden />
+                <span className="tecka-kategorie h-2.5 w-2.5 rounded-full" style={{ backgroundColor: barvaKategorie(kat) }} aria-hidden />
                 {nazevKategorie(kat)}
                 <span className="font-bold text-tlumena/70">· {polozkyKat.length}</span>
                 <span className={`ml-auto text-base transition-transform ${sbaleno ? "-rotate-90" : ""}`} aria-hidden>
@@ -468,6 +481,7 @@ export default function Seznam({
                       key={p.id}
                       p={p}
                       kdo={clen(p.pridal)}
+                      novy={p.id === noveId}
                       onPrepnout={() => prepnout(p)}
                       onSmazat={() => smazat(p)}
                       onDetail={() => setDetail(p)}
@@ -561,6 +575,8 @@ export default function Seznam({
         />
       )}
 
+      {tema === "hrdina" && <Vybuch />}
+
       {navod && domacnost && (
         <Navod
           nazev={domacnost.nazev}
@@ -610,7 +626,7 @@ export default function Seznam({
       >
         <div className="relative mx-auto max-w-lg px-4 pt-2">
           {zprava && (
-            <div className="absolute inset-x-4 bottom-full mb-2 flex items-center gap-3 rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg">
+            <div className="zprava absolute inset-x-4 bottom-full mb-2 flex items-center gap-3 rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg">
               <span className="min-w-0 flex-1">{zprava.text}</span>
               {zprava.akce && (
                 <button
@@ -634,7 +650,7 @@ export default function Seznam({
               <button
                 type="button"
                 onClick={nakoupeno}
-                className="shrink-0 rounded-xl bg-akcent px-4 py-2 text-sm font-bold text-white active:bg-akcent-tmave"
+                className="tlacitko shrink-0 rounded-xl bg-akcent px-4 py-2 text-sm font-bold text-na-akcentu active:bg-akcent-tmave"
               >
                 Uzavřít nákup
               </button>
@@ -677,11 +693,11 @@ export default function Seznam({
                       <span
                         className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl ${uz ? "bg-akcent-svetle" : "bg-povrch ring-1 ring-linka"}`}
                       >
-                        {emojiPolozky(o.nazev, najdiVKatalogu(o.nazev)?.kategorie ?? "ostatni")}
+                        <EmojiPolozky nazev={o.nazev} kategorie={najdiVKatalogu(o.nazev)?.kategorie ?? "ostatni"} />
                       </span>
                       <span className="mt-0.5 w-full truncate text-center text-[10px] leading-tight text-tlumena">{o.nazev}</span>
                       {uz && (
-                        <span className="absolute -top-1 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-akcent text-[9px] font-bold text-white">
+                        <span className="tlacitko absolute -top-1 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-akcent text-[9px] font-bold text-na-akcentu">
                           ✓
                         </span>
                       )}
@@ -703,7 +719,7 @@ export default function Seznam({
                 aria-pressed={ukazOblibene}
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl ${ukazOblibene ? "bg-akcent-svetle" : "bg-povrch-2 grayscale"}`}
               >
-                ⭐
+                <span className="ikona-emoji">⭐</span>
               </button>
             )}
             <input
@@ -720,7 +736,7 @@ export default function Seznam({
               type="submit"
               disabled={!text.trim()}
               aria-label="Přidat"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-akcent text-2xl font-bold text-white transition-colors active:bg-akcent-tmave disabled:bg-povrch-2 disabled:text-tlumena"
+              className="tlacitko flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-akcent text-2xl font-bold text-na-akcentu transition-colors active:bg-akcent-tmave disabled:bg-povrch-2 disabled:text-tlumena"
             >
               +
             </button>

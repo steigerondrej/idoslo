@@ -10,7 +10,7 @@ export const KLIC_NAVOD = "idoslo-navod-videno";
 
 function Telefon({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative mx-auto h-56 w-full max-w-[300px] overflow-hidden rounded-[2rem] bg-povrch p-3 shadow-vznos ring-1 ring-linka">
+    <div className="emoji-oblast relative mx-auto h-56 w-full max-w-[300px] overflow-hidden rounded-[2rem] bg-povrch p-3 shadow-vznos ring-1 ring-linka">
       {children}
     </div>
   );
@@ -65,7 +65,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
               <span className="navod-psani inline-block overflow-hidden align-bottom whitespace-nowrap">kef</span>
               <span className="navod-kurzor ml-px inline-block h-4 w-0.5 bg-akcent align-middle" />
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-akcent text-lg font-bold text-white">+</span>
+            <span className="tlacitko flex h-8 w-8 items-center justify-center rounded-xl bg-akcent text-lg font-bold text-na-akcentu">+</span>
           </div>
         </div>
         <Prst className="navod-prst-napoveda bottom-9 left-16" />
@@ -87,7 +87,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
                   {e}
                 </span>
                 {i === 1 && (
-                  <span className="navod-fajfka absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-akcent text-[10px] font-bold text-white">
+                  <span className="tlacitko navod-fajfka absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-akcent text-[10px] font-bold text-na-akcentu">
                     ✓
                   </span>
                 )}
@@ -137,7 +137,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
             <span className="rounded-lg bg-povrch-2 px-2.5 py-1 font-bold">−</span>
             <span className="rounded-lg px-2 py-1 font-bold ring-1 ring-linka">2</span>
             <span className="rounded-lg bg-povrch-2 px-2.5 py-1 font-bold">+</span>
-            <span className="rounded-full bg-akcent px-2.5 py-1 text-xs font-semibold text-white">ks</span>
+            <span className="tlacitko rounded-full bg-akcent px-2.5 py-1 text-xs font-semibold text-na-akcentu">ks</span>
             <span className="rounded-full bg-povrch-2 px-2.5 py-1 text-xs font-semibold">kg</span>
           </div>
           <p className="mt-2 text-sm font-bold">Poznámka</p>
@@ -181,7 +181,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
           <p className="text-center text-xs font-extrabold tracking-wider text-akcent uppercase">Kód košíku</p>
           <p className="text-center text-2xl font-extrabold tracking-[0.15em]">ABCD-EFGH</p>
           <div className="mt-2 grid grid-cols-2 gap-2 text-center text-sm font-bold">
-            <span className="rounded-xl bg-akcent py-2 text-white">Poslat odkaz</span>
+            <span className="tlacitko rounded-xl bg-akcent py-2 text-na-akcentu">Poslat odkaz</span>
             <span className="rounded-xl bg-povrch-2 py-2">Ukázat QR</span>
           </div>
         </div>
@@ -231,7 +231,7 @@ export default function Navod({
           <section key={i} className="flex w-full shrink-0 snap-center flex-col justify-center px-6">
             {/* animace běží jen na viditelné kartě, ať se pokaždé přehraje od začátku */}
             <div key={aktivni === i ? "aktivni" : "skryta"}>{aktivni === i ? k.ukazka({ nazev, ikona }) : <div className="h-56" />}</div>
-            <h2 className="mt-8 text-center text-2xl font-extrabold tracking-tight">
+            <h2 className="nadpis-tecka mt-8 text-center text-2xl font-extrabold tracking-tight">
               {i === 0 ? `${k.titulek} ${nazev}` : k.titulek}
             </h2>
             <p className="mx-auto mt-2 max-w-xs text-center text-tlumena">{k.text}</p>
@@ -254,7 +254,7 @@ export default function Navod({
         <button
           type="button"
           onClick={() => (posledni ? onHotovo() : jdiNa(aktivni + 1))}
-          className="w-full rounded-2xl bg-akcent py-4 text-lg font-bold text-white shadow-sm active:bg-akcent-tmave"
+          className="tlacitko w-full rounded-2xl bg-akcent py-4 text-lg font-bold text-na-akcentu shadow-sm active:bg-akcent-tmave"
         >
           {posledni ? "Jdeme na to" : "Další"}
         </button>

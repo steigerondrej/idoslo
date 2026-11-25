@@ -14,6 +14,9 @@ import KosikIkona, { IKONY_KOSIKU, VYCHOZI_IKONA } from "./KosikIkona";
 import Postavicky from "./Postavicky";
 import { KodKosiku, Konfety, QrPozvanka } from "./Pozvanka";
 import Skener from "./Skener";
+import VyberTematu from "./VyberTematu";
+import KodovyDest from "./KodovyDest";
+import { useTema } from "@/lib/tema";
 import Postavicka, { POSTAVICKY, VyberPostavicky, volnaPostavicka } from "./Postavicka";
 import { Karta, Logo, Pole, Potvrzeni, Tlacitko } from "./ui";
 import { normalizuj } from "@/lib/text";
@@ -77,6 +80,7 @@ export default function Onboarding({
   const [navrat, setNavrat] = useState<{ clen: Clen; duplicitni: boolean } | null>(null);
   const [rada, setRada] = useState<string | null>(null);
   const [potvrditJiny, setPotvrditJiny] = useState(false);
+  const { tema, nastavit: nastavitTema } = useTema();
   const [chyba, setChyba] = useState<string | null>(null);
   const [pracuji, setPracuji] = useState(false);
 
@@ -175,6 +179,8 @@ export default function Onboarding({
       setChyba("Do košíku se nepodařilo vstoupit. Zkus to prosím znovu.");
       return;
     }
+    // Vybraný vzhled uložit k nově vzniklému členovi (při návratu pod jménem zůstane jeho dřívější).
+    if (!puvodni) await nastavitTema(tema);
     onOtevrit(data as string);
   }
 
@@ -199,6 +205,7 @@ export default function Onboarding({
       setChyba("Košík se nepodařilo založit. Zkus to prosím znovu.");
       return;
     }
+    await nastavitTema(tema);
     const { data: dom } = await supabase.from("domacnosti").select("nazev, kod_pozvanky").eq("id", id).single();
     setPracuji(false);
     jdi({ k: "hotovo", domacnostId: id as string, nazev: dom?.nazev ?? nazevKosiku, kod: dom?.kod_pozvanky ?? "", ikona });
@@ -216,8 +223,9 @@ export default function Onboarding({
         krok.k === "start" ? "justify-center" : ""
       }`}
     >
+      {tema === "terminal" && <KodovyDest className="fixed inset-0 z-0 h-full w-full opacity-40" />}
       {krok.k === "start" ? (
-        <div className="flex w-full max-w-sm flex-col items-center">
+        <div className="relative z-[1] flex w-full max-w-sm flex-col items-center">
           <Postavicky className={`w-full ${ulozeny ? "max-w-[260px]" : "max-w-[400px]"}`} />
           <div className="mt-3 flex flex-col items-center text-center">
             <Logo velke={!ulozeny} />
@@ -230,13 +238,13 @@ export default function Onboarding({
         </div>
       ) : (
         // Na dalších krocích jen malá hlavička, ať klávesnice nepřekryje formulář.
-        <div className="flex w-full max-w-sm items-center justify-between">
+        <div className="relative z-[1] flex w-full max-w-sm items-center justify-between">
           <Logo />
           <Postavicky className="w-36" />
         </div>
       )}
 
-      <div className={`w-full max-w-sm ${krok.k === "start" ? (ulozeny ? "mt-5" : "mt-8") : "mt-4"}`}>
+      <div className={`relative z-[1] w-full max-w-sm ${krok.k === "start" ? (ulozeny ? "mt-5" : "mt-8") : "mt-4"}`}>
         {krok.k === "start" && (
           <div className="flex flex-col gap-3">
             {ulozeny && <KartaKosiku kosik={ulozeny} onOtevrit={() => onOtevrit(ulozeny.domacnostId)} />}
@@ -314,7 +322,7 @@ export default function Onboarding({
               <KosikIkona id={krok.ikona} className="h-14 w-14 shrink-0" />
               <div className="min-w-0">
                 <p className="text-sm text-tlumena">Vstupuješ do košíku</p>
-                <p className="truncate text-2xl font-extrabold tracking-tight">{krok.nazev}</p>
+                <p className="nadpis-tecka truncate text-2xl font-extrabold tracking-tight">{krok.nazev}</p>
               </div>
             </div>
             {krok.clenove.length > 0 && (
@@ -351,6 +359,7 @@ export default function Onboarding({
                 <p className="mt-1.5 text-sm text-tlumena">Takhle tě uvidí ostatní v košíku.</p>
               )}
               <VyberPostavicky vybrana={postavicka} onVyber={setPostavicka} />
+              <VyberTematu vybrane={tema} onVyber={nastavitTema} />
               <Tlacitko type="submit" className="mt-6 py-4 text-lg" disabled={pracuji || !jmeno.trim()}>
                 {pracuji ? "Chvilku…" : "Vstoupit do košíku"}
               </Tlacitko>
@@ -421,6 +430,7 @@ export default function Onboarding({
               />
               <p className="mt-1.5 text-sm text-tlumena">Takhle tě uvidí ostatní v košíku.</p>
               <VyberPostavicky vybrana={postavicka} onVyber={setPostavicka} />
+              <VyberTematu vybrane={tema} onVyber={nastavitTema} />
 
               <label className="mt-6 text-lg font-extrabold" htmlFor="nazev">
                 Jak se košík bude jmenovat?
@@ -439,7 +449,7 @@ export default function Onboarding({
                     type="button"
                     onClick={() => setNazevKosiku(n)}
                     className={`rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
-                      nazevKosiku === n ? "bg-akcent text-white" : "bg-povrch-2 text-inkoust active:bg-linka"
+                      nazevKosiku === n ? "bg-akcent text-na-akcentu" : "bg-povrch-2 text-inkoust active:bg-linka"
                     }`}
                   >
                     {n}

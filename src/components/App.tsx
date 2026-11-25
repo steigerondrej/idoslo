@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { UlozenyKosik } from "@/lib/kosik";
+import { KLIC_TEMA, TemaKontext, platneTema, pouzitTema, type TemaId } from "@/lib/tema";
 import { KLIC_OTEVIRAT_ROVNOU } from "./KartaKosiku";
 import Onboarding from "./Onboarding";
 import Seznam from "./Seznam";
@@ -33,6 +34,22 @@ type Stav =
 
 export default function App() {
   const [stav, setStav] = useState<Stav>({ krok: "nacitam" });
+  const [tema, setTema] = useState<TemaId>(() => {
+    try {
+      return platneTema(localStorage.getItem(KLIC_TEMA));
+    } catch {
+      return "levandule";
+    }
+  });
+
+  // Změna vzhledu: hned na celé appce, a když už je člověk v košíku, i k jeho jménu.
+  const nastavitTema = useCallback(async (t: TemaId) => {
+    setTema(t);
+    pouzitTema(t);
+    const { data } = await supabase.auth.getSession();
+    const uid = data.session?.user.id;
+    if (uid) await supabase.from("clenove").update({ tema: t }).eq("user_id", uid);
+  }, []);
 
   // Úvodní obrazovka: má tenhle telefon uložený košík?
   const nactiUvod = useCallback(async (kodZOdkazu: string | null) => {
@@ -44,12 +61,18 @@ export default function App() {
     }
     const { data: clen } = await supabase
       .from("clenove")
-      .select("domacnost_id")
+      .select("domacnost_id, tema")
       .eq("user_id", userId)
       .maybeSingle();
     if (!clen) {
       setStav({ krok: "vitej", ulozeny: null, kodZOdkazu });
       return;
+    }
+    // Téma uložené u člověka (platí i na novém telefonu).
+    if (clen.tema) {
+      const t = platneTema(clen.tema);
+      setTema(t);
+      pouzitTema(t);
     }
     const [{ data: dom }, { data: clenove }] = await Promise.all([
       supabase.from("domacnosti").select("nazev, kod_pozvanky, ikona").eq("id", clen.domacnost_id).single(),
@@ -93,11 +116,11 @@ export default function App() {
     await supabase.auth.signOut();
   }, []);
 
+  let obsah: React.ReactNode;
   if (stav.krok === "nacitam") {
-    return <main className="flex flex-1 items-center justify-center text-tlumena">Načítám…</main>;
-  }
-  if (stav.krok === "vitej") {
-    return (
+    obsah = <main className="flex flex-1 items-center justify-center text-tlumena">Načítám…</main>;
+  } else if (stav.krok === "vitej") {
+    obsah = (
       <Onboarding
         ulozeny={stav.ulozeny}
         kodZOdkazu={stav.kodZOdkazu}
@@ -105,8 +128,8 @@ export default function App() {
         onOdpojit={odpojit}
       />
     );
-  }
-  return (
+  } else {
+    obsah = (
     <Seznam
       userId={stav.userId}
       domacnostId={stav.domacnostId}
@@ -122,4 +145,7 @@ export default function App() {
       }}
     />
   );
+  }
+
+  return <TemaKontext.Provider value={{ tema, nastavit: nastavitTema }}>{obsah}</TemaKontext.Provider>;
 }

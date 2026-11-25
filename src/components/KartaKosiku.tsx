@@ -1,9 +1,10 @@
 "use client";
 
+import { EmojiPolozky } from "./Emoji";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { kdyPridano } from "@/lib/cas";
-import { emojiPolozky, najdiVKatalogu } from "@/lib/katalog";
+import { najdiVKatalogu } from "@/lib/katalog";
 import type { UlozenyKosik } from "@/lib/kosik";
 import { normalizuj, sVelkym } from "@/lib/text";
 import KosikIkona from "./KosikIkona";
@@ -155,7 +156,7 @@ export default function KartaKosiku({
         <KosikIkona id={kosik.ikona} className="h-14 w-14 shrink-0" />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-extrabold uppercase tracking-wider text-tlumena">Tvůj košík</p>
-          <p className="text-2xl leading-tight font-extrabold tracking-tight break-words">{kosik.nazev}</p>
+          <p className="nadpis-tecka text-2xl leading-tight font-extrabold tracking-tight break-words">{kosik.nazev}</p>
           <div className="mt-1 flex items-center gap-2">
             <div className="flex -space-x-2">
               {kosik.clenove.slice(0, 5).map((c) => (
@@ -213,7 +214,7 @@ export default function KartaKosiku({
           type="submit"
           disabled={!text.trim()}
           aria-label="Přidat"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-akcent text-2xl font-bold text-white active:bg-akcent-tmave disabled:bg-povrch-2 disabled:text-tlumena"
+          className="tlacitko flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-akcent text-2xl font-bold text-na-akcentu active:bg-akcent-tmave disabled:bg-povrch-2 disabled:text-tlumena"
         >
           +
         </button>
@@ -241,7 +242,7 @@ export default function KartaKosiku({
                   uzJe && !upravuji ? "bg-akcent-svetle" : "bg-povrch-2"
                 } ${upravuji ? "animate-pulse" : ""}`}
               >
-                {emojiPolozky(o.nazev, najdiVKatalogu(o.nazev)?.kategorie ?? "ostatni")}
+                <EmojiPolozky nazev={o.nazev} kategorie={najdiVKatalogu(o.nazev)?.kategorie ?? "ostatni"} />
               </span>
               <span className="mt-1 w-full truncate text-center text-[11px] leading-tight text-tlumena">{o.nazev}</span>
               {upravuji ? (
@@ -250,7 +251,7 @@ export default function KartaKosiku({
                 </span>
               ) : (
                 uzJe && (
-                  <span className="absolute -top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-akcent text-[10px] font-bold text-white">
+                  <span className="tlacitko absolute -top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-akcent text-[10px] font-bold text-na-akcentu">
                     ✓
                   </span>
                 )
@@ -267,7 +268,7 @@ export default function KartaKosiku({
             placeholder="Přidat oblíbenou…"
             className="min-w-0 flex-1 rounded-xl border border-linka bg-povrch px-3 py-2 text-base outline-none focus:border-akcent"
           />
-          <button type="submit" disabled={!novaOblibena.trim()} className="rounded-xl bg-akcent px-4 font-bold text-white disabled:bg-povrch-2 disabled:text-tlumena">
+          <button type="submit" disabled={!novaOblibena.trim()} className="tlacitko rounded-xl bg-akcent px-4 font-bold text-na-akcentu disabled:bg-povrch-2 disabled:text-tlumena">
             Přidat
           </button>
         </form>
@@ -293,7 +294,7 @@ export default function KartaKosiku({
       </label>
 
       {zprava && (
-        <div className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-20 mx-auto max-w-sm rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg">
+        <div className="zprava fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-20 mx-auto max-w-sm rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg">
           {zprava}
         </div>
       )}

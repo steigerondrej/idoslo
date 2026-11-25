@@ -1,8 +1,8 @@
 "use client";
 
+import { EmojiPolozky } from "./Emoji";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { emojiPolozky } from "@/lib/katalog";
 import { formatKod, inicialaZJmena, sdiletPozvanku } from "@/lib/kosik";
 import { normalizuj } from "@/lib/text";
 import type { Clen, Domacnost } from "@/lib/typy";
@@ -11,6 +11,8 @@ import KosikIkona, { IKONY_KOSIKU } from "./KosikIkona";
 import Postavicka, { VyberPostavicky } from "./Postavicka";
 import { KodKosiku, QrPozvanka } from "./Pozvanka";
 import { Potvrzeni } from "./ui";
+import VyberTematu from "./VyberTematu";
+import { useTema } from "@/lib/tema";
 
 // Panel Košík: všechno o košíku na jednom místě (místo malého menu).
 
@@ -81,6 +83,7 @@ export default function PanelKosiku({
   ukaz: (text: string) => void;
 }) {
   const ja = clenove.find((c) => c.user_id === userId);
+  const { tema, nastavit: nastavitTema } = useTema();
   const [jmeno, setJmeno] = useState(ja?.jmeno ?? "");
   const [nazev, setNazev] = useState(domacnost.nazev);
   const [vyberIkony, setVyberIkony] = useState(false);
@@ -205,7 +208,7 @@ export default function PanelKosiku({
     <div className="fixed inset-0 z-40 overflow-y-auto bg-pozadi">
       <div className="mx-auto max-w-lg px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),2rem)]">
         <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-extrabold tracking-tight">Košík</h2>
+          <h2 className="nadpis-tecka text-2xl font-extrabold tracking-tight">Košík</h2>
           <button type="button" onClick={onZavrit} className="rounded-full bg-povrch-2 px-4 py-2 font-bold active:bg-linka">
             Hotovo
           </button>
@@ -216,7 +219,7 @@ export default function PanelKosiku({
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setVyberIkony((v) => !v)} aria-label="Změnit obrázek košíku" className="relative shrink-0">
               <KosikIkona id={domacnost.ikona} className="h-16 w-16" />
-              <span className="absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-akcent text-xs text-white ring-2 ring-povrch">
+              <span className="tlacitko absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-akcent text-xs text-na-akcentu ring-2 ring-povrch">
                 ✎
               </span>
             </button>
@@ -247,7 +250,7 @@ export default function PanelKosiku({
             <KodKosiku kod={domacnost.kod_pozvanky} />
           </div>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => sdiletPozvanku(domacnost.nazev, domacnost.kod_pozvanky)} className="rounded-2xl bg-akcent py-3 font-bold text-white active:bg-akcent-tmave">
+            <button type="button" onClick={() => sdiletPozvanku(domacnost.nazev, domacnost.kod_pozvanky)} className="tlacitko rounded-2xl bg-akcent py-3 font-bold text-na-akcentu active:bg-akcent-tmave">
               Poslat odkaz
             </button>
             <button type="button" onClick={() => setQr(true)} className="rounded-2xl bg-povrch-2 py-3 font-bold active:bg-linka">
@@ -289,6 +292,7 @@ export default function PanelKosiku({
             className="mt-2 w-full rounded-xl border border-linka bg-povrch px-3 py-2.5 text-base outline-none focus:border-akcent"
           />
           <VyberPostavicky vybrana={ja?.postavicka ?? ""} onVyber={ulozitPostavicku} />
+          <VyberTematu vybrane={tema} onVyber={nastavitTema} />
         </Sekce>
 
         {/* Často kupujete a historie */}
@@ -310,7 +314,7 @@ export default function PanelKosiku({
                         onClick={() => onPridat(z.nazev)}
                         className="flex items-center gap-1.5 rounded-full bg-povrch-2 py-1.5 pr-3 pl-2 text-sm font-semibold active:bg-linka"
                       >
-                        <span className="text-lg leading-none">{emojiPolozky(z.nazev, z.kategorie)}</span>
+                        <span className="text-lg leading-none"><EmojiPolozky nazev={z.nazev} kategorie={z.kategorie} /></span>
                         {z.nazev}
                         <span className="text-xs text-tlumena">{z.n}×</span>
                       </button>
@@ -332,7 +336,7 @@ export default function PanelKosiku({
                           onClick={() => onPridat(v.nazev)}
                           className={`flex items-center gap-1 rounded-full py-1 pr-2.5 pl-1.5 text-xs font-semibold ${uz ? "bg-akcent-svetle text-akcent" : "bg-povrch-2 active:bg-linka"}`}
                         >
-                          <span className="text-base leading-none">{emojiPolozky(v.nazev, v.kategorie)}</span>
+                          <span className="text-base leading-none"><EmojiPolozky nazev={v.nazev} kategorie={v.kategorie} /></span>
                           {v.nazev}
                           {uz && " ✓"}
                         </button>
@@ -356,7 +360,7 @@ export default function PanelKosiku({
                     key={k}
                     type="button"
                     onClick={() => onUklid(k)}
-                    className={`rounded-xl px-3 py-2 text-sm font-semibold ${uklid === k ? "bg-akcent text-white" : "bg-povrch-2"}`}
+                    className={`tlacitko rounded-xl px-3 py-2 text-sm font-semibold ${uklid === k ? "bg-akcent text-na-akcentu" : "bg-povrch-2"}`}
                   >
                     {popis}
                   </button>

@@ -13,7 +13,10 @@
   --akcent-tmave: #6655c2; /* stisknuté tlačítko */
   --akcent-svetle: #ece8fb; /* podbarvení akcentu */
   --chyba: #c8443a;
+  --na-akcentu: #ffffff; /* text na tlačítku v barvě akcentu */
   --stin: 60 40 110; /* RGB pro stíny */
+  --pismo: var(--font-nunito);
+  --pismo-nadpis: var(--font-nunito);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -43,7 +46,9 @@
   --color-akcent-tmave: var(--akcent-tmave);
   --color-akcent-svetle: var(--akcent-svetle);
   --color-chyba: var(--chyba);
-  --font-sans: var(--font-nunito);
+  --font-sans: var(--pismo);
+  --font-nadpis: var(--pismo-nadpis);
+  --color-na-akcentu: var(--na-akcentu);
   --shadow-karta: 0 4px 16px -10px rgb(var(--stin) / 0.3);
   --shadow-vznos: 0 8px 30px -12px rgb(var(--stin) / 0.28);
 }
@@ -324,3 +329,234 @@ body {
     animation: none;
   }
 }
+
+/* ============================================================
+   TÉMATA VZHLEDU (D22). Každý člověk má své, atribut data-tema na <html>.
+   Výchozí Levandule je nahoře v :root. Témata mění barvy, písmo, tvary a efekty.
+   ============================================================ */
+
+/* ---------- Klid (inspirace: klidné černobílé deníkové appky) ---------- */
+[data-tema="klid"] {
+  --pozadi: #efeff1;
+  --povrch: #ffffff;
+  --povrch-2: #f4f4f6;
+  --linka: #e4e4e8;
+  --inkoust: #111113;
+  --tlumena: #8a8a93;
+  --akcent: #111113;
+  --akcent-tmave: #000000;
+  --akcent-svetle: #e8e8eb;
+  --chyba: #c0392b;
+  --na-akcentu: #ffffff;
+  --stin: 0 0 0;
+  --pismo: var(--font-figtree);
+  --pismo-nadpis: var(--font-figtree);
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+}
+@media (prefers-color-scheme: dark) {
+  [data-tema="klid"] {
+    --pozadi: #0b0b0c;
+    --povrch: #1a1a1c;
+    --povrch-2: #242427;
+    --linka: #2f2f33;
+    --inkoust: #f2f2f3;
+    --tlumena: #8e8e96;
+    --akcent: #f2f2f3;
+    --akcent-tmave: #ffffff;
+    --akcent-svetle: #2a2a2e;
+    --na-akcentu: #111113;
+  }
+}
+/* nadpisy malými písmeny s tečkou na konci */
+[data-tema="klid"] .nadpis-tecka {
+  text-transform: lowercase;
+  letter-spacing: -0.02em;
+}
+[data-tema="klid"] .nadpis-tecka::after {
+  content: ".";
+}
+/* tlačítka jako černé pilulky */
+[data-tema="klid"] .tlacitko {
+  border-radius: 9999px;
+}
+/* ikony a kresby černobíle */
+[data-tema="klid"] .ikona-emoji,
+[data-tema="klid"] .kresba,
+[data-tema="klid"] .emoji-oblast {
+  filter: grayscale(1) contrast(1.05);
+}
+/* tečky kategorií bez barev */
+[data-tema="klid"] .tecka-kategorie {
+  background-color: var(--tlumena) !important;
+}
+[data-tema="klid"] .dlazdice .tecka-kategorie {
+  background-color: rgb(255 255 255 / 0.7) !important;
+}
+/* režim nákupu: dlaždice v tlumených zemitých barvách */
+[data-tema="klid"] .dlazdice {
+  color: #ffffff;
+  --tw-ring-color: transparent;
+}
+[data-tema="klid"] .dlazdice:nth-child(5n + 1) { background: #b86a55; }
+[data-tema="klid"] .dlazdice:nth-child(5n + 2) { background: #7d5470; }
+[data-tema="klid"] .dlazdice:nth-child(5n + 3) { background: #2f3a52; }
+[data-tema="klid"] .dlazdice:nth-child(5n + 4) { background: #6b744b; }
+[data-tema="klid"] .dlazdice:nth-child(5n + 5) { background: #a3875c; }
+[data-tema="klid"] .dlazdice .text-akcent { color: rgb(255 255 255 / 0.85); }
+[data-tema="klid"] .dlazdice .ikona-emoji { filter: grayscale(1) brightness(1.15); }
+
+/* ---------- Terminál (zelený kód na černé) ---------- */
+[data-tema="terminal"] {
+  --pozadi: #020403;
+  --povrch: #06110a;
+  --povrch-2: #0b1a10;
+  --linka: #1c3d27;
+  --inkoust: #8dffab;
+  --tlumena: #3fa35e;
+  --akcent: #39ff6a;
+  --akcent-tmave: #22d152;
+  --akcent-svetle: #0e2a17;
+  --chyba: #ff5a5a;
+  --na-akcentu: #021006;
+  --stin: 57 255 106;
+  --pismo: var(--font-mono-tema);
+  --pismo-nadpis: var(--font-mono-tema);
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.25rem;
+  --radius-3xl: 0.375rem;
+  color-scheme: dark;
+}
+[data-tema="terminal"] body {
+  text-shadow: 0 0 6px rgb(57 255 106 / 0.35);
+}
+/* řádkování obrazovky jako na starém monitoru */
+[data-tema="terminal"] body::after {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.18) 2px 3px);
+}
+[data-tema="terminal"] .ikona-emoji,
+[data-tema="terminal"] .kresba,
+[data-tema="terminal"] .emoji-oblast {
+  filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(5) brightness(0.95);
+}
+[data-tema="terminal"] .tecka-kategorie {
+  background-color: var(--akcent) !important;
+  border-radius: 0;
+}
+[data-tema="terminal"] .nadpis-tecka::before {
+  content: "> ";
+  color: var(--tlumena);
+}
+.terminal-kurzor {
+  display: none;
+}
+[data-tema="terminal"] .terminal-kurzor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 0.15em;
+  vertical-align: -0.12em;
+  background: var(--akcent);
+  animation: navod-kurzor 1s step-end infinite;
+}
+@keyframes zablesk {
+  0% { box-shadow: inset 0 0 0 999px rgb(57 255 106 / 0.32); }
+  100% { box-shadow: inset 0 0 0 999px rgb(57 255 106 / 0); }
+}
+[data-tema="terminal"] .novy-radek {
+  animation: zablesk 0.9s ease-out;
+}
+
+/* ---------- Superhrdina (komiks) ---------- */
+[data-tema="hrdina"] {
+  --pozadi: #fff3d1;
+  --povrch: #ffffff;
+  --povrch-2: #ffe7a1;
+  --linka: #111111;
+  --inkoust: #111111;
+  --tlumena: #4a4a4a;
+  --akcent: #e23636;
+  --akcent-tmave: #b81f1f;
+  --akcent-svetle: #ffdf6e;
+  --chyba: #1f5fbf;
+  --na-akcentu: #ffffff;
+  --stin: 17 17 17;
+  --pismo: var(--font-nunito);
+  --pismo-nadpis: var(--font-bangers);
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.6rem;
+  --radius-3xl: 0.85rem;
+  color-scheme: light;
+}
+/* rastrové tečky jako v tisku komiksu */
+[data-tema="hrdina"] body {
+  background-image: radial-gradient(rgb(226 54 54 / 0.14) 1.2px, transparent 1.6px);
+  background-size: 11px 11px;
+}
+/* tlusté černé obrysy a posunutý stín jako komiksová políčka */
+[data-tema="hrdina"] .ring-1 {
+  box-shadow: 0 0 0 2.5px #111111, 4px 4px 0 0 #111111 !important;
+}
+[data-tema="hrdina"] .tlacitko {
+  border: 2.5px solid #111111;
+  box-shadow: 3px 3px 0 0 #111111;
+}
+[data-tema="hrdina"] .nadpis-tecka {
+  font-family: var(--font-bangers);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+[data-tema="hrdina"] h1.nadpis-tecka,
+[data-tema="hrdina"] h2.nadpis-tecka {
+  transform: rotate(-1.5deg);
+}
+/* hláška jako komiksová bublina */
+[data-tema="hrdina"] .zprava {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border: 2.5px solid #111111;
+  box-shadow: 4px 4px 0 0 #111111;
+  font-family: var(--font-bangers);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+}
+[data-tema="hrdina"] .zprava button {
+  background: #ffdf6e;
+  color: #e23636;
+  border: 2px solid #111111;
+}
+[data-tema="hrdina"] .zprava::after {
+  content: "";
+  position: absolute;
+  left: 2rem;
+  bottom: -12px;
+  border: 10px solid transparent;
+  border-top-color: #111111;
+  border-bottom: 0;
+}
+/* výbuch BUM! při koupení */
+@keyframes vybuch {
+  0% { transform: translate(-50%, -50%) scale(0.2) rotate(-12deg); opacity: 0; }
+  25% { transform: translate(-50%, -50%) scale(1.15) rotate(-6deg); opacity: 1; }
+  70% { transform: translate(-50%, -50%) scale(1) rotate(-6deg); opacity: 1; }
+  100% { transform: translate(-50%, -60%) scale(0.9) rotate(-6deg); opacity: 0; }
+}
+.vybuch {
+  animation: vybuch 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vybuch,
+  [data-tema="terminal"] .novy-radek {
+    animation: none;
+  }
+}
+
+
+/* konec stylů */

@@ -13,7 +13,7 @@ export function Logo({ velke = false }: { velke?: boolean }) {
     <div className="flex items-center gap-3">
       <span
         aria-hidden
-        className={`flex shrink-0 items-center justify-center rounded-2xl bg-akcent text-white shadow-sm ${
+        className={`tlacitko flex shrink-0 items-center justify-center rounded-2xl bg-akcent text-na-akcentu shadow-sm ${
           velke ? "h-12 w-12" : "h-9 w-9 rounded-xl"
         }`}
       >
@@ -23,7 +23,10 @@ export function Logo({ velke = false }: { velke?: boolean }) {
           <path d="m9.5 13.5 2 2 3.5-3.5" />
         </svg>
       </span>
-      <span className={`font-extrabold tracking-tight ${velke ? "text-3xl" : "text-xl"}`}>iDošlo</span>
+      <span className={`font-extrabold tracking-tight ${velke ? "text-3xl" : "text-xl"}`}>
+        <span className="nadpis-tecka">iDošlo</span>
+        <span className="terminal-kurzor" />
+      </span>
     </div>
   );
 }
@@ -44,12 +47,12 @@ export function Tlacitko({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { varianta?: "hlavni" | "vedlejsi" }) {
   const styl =
     varianta === "hlavni"
-      ? "bg-akcent text-white shadow-sm active:bg-akcent-tmave disabled:bg-linka disabled:text-tlumena disabled:shadow-none"
+      ? "bg-akcent text-na-akcentu shadow-sm active:bg-akcent-tmave disabled:bg-linka disabled:text-tlumena disabled:shadow-none"
       : "bg-povrch-2 text-inkoust active:bg-linka";
   return (
     <button
       {...props}
-      className={`rounded-2xl px-4 py-3 text-base font-bold transition-colors ${styl} ${className}`}
+      className={`tlacitko rounded-2xl px-4 py-3 text-base font-bold transition-colors ${styl} ${className}`}
     />
   );
 }

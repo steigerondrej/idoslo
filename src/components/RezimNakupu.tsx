@@ -1,5 +1,6 @@
 "use client";
 
+import { EmojiPolozky } from "./Emoji";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { barvaKategorie } from "@/lib/kategorie";
 import { emojiPolozky } from "@/lib/katalog";
@@ -114,7 +115,7 @@ export default function RezimNakupu({
         <button type="button" onClick={onZavrit} className="rounded-full bg-povrch-2 px-4 py-2 text-sm font-bold active:bg-linka">
           ← Seznam
         </button>
-        <p className="min-w-0 flex-1 truncate text-center text-lg font-extrabold">{nazev}</p>
+        <p className="nadpis-tecka min-w-0 flex-1 truncate text-center text-lg font-extrabold">{nazev}</p>
         <p className="rounded-full bg-akcent-svetle px-3 py-1.5 text-sm font-extrabold text-akcent">
           {vKosiku.length} z {celkem}
         </p>
@@ -134,7 +135,7 @@ export default function RezimNakupu({
               <button
                 type="button"
                 onClick={onUzavrit}
-                className="mt-6 rounded-2xl bg-akcent px-8 py-4 text-lg font-bold text-white shadow-vznos active:bg-akcent-tmave"
+                className="tlacitko mt-6 rounded-2xl bg-akcent px-8 py-4 text-lg font-bold text-na-akcentu shadow-vznos active:bg-akcent-tmave"
               >
                 Uzavřít nákup
               </button>
@@ -149,18 +150,18 @@ export default function RezimNakupu({
                   key={p.id}
                   type="button"
                   onClick={(e) => tuk(p, e)}
-                  className={`relative flex flex-col items-center justify-center overflow-hidden rounded-3xl bg-povrch p-2 shadow-karta ring-1 ring-linka transition-transform active:scale-95 ${
+                  className={`dlazdice relative flex flex-col items-center justify-center overflow-hidden rounded-3xl bg-povrch p-2 shadow-karta ring-1 ring-linka transition-transform active:scale-95 ${
                     leti ? "invisible" : ""
                   }`}
                   style={{ height: vyska }}
                 >
                   <span
-                    className="absolute top-2.5 left-2.5 h-2.5 w-2.5 rounded-full"
+                    className="tecka-kategorie absolute top-2.5 left-2.5 h-2.5 w-2.5 rounded-full"
                     style={{ backgroundColor: barvaKategorie(p.kategorie) }}
                     aria-hidden
                   />
                   <span className="leading-none" style={{ fontSize: velikost * 0.4 }}>
-                    {emojiPolozky(p.nazev, p.kategorie)}
+                    <EmojiPolozky nazev={p.nazev} kategorie={p.kategorie} />
                   </span>
                   <span
                     className="mt-1.5 line-clamp-2 w-full text-center leading-tight font-bold"
@@ -194,7 +195,7 @@ export default function RezimNakupu({
         >
           <KosikIkona key={houpani} id={ikona} className={`h-20 w-20 ${houpani ? "houpnuti" : ""}`} />
           {vKosiku.length > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-7 min-w-7 items-center justify-center rounded-full bg-akcent px-1.5 text-sm font-extrabold text-white ring-2 ring-povrch">
+            <span className="tlacitko absolute -top-1 -right-1 flex h-7 min-w-7 items-center justify-center rounded-full bg-akcent px-1.5 text-sm font-extrabold text-na-akcentu ring-2 ring-povrch">
               {vKosiku.length}
             </span>
           )}
@@ -225,7 +226,7 @@ export default function RezimNakupu({
               opacity: l.start ? 0.4 : 1,
             }}
           >
-            {l.emoji}
+            <span className="ikona-emoji">{l.emoji}</span>
           </div>
         );
       })}
@@ -247,7 +248,7 @@ export default function RezimNakupu({
                   onClick={() => onVratit(p)}
                   className="flex items-center gap-1.5 rounded-full bg-povrch-2 py-1.5 pr-3.5 pl-2 font-semibold active:bg-linka"
                 >
-                  <span className="text-xl leading-none">{emojiPolozky(p.nazev, p.kategorie)}</span>
+                  <span className="text-xl leading-none"><EmojiPolozky nazev={p.nazev} kategorie={p.kategorie} /></span>
                   {p.nazev} ↩
                 </button>
               ))}
