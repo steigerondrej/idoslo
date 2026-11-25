@@ -42,7 +42,7 @@ export type UlozenyKosik = {
   nazev: string;
   kod: string;
   ikona: string | null;
-  clenove: { user_id: string; jmeno: string; iniciala: string }[];
+  clenove: { user_id: string; jmeno: string; iniciala: string; postavicka?: string | null }[];
 };
 
 export function inicialaZJmena(jmeno: string): string {

@@ -52,7 +52,7 @@ export default function App() {
     }
     const [{ data: dom }, { data: clenove }] = await Promise.all([
       supabase.from("domacnosti").select("nazev, kod_pozvanky, ikona").eq("id", clen.domacnost_id).single(),
-      supabase.from("clenove").select("user_id, jmeno, iniciala").eq("domacnost_id", clen.domacnost_id).order("vytvoreno"),
+      supabase.from("clenove").select("user_id, jmeno, iniciala, postavicka").eq("domacnost_id", clen.domacnost_id).order("vytvoreno"),
     ]);
     setStav({
       krok: "vitej",

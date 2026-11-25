@@ -12,7 +12,7 @@ function Tvar({ y }: { y: number }) {
   );
 }
 
-const POTRAVINY = {
+export const POTRAVINY = {
   rajce: (
     <>
       <circle cx="0" cy="22" r="9" fill="#e8503a" />
@@ -111,7 +111,7 @@ const POTRAVINY = {
   ),
 } as const;
 
-type Potravina = keyof typeof POTRAVINY;
+export type Potravina = keyof typeof POTRAVINY;
 
 export const IKONY_KOSIKU: { id: string; nazev: string; obsah: Potravina[] }[] = [
   { id: "kosik-zelenina", nazev: "Mrkev a rajče", obsah: ["mrkev", "rajce"] },

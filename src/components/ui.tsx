@@ -53,3 +53,56 @@ export function Tlacitko({
     />
   );
 }
+
+// Potvrzovací panel ve stylu appky (místo systémového okna iPhonu).
+export function Potvrzeni({
+  titulek,
+  text,
+  potvrdit,
+  zrusit = "Zrušit",
+  nebezpecne = false,
+  onPotvrdit,
+  onZrusit,
+  children,
+}: {
+  titulek: string;
+  text?: ReactNode;
+  potvrdit: string;
+  zrusit?: string;
+  nebezpecne?: boolean;
+  onPotvrdit: () => void;
+  onZrusit: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-30 flex items-end justify-center bg-inkoust/40 p-4 pb-[max(env(safe-area-inset-bottom),1rem)] sm:items-center"
+      onClick={onZrusit}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm rounded-3xl bg-povrch p-6 shadow-vznos ring-1 ring-linka"
+      >
+        {children}
+        <p className="text-xl font-extrabold">{titulek}</p>
+        {text && <p className="mt-2 text-tlumena">{text}</p>}
+        <div className="mt-5 flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={onPotvrdit}
+            className={`rounded-2xl py-3.5 text-base font-bold text-white ${
+              nebezpecne ? "bg-chyba active:opacity-90" : "bg-akcent active:bg-akcent-tmave"
+            }`}
+          >
+            {potvrdit}
+          </button>
+          <button type="button" onClick={onZrusit} className="rounded-2xl bg-povrch-2 py-3.5 text-base font-bold active:bg-linka">
+            {zrusit}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

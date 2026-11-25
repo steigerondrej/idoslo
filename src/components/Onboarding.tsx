@@ -13,7 +13,9 @@ import KosikIkona, { IKONY_KOSIKU, VYCHOZI_IKONA } from "./KosikIkona";
 import Postavicky from "./Postavicky";
 import { KodKosiku, Konfety, QrPozvanka } from "./Pozvanka";
 import Skener from "./Skener";
-import { Karta, Logo, Pole, Tlacitko } from "./ui";
+import Postavicka, { POSTAVICKY, volnaPostavicka } from "./Postavicka";
+import { Karta, Logo, Pole, Potvrzeni, Tlacitko } from "./ui";
+import { normalizuj } from "@/lib/text";
 
 // Úvodní obrazovka a vstup do košíku: uložený košík jedním klepnutím, kód košíku, nebo nový košík.
 // Žádný e-mail ani heslo: telefon dostane anonymní účet, přístup dává kód košíku (D21).
@@ -68,6 +70,11 @@ export default function Onboarding({
   const [chybaKodu, setChybaKodu] = useState<string | null>(null);
   const [zatres, setZatres] = useState(0); // změna = pole se zatřese
   const overuji = useRef(false);
+  const [postavicka, setPostavicka] = useState<string>(POSTAVICKY[0].id);
+  const [ukazJmena, setUkazJmena] = useState(false);
+  // Potvrzení návratu pod existujícím jménem; duplicitni = napsal(a) jméno, které už v košíku je.
+  const [navrat, setNavrat] = useState<{ clen: Clen; duplicitni: boolean } | null>(null);
+  const [rada, setRada] = useState<string | null>(null);
   const [chyba, setChyba] = useState<string | null>(null);
   const [pracuji, setPracuji] = useState(false);
 
@@ -114,6 +121,7 @@ export default function Onboarding({
     }
     const k = data as { nazev: string; ikona?: string; clenove: Clen[] };
     setChyba(null);
+    setPostavicka(volnaPostavicka(k.clenove.map((c) => c.postavicka)));
     setKrok({ k: "kdo", kod: zadany, nazev: k.nazev, ikona: k.ikona ?? null, clenove: k.clenove });
   }, []);
 
@@ -149,11 +157,20 @@ export default function Onboarding({
   async function vstoupit(e: React.FormEvent | null, puvodni?: Clen) {
     e?.preventDefault();
     if (krok.k !== "kdo") return;
+    // Napsané jméno už v košíku je: nejdřív se zeptat, jestli je to on(a).
+    if (!puvodni) {
+      const shoda = krok.clenove.find((c) => normalizuj(c.jmeno) === normalizuj(jmeno));
+      if (shoda) {
+        setNavrat({ clen: shoda, duplicitni: true });
+        return;
+      }
+    }
+    setNavrat(null);
     setPracuji(true);
     setChyba(null);
     const { data, error } = puvodni
       ? await supabase.rpc("prevzit_clena", { p_kod: krok.kod, p_puvodni: puvodni.user_id })
-      : await supabase.rpc("pridat_se", { p_kod: krok.kod, p_jmeno: jmeno });
+      : await supabase.rpc("vstoupit_do_kosiku", { p_kod: krok.kod, p_jmeno: jmeno, p_postavicka: postavicka });
     setPracuji(false);
     if (error || !data) {
       setChyba("Do košíku se nepodařilo vstoupit. Zkus to prosím znovu.");
@@ -176,6 +193,7 @@ export default function Onboarding({
       p_nazev: nazevKosiku.trim() || "Doma",
       p_jmeno: jmeno,
       p_ikona: ikona,
+      p_postavicka: postavicka,
     });
     if (error || !id) {
       setPracuji(false);
@@ -231,7 +249,8 @@ export default function Onboarding({
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {ulozeny.clenove.map((c) => (
-                    <span key={c.user_id} className="rounded-full bg-akcent-svetle px-2.5 py-1 text-sm font-bold text-akcent">
+                    <span key={c.user_id} className="flex items-center gap-1.5 rounded-full bg-akcent-svetle py-0.5 pr-3 pl-0.5 text-sm font-bold text-akcent">
+                      <Postavicka id={c.postavicka} iniciala={c.iniciala} className="h-7 w-7 bg-povrch text-xs" />
                       {c.jmeno}
                     </span>
                   ))}
@@ -318,44 +337,88 @@ export default function Onboarding({
                 <p className="truncate text-2xl font-extrabold tracking-tight">{krok.nazev}</p>
               </div>
             </div>
-
             {krok.clenove.length > 0 && (
-              <div className="mt-5">
-                <p className="text-sm font-bold">Už jsi tu byl(a)? Vyber se:</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {krok.clenove.map((c) => (
-                    <button
-                      key={c.user_id}
-                      type="button"
-                      disabled={pracuji}
-                      onClick={() => vstoupit(null, c)}
-                      className="flex items-center gap-2 rounded-full bg-povrch-2 py-1.5 pr-4 pl-1.5 font-semibold active:bg-linka"
-                    >
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-akcent-svetle text-sm font-bold text-akcent">
-                        {c.iniciala}
-                      </span>
-                      {c.jmeno}
-                    </button>
-                  ))}
-                </div>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="text-sm text-tlumena">Uvnitř:</span>
+                {krok.clenove.map((c) => (
+                  <span key={c.user_id} className="flex items-center gap-1.5 rounded-full bg-povrch-2 py-0.5 pr-3 pl-0.5 text-sm font-semibold">
+                    <Postavicka id={c.postavicka} iniciala={c.iniciala} className="h-6 w-6 text-xs" />
+                    {c.jmeno}
+                  </span>
+                ))}
               </div>
             )}
 
-            <form onSubmit={(e) => vstoupit(e)} className="mt-5 flex flex-col gap-3">
-              <label className="text-sm font-bold" htmlFor="jmeno">
-                {krok.clenove.length > 0 ? "Jsi tu nový(á)? Jak ti říkat?" : "Jak ti říkat?"}
+            <form onSubmit={(e) => vstoupit(e)} className="mt-6 flex flex-col">
+              <label className="text-lg font-extrabold" htmlFor="jmeno">
+                Jak ti říkat?
               </label>
               <Pole
                 id="jmeno"
+                className="mt-2"
+                autoFocus
                 autoComplete="given-name"
                 value={jmeno}
-                onChange={(e) => setJmeno(e.target.value)}
+                onChange={(e) => {
+                  setJmeno(e.target.value);
+                  setRada(null);
+                }}
                 placeholder="Tvoje jméno"
               />
-              <Tlacitko type="submit" disabled={pracuji || !jmeno.trim()}>
+              {rada ? (
+                <p className="mt-1.5 text-sm font-semibold text-akcent">{rada}</p>
+              ) : (
+                <p className="mt-1.5 text-sm text-tlumena">Takhle tě uvidí ostatní v košíku.</p>
+              )}
+              <VyberPostavicky vybrana={postavicka} onVyber={setPostavicka} />
+              <Tlacitko type="submit" className="mt-6 py-4 text-lg" disabled={pracuji || !jmeno.trim()}>
                 {pracuji ? "Chvilku…" : "Vstoupit do košíku"}
               </Tlacitko>
             </form>
+
+            {krok.clenove.length > 0 && (
+              <div className="mt-4 text-center">
+                {!ukazJmena ? (
+                  <button type="button" onClick={() => setUkazJmena(true)} className="text-sm font-semibold text-tlumena underline">
+                    Už tu máš jméno? Vrať se pod ním
+                  </button>
+                ) : (
+                  <div className="rounded-2xl bg-povrch-2 p-3 text-left">
+                    <p className="text-sm font-bold">Kdo jsi?</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {krok.clenove.map((c) => (
+                        <button
+                          key={c.user_id}
+                          type="button"
+                          disabled={pracuji}
+                          onClick={() => setNavrat({ clen: c, duplicitni: false })}
+                          className="flex items-center gap-2 rounded-full bg-povrch py-1 pr-4 pl-1 font-semibold ring-1 ring-linka active:bg-linka"
+                        >
+                          <Postavicka id={c.postavicka} iniciala={c.iniciala} className="h-8 w-8 text-sm" />
+                          {c.jmeno}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {navrat && (
+              <Potvrzeni
+                titulek={navrat.duplicitni ? `${navrat.clen.jmeno} už v košíku je. Jsi to ty?` : `Vrátit se jako ${navrat.clen.jmeno}?`}
+                text={`Tenhle telefon převezme jméno i přidané položky. Na druhém telefonu se pak ${navrat.clen.jmeno} z košíku odpojí.`}
+                potvrdit={`Ano, jsem ${navrat.clen.jmeno}`}
+                zrusit={navrat.duplicitni ? "Ne, jsem někdo jiný" : "Zrušit"}
+                onPotvrdit={() => vstoupit(null, navrat.clen)}
+                onZrusit={() => {
+                  if (navrat.duplicitni) setRada(`Přidej ke jménu něco navíc, třeba ${navrat.clen.jmeno} 2 nebo přezdívku.`);
+                  setNavrat(null);
+                }}
+              >
+                <Postavicka id={navrat.clen.postavicka} iniciala={navrat.clen.iniciala} className="mb-3 h-14 w-14 text-xl" />
+              </Potvrzeni>
+            )}
           </Karta>
         )}
 
@@ -377,6 +440,7 @@ export default function Onboarding({
                 placeholder="Tvoje jméno"
               />
               <p className="mt-1.5 text-sm text-tlumena">Takhle tě uvidí ostatní v košíku.</p>
+              <VyberPostavicky vybrana={postavicka} onVyber={setPostavicka} />
 
               <label className="mt-6 text-lg font-extrabold" htmlFor="nazev">
                 Jak se košík bude jmenovat?
@@ -460,5 +524,27 @@ export default function Onboarding({
         {chyba && <p className="mt-3 text-center text-sm text-chyba">{chyba}</p>}
       </div>
     </main>
+  );
+}
+
+function VyberPostavicky({ vybrana, onVyber }: { vybrana: string; onVyber: (id: string) => void }) {
+  return (
+    <div className="mt-4">
+      <p className="text-sm font-bold">Vyber si postavičku</p>
+      <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
+        {POSTAVICKY.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            aria-label={p.nazev}
+            aria-pressed={vybrana === p.id}
+            onClick={() => onVyber(p.id)}
+            className={`shrink-0 rounded-full p-0.5 transition-all ${vybrana === p.id ? "ring-2 ring-akcent" : "active:scale-95"}`}
+          >
+            <Postavicka id={p.id} className="h-12 w-12" />
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

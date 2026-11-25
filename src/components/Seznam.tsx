@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { KATEGORIE, barvaKategorie, nazevKategorie, poradiKategorie } from "@/lib/kategorie";
 import type { Clen, Domacnost, Polozka } from "@/lib/typy";
 import { Logo } from "./ui";
+import Postavicka from "./Postavicka";
 import { emojiPolozky, najdiVKatalogu } from "@/lib/katalog";
 import { normalizuj } from "@/lib/text";
 import { formatKod, inicialaZJmena, sdiletPozvanku } from "@/lib/kosik";
@@ -56,7 +57,7 @@ export default function Seznam({
   const nactiClenove = useCallback(async () => {
     const { data } = await supabase
       .from("clenove")
-      .select("user_id, jmeno, iniciala")
+      .select("user_id, jmeno, iniciala, postavicka")
       .eq("domacnost_id", domacnostId);
     if (data) setClenove(data);
   }, [domacnostId]);
@@ -533,11 +534,7 @@ function Radek({
           className="flex shrink-0 items-center gap-2 text-xs text-tlumena"
         >
           <span>{kdyPridano(vKosiku ? (p.odskrtnuto ?? p.pridano) : p.pridano)}</span>
-          {pridal && (
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-akcent-svetle font-bold text-akcent">
-              {pridal.iniciala}
-            </span>
-          )}
+          {pridal && <Postavicka id={pridal.postavicka} iniciala={pridal.iniciala} className="h-8 w-8" />}
         </button>
       </div>
       {detail && (
