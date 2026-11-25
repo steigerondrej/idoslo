@@ -85,7 +85,6 @@ export function Radek({
     };
   }
 
-  const druhy = [p.mnozstvi, p.poznamka].filter(Boolean).join(" · ");
 
   return (
     <li className="relative overflow-hidden">
@@ -129,7 +128,13 @@ export function Radek({
           <span className={`block truncate text-base font-semibold ${vKosiku ? "font-normal text-tlumena line-through" : ""}`}>
             {p.nazev}
           </span>
-          {druhy && <span className="block truncate text-sm text-tlumena">{druhy}</span>}
+          {(p.mnozstvi || p.poznamka) && (
+            <span className="block truncate text-sm">
+              {p.mnozstvi && <span className="font-semibold text-tlumena">{p.mnozstvi}</span>}
+              {p.mnozstvi && p.poznamka && <span className="text-tlumena"> · </span>}
+              {p.poznamka && <span className={vKosiku ? "text-tlumena" : "font-semibold text-akcent"}>✎ {p.poznamka}</span>}
+            </span>
+          )}
         </button>
         {kdo && <Postavicka id={kdo.postavicka} iniciala={kdo.iniciala} className="h-8 w-8 shrink-0 text-xs" />}
       </div>

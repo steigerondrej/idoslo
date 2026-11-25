@@ -180,6 +180,24 @@ body {
   animation: konfeta 1.2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 
+/* Režim nákupu: košík se zhoupne, když do něj něco spadne */
+@keyframes houpnuti {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  30% {
+    transform: rotate(-9deg) scale(1.08, 0.92);
+  }
+  60% {
+    transform: rotate(6deg) scale(0.97, 1.04);
+  }
+}
+.houpnuti {
+  transform-origin: center bottom;
+  animation: houpnuti 0.45s ease-out;
+}
+
 /* Špatný kód: pole se zatřese */
 @keyframes zatres {
   0%,
@@ -200,6 +218,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .houpnuti,
   .zatres,
   .oslava,
   .konfeta,
