@@ -1,0 +1,283 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { kdyPridano } from "@/lib/cas";
+import { KATEGORIE, barvaKategorie } from "@/lib/kategorie";
+import { emojiPolozky } from "@/lib/katalog";
+import type { Clen, Polozka } from "@/lib/typy";
+import Postavicka from "./Postavicka";
+
+// Řádek položky: ťuknutí = do košíku (a zpět), ťuknutí na ikonu = detail,
+// táhnutí doprava = koupeno, doleva = smazat.
+
+const PRAH = 90; // kolik pixelů táhnout, než se akce provede
+
+export function Radek({
+  p,
+  kdo,
+  onPrepnout,
+  onSmazat,
+  onDetail,
+}: {
+  p: Polozka;
+  kdo: Clen | undefined;
+  onPrepnout: () => void;
+  onSmazat: () => void;
+  onDetail: () => void;
+}) {
+  const vKosiku = p.stav === "v_kosiku";
+  const [posun, setPosun] = useState(0);
+  const [tahne, setTahne] = useState(false);
+  const start = useRef<{ x: number; y: number; vodorovne: boolean | null } | null>(null);
+  const potlacitKlik = useRef(false);
+  const posunRef = useRef(0); // aktuální posun i mezi překreslením (rychlé tahy)
+
+  function dolu(e: React.PointerEvent) {
+    start.current = { x: e.clientX, y: e.clientY, vodorovne: null };
+  }
+  function pohyb(e: React.PointerEvent) {
+    const s = start.current;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (s.vodorovne === null) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      s.vodorovne = Math.abs(dx) > Math.abs(dy);
+      if (s.vodorovne) {
+        setTahne(true);
+        try {
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        } catch {
+          // Některé prohlížeče zachycení nepovolí, táhnutí funguje i bez něj.
+        }
+      }
+    }
+    if (s.vodorovne) {
+      const nove = Math.max(-140, Math.min(140, dx));
+      posunRef.current = nove;
+      setPosun(nove);
+    }
+  }
+  function nahoru() {
+    const s = start.current;
+    start.current = null;
+    if (!s?.vodorovne) return;
+    potlacitKlik.current = true;
+    setTahne(false);
+    const posun = posunRef.current;
+    posunRef.current = 0;
+    if (posun > PRAH) {
+      navigator.vibrate?.(20);
+      onPrepnout();
+    } else if (posun < -PRAH) {
+      navigator.vibrate?.(30);
+      onSmazat();
+    }
+    setPosun(0);
+  }
+  function klik(akce: () => void) {
+    return () => {
+      if (potlacitKlik.current) {
+        potlacitKlik.current = false;
+        return;
+      }
+      akce();
+    };
+  }
+
+  const druhy = [p.mnozstvi, p.poznamka].filter(Boolean).join(" · ");
+
+  return (
+    <li className="relative overflow-hidden">
+      {/* co se odkrývá při táhnutí */}
+      <div className="absolute inset-0 flex items-center justify-between text-sm font-bold text-white">
+        <span className={`flex h-full items-center bg-akcent pl-5 ${posun > 0 ? "w-full" : "w-0"}`}>
+          {vKosiku ? "↩ Zpět na seznam" : "✓ Koupeno"}
+        </span>
+        <span className={`flex h-full items-center justify-end bg-chyba pr-5 ${posun < 0 ? "w-full" : "w-0"}`}>Smazat</span>
+      </div>
+
+      <div
+        className={`relative flex touch-pan-y items-center gap-3 bg-povrch px-3 py-2.5 select-none ${tahne ? "" : "transition-transform duration-200"}`}
+        style={{ transform: posun ? `translateX(${posun}px)` : undefined }}
+        onPointerDown={dolu}
+        onPointerMove={pohyb}
+        onPointerUp={nahoru}
+        onPointerCancel={nahoru}
+      >
+        <button
+          type="button"
+          onClick={klik(onPrepnout)}
+          aria-label={vKosiku ? "Vrátit na seznam" : "Do košíku"}
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
+            vKosiku ? "border-akcent bg-akcent text-white" : "border-linka active:border-akcent"
+          }`}
+        >
+          {vKosiku && "✓"}
+        </button>
+        <button
+          type="button"
+          onClick={klik(onDetail)}
+          aria-label={`Upravit ${p.nazev}`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-povrch-2 text-2xl leading-none active:scale-95 ${
+            vKosiku ? "opacity-40 grayscale" : ""
+          }`}
+        >
+          {emojiPolozky(p.nazev, p.kategorie)}
+        </button>
+        <button type="button" onClick={klik(onPrepnout)} className="min-w-0 flex-1 py-1 text-left">
+          <span className={`block truncate text-base font-semibold ${vKosiku ? "font-normal text-tlumena line-through" : ""}`}>
+            {p.nazev}
+          </span>
+          {druhy && <span className="block truncate text-sm text-tlumena">{druhy}</span>}
+        </button>
+        {kdo && <Postavicka id={kdo.postavicka} iniciala={kdo.iniciala} className="h-8 w-8 shrink-0 text-xs" />}
+      </div>
+    </li>
+  );
+}
+
+// Detail položky: název, množství, poznámka, kategorie, kdo a kdy přidal, smazat.
+
+const JEDNOTKY = ["ks", "kg", "g", "l", "bal."];
+
+function rozlozMnozstvi(m: string | null): { cislo: string; jednotka: string } {
+  const shoda = (m ?? "").trim().match(/^([\d.,]+)\s*(.*)$/);
+  if (!shoda) return { cislo: "", jednotka: "" };
+  return { cislo: shoda[1].replace(".", ","), jednotka: shoda[2] };
+}
+
+export function DetailPolozky({
+  p,
+  kdo,
+  onUlozit,
+  onSmazat,
+  onZavrit,
+}: {
+  p: Polozka;
+  kdo: Clen | undefined;
+  onUlozit: (zmeny: Pick<Polozka, "nazev" | "mnozstvi" | "poznamka" | "kategorie">) => void;
+  onSmazat: () => void;
+  onZavrit: () => void;
+}) {
+  const vychozi = rozlozMnozstvi(p.mnozstvi);
+  const [nazev, setNazev] = useState(p.nazev);
+  const [cislo, setCislo] = useState(vychozi.cislo);
+  const [jednotka, setJednotka] = useState(vychozi.jednotka);
+  const [poznamka, setPoznamka] = useState(p.poznamka ?? "");
+  const [kategorie, setKategorie] = useState(p.kategorie);
+
+  function krok(o: number) {
+    const n = parseFloat(cislo.replace(",", ".")) || 0;
+    const velikost = jednotka === "g" ? 100 : 1;
+    const nove = Math.max(0, n + o * velikost);
+    setCislo(nove === 0 ? "" : String(nove).replace(".", ","));
+  }
+
+  function ulozit() {
+    const mnozstvi = cislo ? `${cislo}${jednotka ? ` ${jednotka}` : ""}` : null;
+    onUlozit({
+      nazev: nazev.trim() || p.nazev,
+      mnozstvi,
+      poznamka: poznamka.trim() || null,
+      kategorie,
+    });
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-inkoust/40 sm:items-center" onClick={onZavrit}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-povrch p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] shadow-vznos sm:rounded-3xl"
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-povrch-2 text-3xl">
+            {emojiPolozky(nazev, kategorie)}
+          </span>
+          <input
+            value={nazev}
+            onChange={(e) => setNazev(e.target.value)}
+            aria-label="Název"
+            className="min-w-0 flex-1 rounded-xl bg-transparent px-2 py-1 text-2xl font-extrabold tracking-tight outline-none focus:bg-povrch-2"
+          />
+        </div>
+        {kdo && (
+          <p className="mt-2 flex items-center gap-2 text-sm text-tlumena">
+            <Postavicka id={kdo.postavicka} iniciala={kdo.iniciala} className="h-6 w-6 text-[10px]" />
+            Přidáno: {kdo.jmeno}, {kdyPridano(p.pridano)}
+          </p>
+        )}
+
+        <p className="mt-5 text-sm font-bold">Kolik</p>
+        <div className="mt-2 flex items-center gap-2">
+          <button type="button" onClick={() => krok(-1)} className="h-11 w-11 rounded-xl bg-povrch-2 text-2xl font-bold active:bg-linka">
+            −
+          </button>
+          <input
+            value={cislo}
+            onChange={(e) => setCislo(e.target.value.replace(/[^\d,.]/g, ""))}
+            inputMode="decimal"
+            placeholder="–"
+            aria-label="Množství"
+            className="h-11 w-20 rounded-xl border border-linka bg-povrch text-center text-xl font-bold outline-none focus:border-akcent"
+          />
+          <button type="button" onClick={() => krok(1)} className="h-11 w-11 rounded-xl bg-povrch-2 text-2xl font-bold active:bg-linka">
+            +
+          </button>
+          <div className="ml-1 flex flex-wrap gap-1">
+            {JEDNOTKY.map((j) => (
+              <button
+                key={j}
+                type="button"
+                onClick={() => setJednotka(jednotka === j ? "" : j)}
+                className={`rounded-full px-2.5 py-1.5 text-sm font-semibold ${jednotka === j ? "bg-akcent text-white" : "bg-povrch-2"}`}
+              >
+                {j}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <p className="mt-5 text-sm font-bold">Poznámka</p>
+        <input
+          value={poznamka}
+          onChange={(e) => setPoznamka(e.target.value)}
+          placeholder="Třeba bez laktózy, ta modrá…"
+          className="mt-2 w-full rounded-xl border border-linka bg-povrch px-3 py-2.5 text-base outline-none focus:border-akcent"
+        />
+
+        <p className="mt-5 text-sm font-bold">Kategorie</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {KATEGORIE.map((k) => (
+            <button
+              key={k.id}
+              type="button"
+              onClick={() => setKategorie(k.id)}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${
+                kategorie === k.id ? "bg-inkoust text-pozadi" : "bg-povrch-2"
+              }`}
+            >
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: barvaKategorie(k.id) }} />
+              {k.nazev}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-6 flex gap-2">
+          <button type="button" onClick={onSmazat} className="rounded-2xl bg-povrch-2 px-5 py-3.5 font-bold text-chyba active:bg-linka">
+            Smazat
+          </button>
+          <button
+            type="button"
+            onClick={ulozit}
+            className="flex-1 rounded-2xl bg-akcent py-3.5 text-base font-bold text-white active:bg-akcent-tmave"
+          >
+            Hotovo
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

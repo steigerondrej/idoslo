@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { KATEGORIE, barvaKategorie, nazevKategorie, poradiKategorie } from "@/lib/kategorie";
+import { barvaKategorie, nazevKategorie, poradiKategorie } from "@/lib/kategorie";
 import type { Clen, Domacnost, Polozka } from "@/lib/typy";
 import { Potvrzeni } from "./ui";
 import KosikIkona from "./KosikIkona";
+import { DetailPolozky, Radek } from "./Polozky";
 import Postavicka from "./Postavicka";
 import { emojiPolozky, hledatVKatalogu, najdiVKatalogu } from "@/lib/katalog";
 import { normalizuj, sVelkym } from "@/lib/text";
@@ -28,7 +29,17 @@ export default function Seznam({
   const [seznamId, setSeznamId] = useState<string | null>(null);
   const [polozky, setPolozky] = useState<Polozka[]>([]);
   const [text, setText] = useState("");
-  const [zprava, setZprava] = useState<string | null>(null);
+  const [zprava, setZprava] = useState<{ text: string; akce?: { popis: string; fn: () => void } } | null>(null);
+  const [detail, setDetail] = useState<Polozka | null>(null);
+  const [sbalene, setSbalene] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("idoslo-sbalene") ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+  const hlavicka = useRef<HTMLElement>(null);
+  const [vyskaHlavicky, setVyskaHlavicky] = useState(0);
   const [menu, setMenu] = useState(false);
   const [pripojeno, setPripojeno] = useState(true);
   const [potvrditOdpojeni, setPotvrditOdpojeni] = useState(false);
@@ -157,9 +168,29 @@ export default function Seznam({
     return [...mapa.entries()].sort((a, b) => poradiKategorie(a[0]) - poradiKategorie(b[0]));
   }, [koupit]);
 
-  function ukaz(z: string) {
+  function ukaz(text: string, akce?: { popis: string; fn: () => void }) {
+    const z = { text, akce };
     setZprava(z);
-    setTimeout(() => setZprava((s) => (s === z ? null : s)), 3500);
+    setTimeout(() => setZprava((s) => (s === z ? null : s)), akce ? 5000 : 3500);
+  }
+
+  // Výška hlavičky, aby se nadpisy kategorií lepily těsně pod ni.
+  useEffect(() => {
+    const el = hlavicka.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setVyskaHlavicky(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  function prepnoutSbaleni(kat: string) {
+    setSbalene((s) => {
+      const nove = s.includes(kat) ? s.filter((k) => k !== kat) : [...s, kat];
+      try {
+        localStorage.setItem("idoslo-sbalene", JSON.stringify(nove));
+      } catch {}
+      return nove;
+    });
   }
 
   function pridat(e: React.FormEvent) {
@@ -217,8 +248,7 @@ export default function Seznam({
     } catch {}
   }
 
-  async function prepnout(p: Polozka) {
-    const doKosiku = p.stav === "koupit";
+  async function nastavitStav(p: Polozka, doKosiku: boolean) {
     const zmena = {
       stav: doKosiku ? ("v_kosiku" as const) : ("koupit" as const),
       odskrtl: doKosiku ? userId : null,
@@ -232,18 +262,50 @@ export default function Seznam({
     }
   }
 
+  function prepnout(p: Polozka) {
+    const doKosiku = p.stav === "koupit";
+    nastavitStav(p, doKosiku);
+    if (doKosiku) ukaz(`Koupeno: ${p.nazev}`, { popis: "Vrátit", fn: () => nastavitStav(p, false) });
+  }
+
   async function smazat(p: Polozka) {
+    setDetail(null);
     setPolozky((vse) => vse.filter((x) => x.id !== p.id));
     const { error } = await supabase.from("polozky").delete().eq("id", p.id);
     if (error && seznamId) {
       ukaz("Smazání se nepovedlo.");
       nactiPolozky(seznamId);
+      return;
     }
+    ukaz(`Smazáno: ${p.nazev}`, {
+      popis: "Vrátit",
+      fn: async () => {
+        setPolozky((vse) => [...vse, p]);
+        await supabase.from("polozky").insert({
+          id: p.id,
+          seznam_id: p.seznam_id,
+          nazev: p.nazev,
+          mnozstvi: p.mnozstvi,
+          poznamka: p.poznamka,
+          kategorie: p.kategorie,
+          stav: p.stav,
+          pridal: p.pridal,
+          pridano: p.pridano,
+          odskrtl: p.odskrtl,
+          odskrtnuto: p.odskrtnuto,
+        });
+      },
+    });
   }
 
-  async function zmenitKategorii(p: Polozka, kategorie: string) {
-    setPolozky((vse) => vse.map((x) => (x.id === p.id ? { ...x, kategorie } : x)));
-    await supabase.from("polozky").update({ kategorie }).eq("id", p.id);
+  async function ulozitDetail(p: Polozka, zmeny: Pick<Polozka, "nazev" | "mnozstvi" | "poznamka" | "kategorie">) {
+    setDetail(null);
+    setPolozky((vse) => vse.map((x) => (x.id === p.id ? { ...x, ...zmeny } : x)));
+    const { error } = await supabase.from("polozky").update(zmeny).eq("id", p.id);
+    if (error && seznamId) {
+      ukaz("Změnu se nepodařilo uložit.");
+      nactiPolozky(seznamId);
+    }
   }
 
   async function nakoupeno() {
@@ -301,7 +363,7 @@ export default function Seznam({
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-60">
-      <header className="sticky top-0 z-10 bg-pozadi/90 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-3 backdrop-blur-md">
+      <header ref={hlavicka} className="sticky top-0 z-10 bg-pozadi/90 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-3 backdrop-blur-md">
         <div className="flex items-center gap-3">
           <KosikIkona id={domacnost?.ikona} className="h-12 w-12 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -398,26 +460,41 @@ export default function Seznam({
           </div>
         )}
 
-        {skupiny.map(([kat, polozkyKat]) => (
-          <div key={kat} className="mt-5">
-            <h2 className="mb-2 flex items-center gap-2 px-1 text-xs font-extrabold uppercase tracking-wider text-tlumena">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: barvaKategorie(kat) }} aria-hidden />
-              {nazevKategorie(kat)}
-            </h2>
-            <ul className="divide-y divide-linka overflow-hidden rounded-2xl bg-povrch shadow-karta ring-1 ring-linka">
-              {polozkyKat.map((p) => (
-                <Radek
-                  key={p.id}
-                  p={p}
-                  pridal={clen(p.pridal)}
-                  onPrepnout={() => prepnout(p)}
-                  onSmazat={() => smazat(p)}
-                  onKategorie={(k) => zmenitKategorii(p, k)}
-                />
-              ))}
-            </ul>
-          </div>
-        ))}
+        {skupiny.map(([kat, polozkyKat]) => {
+          const sbaleno = sbalene.includes(kat);
+          return (
+            <div key={kat} className="mt-4">
+              <button
+                type="button"
+                onClick={() => prepnoutSbaleni(kat)}
+                className="sticky z-[5] -mx-1 mb-1.5 flex w-[calc(100%+0.5rem)] items-center gap-2 bg-pozadi/95 px-2 py-1.5 text-xs font-extrabold uppercase tracking-wider text-tlumena backdrop-blur"
+                style={{ top: vyskaHlavicky }}
+                aria-expanded={!sbaleno}
+              >
+                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: barvaKategorie(kat) }} aria-hidden />
+                {nazevKategorie(kat)}
+                <span className="font-bold text-tlumena/70">· {polozkyKat.length}</span>
+                <span className={`ml-auto text-base transition-transform ${sbaleno ? "-rotate-90" : ""}`} aria-hidden>
+                  ▾
+                </span>
+              </button>
+              {!sbaleno && (
+                <ul className="divide-y divide-linka overflow-hidden rounded-2xl bg-povrch shadow-karta ring-1 ring-linka">
+                  {polozkyKat.map((p) => (
+                    <Radek
+                      key={p.id}
+                      p={p}
+                      kdo={clen(p.pridal)}
+                      onPrepnout={() => prepnout(p)}
+                      onSmazat={() => smazat(p)}
+                      onDetail={() => setDetail(p)}
+                    />
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
 
         {vKosiku.length > 0 && (
           <div className="mt-10">
@@ -438,15 +515,26 @@ export default function Seznam({
                 <Radek
                   key={p.id}
                   p={p}
-                  pridal={clen(p.odskrtl)}
+                  kdo={clen(p.odskrtl)}
                   onPrepnout={() => prepnout(p)}
                   onSmazat={() => smazat(p)}
+                  onDetail={() => setDetail(p)}
                 />
               ))}
             </ul>
           </div>
         )}
       </section>
+
+      {detail && (
+        <DetailPolozky
+          p={detail}
+          kdo={clen(detail.pridal)}
+          onUlozit={(z) => ulozitDetail(detail, z)}
+          onSmazat={() => smazat(detail)}
+          onZavrit={() => setDetail(null)}
+        />
+      )}
 
       {potvrditOdpojeni && (
         <Potvrzeni
@@ -507,8 +595,20 @@ export default function Seznam({
       >
         <div className="relative mx-auto max-w-lg px-4 pt-2">
           {zprava && (
-            <div className="absolute inset-x-4 bottom-full mb-2 rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg">
-              {zprava}
+            <div className="absolute inset-x-4 bottom-full mb-2 flex items-center gap-3 rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg">
+              <span className="min-w-0 flex-1">{zprava.text}</span>
+              {zprava.akce && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    zprava.akce?.fn();
+                    setZprava(null);
+                  }}
+                  className="shrink-0 rounded-lg bg-pozadi/15 px-3 py-1 font-bold text-pozadi active:bg-pozadi/25"
+                >
+                  {zprava.akce.popis}
+                </button>
+              )}
             </div>
           )}
           {navrhy.length > 0 ? (
@@ -599,86 +699,6 @@ export default function Seznam({
         </div>
       </div>
     </main>
-  );
-}
-
-function Radek({
-  p,
-  pridal,
-  onPrepnout,
-  onSmazat,
-  onKategorie,
-}: {
-  p: Polozka;
-  pridal: Clen | undefined;
-  onPrepnout: () => void;
-  onSmazat: () => void;
-  onKategorie?: (k: string) => void;
-}) {
-  const vKosiku = p.stav === "v_kosiku";
-  const [detail, setDetail] = useState(false);
-  return (
-    <li>
-      <div className="flex items-center gap-3 px-3 py-3">
-        <button
-          type="button"
-          onClick={onPrepnout}
-          aria-label={vKosiku ? "Vrátit na seznam" : "Do košíku"}
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
-            vKosiku ? "border-akcent bg-akcent text-white" : "border-linka active:border-akcent"
-          }`}
-        >
-          {vKosiku && "✓"}
-        </button>
-        <span
-          aria-hidden
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-povrch-2 text-2xl leading-none ${
-            vKosiku ? "opacity-40 grayscale" : ""
-          }`}
-        >
-          {emojiPolozky(p.nazev, p.kategorie)}
-        </span>
-        <button type="button" onClick={onPrepnout} className="min-w-0 flex-1 text-left">
-          <span className={`block truncate text-base font-semibold ${vKosiku ? "font-normal text-tlumena line-through" : ""}`}>
-            {p.nazev}
-            {p.mnozstvi && <span className="font-normal text-tlumena"> · {p.mnozstvi}</span>}
-          </span>
-          {p.poznamka && <span className="block truncate text-sm text-tlumena">{p.poznamka}</span>}
-        </button>
-        <button
-          type="button"
-          onClick={() => setDetail((d) => !d)}
-          title={pridal ? `${vKosiku ? "Odškrtl(a)" : "Přidal(a)"} ${pridal.jmeno}` : undefined}
-          className="flex shrink-0 items-center gap-2 text-xs text-tlumena"
-        >
-          <span>{kdyPridano(vKosiku ? (p.odskrtnuto ?? p.pridano) : p.pridano)}</span>
-          {pridal && <Postavicka id={pridal.postavicka} iniciala={pridal.iniciala} className="h-8 w-8" />}
-        </button>
-      </div>
-      {detail && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-linka bg-povrch-2/50 px-3 py-2 text-sm">
-          {onKategorie && (
-            <select
-              value={p.kategorie}
-              onChange={(e) => {
-                onKategorie(e.target.value);
-                setDetail(false);
-              }}
-              className="rounded-xl border border-linka bg-povrch px-2 py-1.5"
-            >
-              {KATEGORIE.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.nazev}
-                </option>
-              ))}
-            </select>
-          )}
-          <button type="button" onClick={onSmazat} className="ml-auto rounded-xl px-3 py-1.5 font-semibold text-chyba active:bg-povrch-2">
-            Smazat
-          </button>
-        </div>
-      )}
-    </li>
   );
 }
 
