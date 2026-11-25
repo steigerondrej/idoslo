@@ -1,72 +1,108 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
-import Prihlaseni from "./Prihlaseni";
+import type { UlozenyKosik } from "@/lib/kosik";
 import Onboarding from "./Onboarding";
 import Seznam from "./Seznam";
 
-export const KLIC_POZVANKY = "idoslo-pozvanka";
+// Kód košíku z odkazu pozvánky (?kosik=KOD, starší odkazy ?pozvanka=KOD).
+function kodZAdresy(): string | null {
+  const url = new URL(window.location.href);
+  const kod = url.searchParams.get("kosik") ?? url.searchParams.get("pozvanka");
+  if (kod) {
+    url.searchParams.delete("kosik");
+    url.searchParams.delete("pozvanka");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }
+  return kod;
+}
+
+// Přečíst jen jednou, i když React efekt spustí víckrát (adresa se po přečtení čistí).
+let kodOdkazu: string | null | undefined;
+function kodZOdkazuJednou(): string | null {
+  if (kodOdkazu === undefined) kodOdkazu = kodZAdresy();
+  return kodOdkazu;
+}
 
 type Stav =
   | { krok: "nacitam" }
-  | { krok: "prihlaseni" }
-  | { krok: "onboarding"; session: Session }
-  | { krok: "seznam"; session: Session; domacnostId: string };
+  | { krok: "vitej"; ulozeny: UlozenyKosik | null; kodZOdkazu: string | null }
+  | { krok: "seznam"; userId: string; domacnostId: string };
 
 export default function App() {
   const [stav, setStav] = useState<Stav>({ krok: "nacitam" });
 
-  // Pozvánka z odkazu (?pozvanka=KOD) se uloží a z adresy zmizí.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const kod = url.searchParams.get("pozvanka");
-    if (kod) {
-      try {
-        localStorage.setItem(KLIC_POZVANKY, kod);
-      } catch {}
-      url.searchParams.delete("pozvanka");
-      window.history.replaceState(null, "", url.pathname + url.search);
-    }
-  }, []);
-
-  const vyhodnot = useCallback(async (session: Session | null) => {
-    if (!session) {
-      setStav({ krok: "prihlaseni" });
+  // Úvodní obrazovka: má tenhle telefon uložený košík?
+  const nactiUvod = useCallback(async (kodZOdkazu: string | null) => {
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user.id;
+    if (!userId) {
+      setStav({ krok: "vitej", ulozeny: null, kodZOdkazu });
       return;
     }
-    const { data } = await supabase
+    const { data: clen } = await supabase
       .from("clenove")
       .select("domacnost_id")
-      .eq("user_id", session.user.id)
+      .eq("user_id", userId)
       .maybeSingle();
-    if (data?.domacnost_id) {
-      setStav({ krok: "seznam", session, domacnostId: data.domacnost_id });
-    } else {
-      setStav({ krok: "onboarding", session });
+    if (!clen) {
+      setStav({ krok: "vitej", ulozeny: null, kodZOdkazu });
+      return;
     }
+    const [{ data: dom }, { data: clenove }] = await Promise.all([
+      supabase.from("domacnosti").select("nazev, kod_pozvanky").eq("id", clen.domacnost_id).single(),
+      supabase.from("clenove").select("user_id, jmeno, iniciala").eq("domacnost_id", clen.domacnost_id).order("vytvoreno"),
+    ]);
+    setStav({
+      krok: "vitej",
+      kodZOdkazu,
+      ulozeny: {
+        domacnostId: clen.domacnost_id,
+        nazev: dom?.nazev ?? "Košík",
+        kod: dom?.kod_pozvanky ?? "",
+        clenove: clenove ?? [],
+      },
+    });
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => vyhodnot(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
-        // Mimo callback, aby se nezablokoval auth klient.
-        setTimeout(() => vyhodnot(session), 0);
-      }
-    });
-    return () => sub.subscription.unsubscribe();
-  }, [vyhodnot]);
+    const kod = kodZOdkazuJednou();
+    // Mimo tělo efektu, ať se stav nenastavuje synchronně.
+    const t = setTimeout(() => nactiUvod(kod), 0);
+    return () => clearTimeout(t);
+  }, [nactiUvod]);
+
+  const otevrit = useCallback(async (domacnostId: string) => {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) setStav({ krok: "seznam", userId: data.session.user.id, domacnostId });
+  }, []);
+
+  const odpojit = useCallback(async () => {
+    await supabase.auth.signOut();
+  }, []);
 
   if (stav.krok === "nacitam") {
+    return <main className="flex flex-1 items-center justify-center text-tlumena">Načítám…</main>;
+  }
+  if (stav.krok === "vitej") {
     return (
-      <main className="flex flex-1 items-center justify-center text-tlumena">Načítám…</main>
+      <Onboarding
+        ulozeny={stav.ulozeny}
+        kodZOdkazu={stav.kodZOdkazu}
+        onOtevrit={otevrit}
+        onOdpojit={odpojit}
+      />
     );
   }
-  if (stav.krok === "prihlaseni") return <Prihlaseni />;
-  if (stav.krok === "onboarding") {
-    return <Onboarding onHotovo={() => vyhodnot(stav.session)} />;
-  }
-  return <Seznam userId={stav.session.user.id} domacnostId={stav.domacnostId} />;
+  return (
+    <Seznam
+      userId={stav.userId}
+      domacnostId={stav.domacnostId}
+      onOdpojit={async () => {
+        await odpojit();
+        await nactiUvod(null);
+      }}
+    />
+  );
 }

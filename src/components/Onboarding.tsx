@@ -1,125 +1,312 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { KLIC_POZVANKY } from "./App";
+import {
+  formatKod,
+  normalizujKod,
+  sdiletPozvanku,
+  zajistitPrihlaseni,
+  type UlozenyKosik,
+} from "@/lib/kosik";
+import Postavicky from "./Postavicky";
 import { Karta, Logo, Pole, Tlacitko } from "./ui";
 
-// První přihlášení: buď založit domácnost, nebo se přidat přes pozvánku.
-export default function Onboarding({ onHotovo }: { onHotovo: () => void }) {
-  const [ulozenyKod] = useState(() => {
-    try {
-      return localStorage.getItem(KLIC_POZVANKY) ?? "";
-    } catch {
-      return "";
-    }
-  });
+// Úvodní obrazovka a vstup do košíku: uložený košík jedním klepnutím, kód košíku, nebo nový košík.
+// Žádný e-mail ani heslo: telefon dostane anonymní účet, přístup dává kód košíku (D21).
+
+type Clen = UlozenyKosik["clenove"][number];
+type Krok =
+  | { k: "start" }
+  | { k: "kod" }
+  | { k: "kdo"; kod: string; nazev: string; clenove: Clen[] }
+  | { k: "novy" }
+  | { k: "hotovo"; domacnostId: string; nazev: string; kod: string };
+
+export default function Onboarding({
+  ulozeny: ulozenyPuvodni,
+  kodZOdkazu,
+  onOtevrit,
+  onOdpojit,
+}: {
+  ulozeny: UlozenyKosik | null;
+  kodZOdkazu: string | null;
+  onOtevrit: (domacnostId: string) => void;
+  onOdpojit: () => Promise<void>;
+}) {
+  // Po odpojení košíku z telefonu už se uložený košík nenabízí.
+  const [odpojeno, setOdpojeno] = useState(false);
+  const ulozeny = odpojeno ? null : ulozenyPuvodni;
+  const pozvankaJinam =
+    !!ulozeny && !!kodZOdkazu && normalizujKod(kodZOdkazu) !== normalizujKod(ulozeny.kod);
+  const [krok, setKrok] = useState<Krok>(() =>
+    !ulozeny && kodZOdkazu ? { k: "kod" } : { k: "start" },
+  );
+  const [kod, setKod] = useState(kodZOdkazu ? formatKod(kodZOdkazu) : "");
   const [jmeno, setJmeno] = useState("");
-  const [kod, setKod] = useState(ulozenyKod);
-  const [pozvanka, setPozvanka] = useState<{ kod: string; nazev: string | null } | null>(null);
-  const [nazevDomacnosti, setNazevDomacnosti] = useState("Domácnost");
-  const [rezim, setRezim] = useState<"zalozit" | "pridat">(ulozenyKod ? "pridat" : "zalozit");
+  const [nazevKosiku, setNazevKosiku] = useState("");
   const [chyba, setChyba] = useState<string | null>(null);
   const [pracuji, setPracuji] = useState(false);
 
-  // Ukázat, do které domácnosti se člověk přidává.
-  useEffect(() => {
-    const k = kod.trim();
-    if (rezim !== "pridat" || k.length < 6) return;
-    supabase
-      .rpc("nazev_pozvanky", { p_kod: k })
-      .then(({ data }) => setPozvanka({ kod: k, nazev: (data as string | null) ?? null }));
-  }, [kod, rezim]);
-  const nazevPozvanky = pozvanka?.kod === kod.trim() ? pozvanka.nazev : null;
-
-  async function odeslat(e: React.FormEvent) {
-    e.preventDefault();
+  function jdi(k: Krok) {
     setChyba(null);
-    setPracuji(true);
-    const { error } =
-      rezim === "zalozit"
-        ? await supabase.rpc("zalozit_domacnost", { p_nazev: nazevDomacnosti, p_jmeno: jmeno })
-        : await supabase.rpc("pridat_se", { p_kod: kod.trim(), p_jmeno: jmeno });
-    setPracuji(false);
-    if (error) {
-      setChyba(
-        error.message.includes("Pozvánka")
-          ? "Pozvánka neplatí. Požádej o nový odkaz."
-          : "Nepovedlo se to. Zkus to prosím znovu.",
-      );
-      return;
-    }
-    try {
-      localStorage.removeItem(KLIC_POZVANKY);
-    } catch {}
-    onHotovo();
+    setKrok(k);
   }
 
+  async function jinyKosik() {
+    if (ulozeny) {
+      const ok = window.confirm(
+        `Košík „${ulozeny.nazev}“ odpojíme z tohoto telefonu. Kdykoli se do něj vrátíš jeho kódem ${formatKod(ulozeny.kod)}.`,
+      );
+      if (!ok) return;
+      await onOdpojit();
+      setOdpojeno(true);
+    }
+    jdi({ k: "kod" });
+  }
+
+  async function overitKod(e: React.FormEvent) {
+    e.preventDefault();
+    setPracuji(true);
+    setChyba(null);
+    const chybaPrihlaseni = await zajistitPrihlaseni();
+    if (chybaPrihlaseni) {
+      setPracuji(false);
+      setChyba(chybaPrihlaseni);
+      return;
+    }
+    const { data, error } = await supabase.rpc("kosik_podle_kodu", { p_kod: kod });
+    setPracuji(false);
+    if (error) {
+      setChyba("Nepodařilo se ověřit kód. Zkus to znovu.");
+      return;
+    }
+    if (!data) {
+      setChyba("Košík s tímhle kódem neexistuje. Zkontroluj ho prosím.");
+      return;
+    }
+    const k = data as { nazev: string; clenove: Clen[] };
+    jdi({ k: "kdo", kod, nazev: k.nazev, clenove: k.clenove });
+  }
+
+  async function vstoupit(e: React.FormEvent | null, puvodni?: Clen) {
+    e?.preventDefault();
+    if (krok.k !== "kdo") return;
+    setPracuji(true);
+    setChyba(null);
+    const { data, error } = puvodni
+      ? await supabase.rpc("prevzit_clena", { p_kod: krok.kod, p_puvodni: puvodni.user_id })
+      : await supabase.rpc("pridat_se", { p_kod: krok.kod, p_jmeno: jmeno });
+    setPracuji(false);
+    if (error || !data) {
+      setChyba("Do košíku se nepodařilo vstoupit. Zkus to prosím znovu.");
+      return;
+    }
+    onOtevrit(data as string);
+  }
+
+  async function zalozit(e: React.FormEvent) {
+    e.preventDefault();
+    setPracuji(true);
+    setChyba(null);
+    const chybaPrihlaseni = await zajistitPrihlaseni();
+    if (chybaPrihlaseni) {
+      setPracuji(false);
+      setChyba(chybaPrihlaseni);
+      return;
+    }
+    const { data: id, error } = await supabase.rpc("zalozit_domacnost", {
+      p_nazev: nazevKosiku || "Náš košík",
+      p_jmeno: jmeno,
+    });
+    if (error || !id) {
+      setPracuji(false);
+      setChyba("Košík se nepodařilo založit. Zkus to prosím znovu.");
+      return;
+    }
+    const { data: dom } = await supabase.from("domacnosti").select("nazev, kod_pozvanky").eq("id", id).single();
+    setPracuji(false);
+    jdi({ k: "hotovo", domacnostId: id as string, nazev: dom?.nazev ?? nazevKosiku, kod: dom?.kod_pozvanky ?? "" });
+  }
+
+  const zpet = (
+    <button type="button" onClick={() => jdi({ k: "start" })} className="mb-4 text-sm font-semibold text-tlumena">
+      ← Zpět
+    </button>
+  );
+
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-4 py-10">
-      <Karta>
-        <Logo />
-        <h1 className="mt-4 text-2xl font-extrabold tracking-tight">Vítej doma</h1>
-
-        <div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl bg-povrch-2 p-1 text-sm">
-          {(["zalozit", "pridat"] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRezim(r)}
-              className={`rounded-xl py-2 font-bold ${
-                rezim === r ? "bg-povrch text-inkoust shadow-sm" : "text-tlumena"
-              }`}
-            >
-              {r === "zalozit" ? "Nová domácnost" : "Mám pozvánku"}
-            </button>
-          ))}
+    <main className="flex flex-1 flex-col items-center px-4 pt-[max(env(safe-area-inset-top),1.5rem)] pb-10">
+      <div className="flex w-full max-w-sm flex-col items-center">
+        <Postavicky className="w-full max-w-[340px]" />
+        <div className="mt-2 flex flex-col items-center text-center">
+          <Logo velke />
+          <p className="mt-2 text-tlumena">Společný nákup pro celou domácnost. Co dojde, hned víte všichni.</p>
         </div>
+      </div>
 
-        <form onSubmit={odeslat} className="mt-5 flex flex-col gap-3">
-          <label className="text-sm font-bold" htmlFor="jmeno">
-            Jak ti říkat?
-          </label>
-          <Pole
-            id="jmeno"
-            required
-            autoComplete="given-name"
-            value={jmeno}
-            onChange={(e) => setJmeno(e.target.value)}
-            placeholder="Ondřej"
-          />
+      <div className="mt-6 w-full max-w-sm">
+        {krok.k === "start" && (
+          <div className="flex flex-col gap-3">
+            {ulozeny && (
+              <Karta>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-tlumena">Tvůj košík</p>
+                <p className="mt-1 text-2xl font-extrabold tracking-tight">{ulozeny.nazev}</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {ulozeny.clenove.map((c) => (
+                    <span key={c.user_id} className="rounded-full bg-akcent-svetle px-2.5 py-1 text-sm font-bold text-akcent">
+                      {c.jmeno}
+                    </span>
+                  ))}
+                </div>
+                <Tlacitko className="mt-5 w-full" onClick={() => onOtevrit(ulozeny.domacnostId)}>
+                  Otevřít košík
+                </Tlacitko>
+              </Karta>
+            )}
+            {pozvankaJinam && (
+              <p className="rounded-2xl bg-akcent-svetle px-4 py-3 text-sm text-inkoust">
+                Máš pozvánku do jiného košíku (kód {formatKod(kodZOdkazu!)}).
+              </p>
+            )}
+            {ulozeny ? (
+              <button type="button" onClick={jinyKosik} className="py-2 text-sm font-semibold text-tlumena underline">
+                Připojit se k jinému košíku
+              </button>
+            ) : (
+              <>
+                <Tlacitko onClick={() => jdi({ k: "kod" })}>Mám kód košíku</Tlacitko>
+                <Tlacitko varianta="vedlejsi" onClick={() => jdi({ k: "novy" })}>
+                  Založit nový košík
+                </Tlacitko>
+              </>
+            )}
+          </div>
+        )}
 
-          {rezim === "zalozit" ? (
-            <>
-              <label className="text-sm font-bold" htmlFor="domacnost">
-                Název domácnosti
+        {krok.k === "kod" && (
+          <Karta>
+            {zpet}
+            <form onSubmit={overitKod} className="flex flex-col gap-3">
+              <label className="text-sm font-bold" htmlFor="kod">
+                Kód košíku
               </label>
               <Pole
-                id="domacnost"
-                value={nazevDomacnosti}
-                onChange={(e) => setNazevDomacnosti(e.target.value)}
+                id="kod"
+                autoFocus
+                required
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                value={kod}
+                onChange={(e) => setKod(formatKod(e.target.value).slice(0, 12))}
+                placeholder="ABCD-EFGH"
+                className="text-center text-2xl font-extrabold tracking-[0.15em]"
               />
-            </>
-          ) : (
-            <>
-              <label className="text-sm font-bold" htmlFor="kod">
-                Kód pozvánky
-              </label>
-              <Pole id="kod" required value={kod} onChange={(e) => setKod(e.target.value)} />
-              {nazevPozvanky && (
-                <p className="text-sm text-akcent">
-                  Přidáš se do domácnosti <strong>{nazevPozvanky}</strong>.
-                </p>
-              )}
-            </>
-          )}
+              <p className="text-sm text-tlumena">Kód ti pošle kdokoli, kdo už v košíku je.</p>
+              <Tlacitko type="submit" disabled={pracuji || normalizujKod(kod).length < 6}>
+                {pracuji ? "Hledám košík…" : "Pokračovat"}
+              </Tlacitko>
+            </form>
+          </Karta>
+        )}
 
-          <Tlacitko type="submit" disabled={pracuji || !jmeno.trim()}>
-            {pracuji ? "Chvilku…" : rezim === "zalozit" ? "Založit domácnost" : "Přidat se"}
-          </Tlacitko>
-          {chyba && <p className="text-sm text-chyba">{chyba}</p>}
-        </form>
-      </Karta>
+        {krok.k === "kdo" && (
+          <Karta>
+            {zpet}
+            <p className="text-sm text-tlumena">Vstupuješ do košíku</p>
+            <p className="text-2xl font-extrabold tracking-tight">{krok.nazev}</p>
+
+            {krok.clenove.length > 0 && (
+              <div className="mt-5">
+                <p className="text-sm font-bold">Už jsi tu byl(a)? Vyber se:</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {krok.clenove.map((c) => (
+                    <button
+                      key={c.user_id}
+                      type="button"
+                      disabled={pracuji}
+                      onClick={() => vstoupit(null, c)}
+                      className="flex items-center gap-2 rounded-full bg-povrch-2 py-1.5 pr-4 pl-1.5 font-semibold active:bg-linka"
+                    >
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-akcent-svetle text-sm font-bold text-akcent">
+                        {c.iniciala}
+                      </span>
+                      {c.jmeno}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={(e) => vstoupit(e)} className="mt-5 flex flex-col gap-3">
+              <label className="text-sm font-bold" htmlFor="jmeno">
+                {krok.clenove.length > 0 ? "Jsi tu nový(á)? Jak ti říkat?" : "Jak ti říkat?"}
+              </label>
+              <Pole
+                id="jmeno"
+                autoComplete="given-name"
+                value={jmeno}
+                onChange={(e) => setJmeno(e.target.value)}
+                placeholder="Tvoje jméno"
+              />
+              <Tlacitko type="submit" disabled={pracuji || !jmeno.trim()}>
+                {pracuji ? "Chvilku…" : "Vstoupit do košíku"}
+              </Tlacitko>
+            </form>
+          </Karta>
+        )}
+
+        {krok.k === "novy" && (
+          <Karta>
+            {zpet}
+            <form onSubmit={zalozit} className="flex flex-col gap-3">
+              <label className="text-sm font-bold" htmlFor="nazev">
+                Jak se košík bude jmenovat?
+              </label>
+              <Pole
+                id="nazev"
+                value={nazevKosiku}
+                onChange={(e) => setNazevKosiku(e.target.value)}
+                placeholder="Třeba Doma, Chalupa…"
+              />
+              <label className="mt-1 text-sm font-bold" htmlFor="jmeno-novy">
+                Jak ti říkat?
+              </label>
+              <Pole
+                id="jmeno-novy"
+                required
+                autoComplete="given-name"
+                value={jmeno}
+                onChange={(e) => setJmeno(e.target.value)}
+                placeholder="Tvoje jméno"
+              />
+              <Tlacitko type="submit" disabled={pracuji || !jmeno.trim()}>
+                {pracuji ? "Zakládám…" : "Založit košík"}
+              </Tlacitko>
+            </form>
+          </Karta>
+        )}
+
+        {krok.k === "hotovo" && (
+          <Karta>
+            <p className="text-2xl font-extrabold tracking-tight">Košík je připravený 🎉</p>
+            <p className="mt-2 text-tlumena">Pošli ostatním odkaz nebo kód. Kdokoli v košíku může zvát další.</p>
+            <div className="mt-4 rounded-2xl bg-akcent-svetle py-4 text-center">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-akcent">Kód košíku</p>
+              <p className="mt-1 text-3xl font-extrabold tracking-[0.15em] text-inkoust">{formatKod(krok.kod)}</p>
+            </div>
+            <Tlacitko className="mt-4 w-full" onClick={() => sdiletPozvanku(krok.nazev, krok.kod)}>
+              Pozvat ostatní
+            </Tlacitko>
+            <Tlacitko varianta="vedlejsi" className="mt-2 w-full" onClick={() => onOtevrit(krok.domacnostId)}>
+              Otevřít košík
+            </Tlacitko>
+          </Karta>
+        )}
+
+        {chyba && <p className="mt-3 text-center text-sm text-chyba">{chyba}</p>}
+      </div>
     </main>
   );
 }

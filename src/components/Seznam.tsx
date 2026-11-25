@@ -7,6 +7,7 @@ import type { Clen, Domacnost, Polozka } from "@/lib/typy";
 import { Logo } from "./ui";
 import { emojiPolozky, najdiVKatalogu } from "@/lib/katalog";
 import { normalizuj } from "@/lib/text";
+import { formatKod, inicialaZJmena, sdiletPozvanku } from "@/lib/kosik";
 
 const kdy = new Intl.DateTimeFormat("cs-CZ", { hour: "numeric", minute: "2-digit" });
 const datum = new Intl.DateTimeFormat("cs-CZ", { day: "numeric", month: "numeric" });
@@ -23,7 +24,15 @@ function kdyPridano(iso: string): string {
   return datum.format(d);
 }
 
-export default function Seznam({ userId, domacnostId }: { userId: string; domacnostId: string }) {
+export default function Seznam({
+  userId,
+  domacnostId,
+  onOdpojit,
+}: {
+  userId: string;
+  domacnostId: string;
+  onOdpojit: () => Promise<void>;
+}) {
   const [domacnost, setDomacnost] = useState<Domacnost | null>(null);
   const [clenove, setClenove] = useState<Clen[]>([]);
   const [seznamId, setSeznamId] = useState<string | null>(null);
@@ -32,6 +41,7 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
   const [zprava, setZprava] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [pripojeno, setPripojeno] = useState(true);
+  const [uprava, setUprava] = useState<{ co: "jmeno" | "kosik"; hodnota: string } | null>(null);
   const vstup = useRef<HTMLInputElement>(null);
 
   const nactiPolozky = useCallback(async (id: string) => {
@@ -231,21 +241,44 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
   }
 
   async function pozvat() {
-    if (!domacnost) return;
-    const odkaz = `${window.location.origin}/?pozvanka=${domacnost.kod_pozvanky}`;
-    const text = `Přidej se k nám do iDošlo (${domacnost.nazev}): ${odkaz}\n\nAppku si přidej na plochu (Safari → Sdílet → Přidat na plochu). Když se tě zeptá na pozvánku, kód je: ${domacnost.kod_pozvanky}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "iDošlo", text });
-      } else {
-        await navigator.clipboard.writeText(text);
-        ukaz("Odkaz na pozvánku je zkopírovaný.");
-      }
-    } catch {
-      // Uživatel sdílení zavřel.
-    }
     setMenu(false);
+    if (!domacnost) return;
+    const vysledek = await sdiletPozvanku(domacnost.nazev, domacnost.kod_pozvanky);
+    if (vysledek === "zkopirovano") ukaz("Pozvánka je zkopírovaná, vlož ji do zprávy.");
   }
+
+  async function ulozitUpravu(e: React.FormEvent) {
+    e.preventDefault();
+    if (!uprava) return;
+    const hodnota = uprava.hodnota.trim();
+    if (!hodnota) return;
+    setUprava(null);
+    if (uprava.co === "jmeno") {
+      setClenove((vse) =>
+        vse.map((c) => (c.user_id === userId ? { ...c, jmeno: hodnota, iniciala: inicialaZJmena(hodnota) } : c)),
+      );
+      const { error } = await supabase
+        .from("clenove")
+        .update({ jmeno: hodnota, iniciala: inicialaZJmena(hodnota) })
+        .eq("user_id", userId);
+      ukaz(error ? "Jméno se nepodařilo uložit." : `Teď jsi v košíku jako ${hodnota}.`);
+      if (error) nactiClenove();
+    } else {
+      setDomacnost((d) => (d ? { ...d, nazev: hodnota } : d));
+      const { error } = await supabase.from("domacnosti").update({ nazev: hodnota }).eq("id", domacnostId);
+      if (error) ukaz("Název se nepodařilo uložit.");
+    }
+  }
+
+  async function odpojit() {
+    setMenu(false);
+    const ok = window.confirm(
+      `Odpojit košík z tohoto telefonu? Vrátíš se do něj kdykoli kódem ${domacnost ? formatKod(domacnost.kod_pozvanky) : ""}.`,
+    );
+    if (ok) await onOdpojit();
+  }
+
+  const ja = clenove.find((c) => c.user_id === userId);
 
   const pocet = koupit.length;
 
@@ -264,19 +297,40 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
               ⋯
             </button>
             {menu && (
-              <div className="absolute right-0 mt-1 w-60 overflow-hidden rounded-2xl bg-povrch shadow-vznos ring-1 ring-linka">
+              <div className="absolute right-0 mt-1 w-64 overflow-hidden rounded-2xl bg-povrch shadow-vznos ring-1 ring-linka">
                 <button type="button" onClick={pozvat} className="block w-full px-4 py-3 text-left font-semibold active:bg-povrch-2">
-                  Pozvat do domácnosti
+                  Pozvat do košíku
                   {domacnost && (
-                    <span className="block text-xs font-normal text-tlumena">Kód pozvánky: {domacnost.kod_pozvanky}</span>
+                    <span className="block text-xs font-normal text-tlumena">Kód košíku: {formatKod(domacnost.kod_pozvanky)}</span>
                   )}
                 </button>
                 <button
                   type="button"
-                  onClick={() => supabase.auth.signOut()}
+                  onClick={() => {
+                    setMenu(false);
+                    setUprava({ co: "jmeno", hodnota: ja?.jmeno ?? "" });
+                  }}
+                  className="block w-full border-t border-linka px-4 py-3 text-left font-semibold active:bg-povrch-2"
+                >
+                  Změnit moje jméno
+                  {ja && <span className="block text-xs font-normal text-tlumena">Teď: {ja.jmeno}</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenu(false);
+                    setUprava({ co: "kosik", hodnota: domacnost?.nazev ?? "" });
+                  }}
+                  className="block w-full border-t border-linka px-4 py-3 text-left font-semibold active:bg-povrch-2"
+                >
+                  Přejmenovat košík
+                </button>
+                <button
+                  type="button"
+                  onClick={odpojit}
                   className="block w-full border-t border-linka px-4 py-3 text-left font-semibold text-chyba active:bg-povrch-2"
                 >
-                  Odhlásit
+                  Odpojit z tohoto telefonu
                 </button>
               </div>
             )}
@@ -323,7 +377,7 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
         </form>
         {clenove.length === 1 && (
           <button type="button" onClick={pozvat} className="mt-2 text-sm font-semibold text-akcent underline">
-            Pozvi druhého člena domácnosti
+            Pozvi ostatní do košíku
           </button>
         )}
       </header>
@@ -386,6 +440,39 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
           </div>
         )}
       </section>
+
+      {uprava && (
+        <div className="fixed inset-0 z-30 flex items-end justify-center bg-inkoust/30 p-4 pb-[max(env(safe-area-inset-bottom),1rem)] sm:items-center" onClick={() => setUprava(null)}>
+          <form
+            onSubmit={ulozitUpravu}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl bg-povrch p-5 shadow-vznos ring-1 ring-linka"
+          >
+            <label htmlFor="uprava" className="text-lg font-extrabold">
+              {uprava.co === "jmeno" ? "Jak ti v košíku říkat?" : "Název košíku"}
+            </label>
+            <input
+              id="uprava"
+              autoFocus
+              value={uprava.hodnota}
+              onChange={(e) => setUprava({ ...uprava, hodnota: e.target.value })}
+              className="mt-3 w-full rounded-2xl border border-linka bg-povrch px-4 py-3 text-base outline-none focus:border-akcent focus:ring-4 focus:ring-akcent/15"
+            />
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setUprava(null)} className="flex-1 rounded-2xl bg-povrch-2 py-3 font-bold">
+                Zrušit
+              </button>
+              <button
+                type="submit"
+                disabled={!uprava.hodnota.trim()}
+                className="flex-1 rounded-2xl bg-akcent py-3 font-bold text-white active:bg-akcent-tmave disabled:bg-linka disabled:text-tlumena"
+              >
+                Uložit
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {zprava && (
         <div className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-20 mx-auto max-w-lg rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg">

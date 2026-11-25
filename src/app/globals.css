@@ -53,3 +53,24 @@ body {
   color: var(--inkoust);
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Pohupování postaviček na úvodní obrazovce */
+@keyframes hup {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.postavicka {
+  animation: hup 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+@media (prefers-reduced-motion: reduce) {
+  .postavicka {
+    animation: none;
+  }
+}

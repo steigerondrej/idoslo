@@ -1,0 +1,49 @@
+import { supabase } from "./supabase";
+
+// Kód košíku: zobrazit jako „ABCD-EFGH“, porovnávat bez pomlček a velikosti písmen.
+export function normalizujKod(k: string): string {
+  return k.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+export function formatKod(k: string): string {
+  const n = normalizujKod(k);
+  return n.length === 8 ? `${n.slice(0, 4)}-${n.slice(4)}` : n;
+}
+
+export function odkazPozvanky(kod: string): string {
+  return `${window.location.origin}/?kosik=${normalizujKod(kod)}`;
+}
+
+// Sdílení pozvánky: odkaz i kód (appka na ploše odkaz z Safari nevidí, kód opíše).
+export async function sdiletPozvanku(nazev: string, kod: string): Promise<"sdileno" | "zkopirovano" | "zruseno"> {
+  const text = `Přidej se do našeho košíku „${nazev}“ v iDošlo: ${odkazPozvanky(kod)}\n\nKód košíku: ${formatKod(kod)}`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "iDošlo", text });
+      return "sdileno";
+    }
+    await navigator.clipboard.writeText(text);
+    return "zkopirovano";
+  } catch {
+    return "zruseno";
+  }
+}
+
+// Telefon bez účtu dostane anonymní (neviditelný) účet. Žádný e-mail ani heslo.
+export async function zajistitPrihlaseni(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  if (data.session) return null;
+  const { error } = await supabase.auth.signInAnonymously();
+  return error ? "Nepodařilo se připojit. Zkus to prosím za chvilku znovu." : null;
+}
+
+export type UlozenyKosik = {
+  domacnostId: string;
+  nazev: string;
+  kod: string;
+  clenove: { user_id: string; jmeno: string; iniciala: string }[];
+};
+
+export function inicialaZJmena(jmeno: string): string {
+  return jmeno.trim().charAt(0).toUpperCase() || "?";
+}
