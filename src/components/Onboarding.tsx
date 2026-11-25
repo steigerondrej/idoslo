@@ -136,16 +136,22 @@ export default function Onboarding({
   );
 
   return (
-    <main className="flex flex-1 flex-col items-center px-4 pt-[max(env(safe-area-inset-top),1.5rem)] pb-10">
+    <main
+      className={`flex flex-1 flex-col items-center px-5 pt-[max(env(safe-area-inset-top),1.5rem)] pb-[max(env(safe-area-inset-bottom),2rem)] ${
+        krok.k === "start" ? "justify-center" : ""
+      }`}
+    >
       <div className="flex w-full max-w-sm flex-col items-center">
-        <Postavicky className="w-full max-w-[340px]" />
-        <div className="mt-2 flex flex-col items-center text-center">
+        <Postavicky className={`w-full ${krok.k === "start" ? "max-w-[400px]" : "max-w-[340px]"}`} />
+        <div className="mt-3 flex flex-col items-center text-center">
           <Logo velke />
-          <p className="mt-2 text-tlumena">Společný nákup pro celou domácnost. Co dojde, hned víte všichni.</p>
+          <p className="mt-3 max-w-[19rem] text-[1.05rem] leading-snug text-tlumena">
+            Aby se z obchodu nosilo všechno, pro co se šlo. Ne jen to, na co si kdo vzpomene.
+          </p>
         </div>
       </div>
 
-      <div className="mt-6 w-full max-w-sm">
+      <div className="mt-8 w-full max-w-sm">
         {krok.k === "start" && (
           <div className="flex flex-col gap-3">
             {ulozeny && (
@@ -175,10 +181,13 @@ export default function Onboarding({
               </button>
             ) : (
               <>
-                <Tlacitko onClick={() => jdi({ k: "kod" })}>Mám kód košíku</Tlacitko>
-                <Tlacitko varianta="vedlejsi" onClick={() => jdi({ k: "novy" })}>
+                <Tlacitko className="py-4 text-lg" onClick={() => jdi({ k: "novy" })}>
                   Založit nový košík
                 </Tlacitko>
+                <Tlacitko varianta="vedlejsi" className="py-4 text-lg" onClick={() => jdi({ k: "kod" })}>
+                  Mám kód od někoho
+                </Tlacitko>
+                <p className="mt-1 text-center text-sm text-tlumena">Bez registrace, e-mailu a hesla. Stačí jméno.</p>
               </>
             )}
           </div>
