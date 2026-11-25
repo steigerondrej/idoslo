@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { KATEGORIE, nazevKategorie, poradiKategorie } from "@/lib/kategorie";
+import { KATEGORIE, barvaKategorie, nazevKategorie, poradiKategorie } from "@/lib/kategorie";
 import type { Clen, Domacnost, Polozka } from "@/lib/typy";
-import { Tlacitko } from "./ui";
+import { Logo } from "./ui";
 
 const kdy = new Intl.DateTimeFormat("cs-CZ", { hour: "numeric", minute: "2-digit" });
 const datum = new Intl.DateTimeFormat("cs-CZ", { day: "numeric", month: "numeric" });
@@ -63,10 +63,14 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
           .single(),
       ]);
       if (dom) setDomacnost(dom);
-      if (sez) setSeznamId(sez.id);
+      if (sez) {
+        setSeznamId(sez.id);
+        // Načíst hned, nečekat na živé spojení (v obchodě bez signálu se nemusí připojit).
+        nactiPolozky(sez.id);
+      }
       nactiClenove();
     })();
-  }, [domacnostId, nactiClenove]);
+  }, [domacnostId, nactiClenove, nactiPolozky]);
 
   // Realtime: každá změna u druhého → znovu načíst seznam (je malý, je to nejspolehlivější).
   useEffect(() => {
@@ -235,39 +239,34 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
     setMenu(false);
   }
 
+  const pocet = koupit.length;
+
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-24">
-      <header className="sticky top-0 z-10 bg-zinc-50/90 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-3 backdrop-blur dark:bg-black/80">
+    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-28">
+      <header className="sticky top-0 z-10 bg-krem/90 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-3 backdrop-blur-md">
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Nákup</h1>
-            <p className="text-sm text-zinc-500">
-              {domacnost?.nazev ?? ""}
-              {clenove.length > 0 && ` · ${clenove.map((c) => c.jmeno).join(", ")}`}
-              {!pripojeno && " · bez spojení"}
-            </p>
-          </div>
+          <Logo />
           <div className="relative">
             <button
               type="button"
               aria-label="Menu"
               onClick={() => setMenu((m) => !m)}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-zinc-600 active:bg-zinc-200 dark:text-zinc-300 dark:active:bg-zinc-800"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-tlumena active:bg-povrch-2"
             >
               ⋯
             </button>
             {menu && (
-              <div className="absolute right-0 mt-1 w-56 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
-                <button type="button" onClick={pozvat} className="block w-full px-4 py-3 text-left active:bg-zinc-100 dark:active:bg-zinc-800">
+              <div className="absolute right-0 mt-1 w-60 overflow-hidden rounded-2xl bg-povrch shadow-[0_12px_40px_-12px_rgba(120,80,40,0.35)] ring-1 ring-linka">
+                <button type="button" onClick={pozvat} className="block w-full px-4 py-3 text-left font-semibold active:bg-povrch-2">
                   Pozvat do domácnosti
                   {domacnost && (
-                    <span className="block text-xs text-zinc-500">Kód pozvánky: {domacnost.kod_pozvanky}</span>
+                    <span className="block text-xs font-normal text-tlumena">Kód pozvánky: {domacnost.kod_pozvanky}</span>
                   )}
                 </button>
                 <button
                   type="button"
                   onClick={() => supabase.auth.signOut()}
-                  className="block w-full px-4 py-3 text-left text-red-600 active:bg-zinc-100 dark:active:bg-zinc-800"
+                  className="block w-full border-t border-linka px-4 py-3 text-left font-semibold text-chyba active:bg-povrch-2"
                 >
                   Odhlásit
                 </button>
@@ -276,7 +275,26 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
           </div>
         </div>
 
-        <form onSubmit={pridat} className="mt-3 flex gap-2">
+        <div className="mt-4 flex items-end justify-between">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight">Nákup</h1>
+            <p className="text-sm text-tlumena">
+              {domacnost?.nazev ?? ""}
+              {clenove.length > 0 && ` · ${clenove.map((c) => c.jmeno).join(", ")}`}
+            </p>
+          </div>
+          {!pripojeno ? (
+            <span className="rounded-full bg-povrch-2 px-3 py-1 text-xs font-bold text-tlumena">bez spojení</span>
+          ) : (
+            pocet > 0 && (
+              <span className="rounded-full bg-rajce-svetle px-3 py-1 text-xs font-bold text-rajce">
+                {pocet} {pocet === 1 ? "věc" : pocet < 5 ? "věci" : "věcí"}
+              </span>
+            )
+          )}
+        </div>
+
+        <form onSubmit={pridat} className="mt-3 flex items-center gap-2 rounded-2xl bg-povrch p-1.5 shadow-[0_6px_20px_-10px_rgba(120,80,40,0.35)] ring-1 ring-linka focus-within:ring-2 focus-within:ring-rajce/40">
           <input
             ref={vstup}
             value={text}
@@ -284,14 +302,19 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
             placeholder="Co došlo?"
             enterKeyHint="done"
             autoCapitalize="sentences"
-            className="min-w-0 flex-1 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-base outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-zinc-700 dark:bg-zinc-950"
+            className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base outline-none placeholder:text-tlumena/70"
           />
-          <Tlacitko type="submit" disabled={!text.trim()} aria-label="Přidat">
-            Přidat
-          </Tlacitko>
+          <button
+            type="submit"
+            disabled={!text.trim()}
+            aria-label="Přidat"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rajce text-2xl font-bold text-white transition-colors active:bg-rajce-tmave disabled:bg-povrch-2 disabled:text-tlumena"
+          >
+            +
+          </button>
         </form>
         {clenove.length === 1 && (
-          <button type="button" onClick={pozvat} className="mt-2 text-sm text-emerald-700 underline dark:text-emerald-400">
+          <button type="button" onClick={pozvat} className="mt-2 text-sm font-semibold text-rajce underline">
             Pozvi druhého člena domácnosti
           </button>
         )}
@@ -299,17 +322,20 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
 
       <section className="px-4">
         {koupit.length === 0 && (
-          <p className="py-12 text-center text-zinc-400">
-            Seznam je prázdný. Co došlo, napiš nahoru.
-          </p>
+          <div className="flex flex-col items-center py-16 text-center">
+            <span className="text-5xl" aria-hidden>🧺</span>
+            <p className="mt-3 font-bold">Nic nedošlo</p>
+            <p className="mt-1 text-sm text-tlumena">Co dojde, napiš nahoru. Druhý to hned uvidí.</p>
+          </div>
         )}
 
         {skupiny.map(([kat, polozkyKat]) => (
-          <div key={kat} className="mt-4">
-            <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+          <div key={kat} className="mt-5">
+            <h2 className="mb-2 flex items-center gap-2 px-1 text-xs font-extrabold uppercase tracking-wider text-tlumena">
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: barvaKategorie(kat) }} aria-hidden />
               {nazevKategorie(kat)}
             </h2>
-            <ul className="divide-y divide-zinc-100 overflow-hidden rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
+            <ul className="divide-y divide-linka overflow-hidden rounded-2xl bg-povrch shadow-[0_4px_16px_-10px_rgba(120,80,40,0.3)] ring-1 ring-linka">
               {polozkyKat.map((p) => (
                 <Radek
                   key={p.id}
@@ -325,16 +351,20 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
         ))}
 
         {vKosiku.length > 0 && (
-          <div className="mt-8">
-            <div className="mb-1 flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+          <div className="mt-10">
+            <div className="mb-2 flex items-center justify-between px-1">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-tlumena">
                 V košíku ({vKosiku.length})
               </h2>
-              <button type="button" onClick={nakoupeno} className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+              <button
+                type="button"
+                onClick={nakoupeno}
+                className="rounded-full bg-rajce px-4 py-1.5 text-sm font-bold text-white shadow-sm active:bg-rajce-tmave"
+              >
                 Nakoupeno
               </button>
             </div>
-            <ul className="divide-y divide-zinc-100 overflow-hidden rounded-xl bg-white/60 ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900/60 dark:ring-zinc-800">
+            <ul className="divide-y divide-linka overflow-hidden rounded-2xl bg-povrch/60 ring-1 ring-linka">
               {vKosiku.map((p) => (
                 <Radek
                   key={p.id}
@@ -350,7 +380,7 @@ export default function Seznam({ userId, domacnostId }: { userId: string; domacn
       </section>
 
       {zprava && (
-        <div className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-20 mx-auto max-w-lg rounded-xl bg-zinc-900 px-4 py-3 text-sm text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900">
+        <div className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-20 mx-auto max-w-lg rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-krem shadow-lg">
           {zprava}
         </div>
       )}
@@ -380,35 +410,35 @@ function Radek({
           type="button"
           onClick={onPrepnout}
           aria-label={vKosiku ? "Vrátit na seznam" : "Do košíku"}
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${
-            vKosiku ? "border-emerald-600 bg-emerald-600 text-white" : "border-zinc-300 dark:border-zinc-600"
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
+            vKosiku ? "border-rajce bg-rajce text-white" : "border-linka active:border-rajce"
           }`}
         >
           {vKosiku && "✓"}
         </button>
         <button type="button" onClick={onPrepnout} className="min-w-0 flex-1 text-left">
-          <span className={`block truncate text-base ${vKosiku ? "text-zinc-400 line-through" : ""}`}>
+          <span className={`block truncate text-base font-semibold ${vKosiku ? "font-normal text-tlumena line-through" : ""}`}>
             {p.nazev}
-            {p.mnozstvi && <span className="text-zinc-500"> · {p.mnozstvi}</span>}
+            {p.mnozstvi && <span className="font-normal text-tlumena"> · {p.mnozstvi}</span>}
           </span>
-          {p.poznamka && <span className="block truncate text-sm text-zinc-500">{p.poznamka}</span>}
+          {p.poznamka && <span className="block truncate text-sm text-tlumena">{p.poznamka}</span>}
         </button>
         <button
           type="button"
           onClick={() => setDetail((d) => !d)}
           title={pridal ? `${vKosiku ? "Odškrtl(a)" : "Přidal(a)"} ${pridal.jmeno}` : undefined}
-          className="flex shrink-0 items-center gap-2 text-xs text-zinc-400"
+          className="flex shrink-0 items-center gap-2 text-xs text-tlumena"
         >
           <span>{kdyPridano(vKosiku ? (p.odskrtnuto ?? p.pridano) : p.pridano)}</span>
           {pridal && (
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-100 font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-rajce-svetle font-bold text-rajce">
               {pridal.iniciala}
             </span>
           )}
         </button>
       </div>
       {detail && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 px-3 py-2 text-sm dark:border-zinc-800">
+        <div className="flex flex-wrap items-center gap-2 border-t border-linka bg-povrch-2/50 px-3 py-2 text-sm">
           {onKategorie && (
             <select
               value={p.kategorie}
@@ -416,7 +446,7 @@ function Radek({
                 onKategorie(e.target.value);
                 setDetail(false);
               }}
-              className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-950"
+              className="rounded-xl border border-linka bg-povrch px-2 py-1.5"
             >
               {KATEGORIE.map((k) => (
                 <option key={k.id} value={k.id}>
@@ -425,7 +455,7 @@ function Radek({
               ))}
             </select>
           )}
-          <button type="button" onClick={onSmazat} className="ml-auto rounded-lg px-3 py-1.5 text-red-600 active:bg-red-50 dark:active:bg-red-950">
+          <button type="button" onClick={onSmazat} className="ml-auto rounded-xl px-3 py-1.5 font-semibold text-chyba active:bg-povrch-2">
             Smazat
           </button>
         </div>

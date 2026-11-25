@@ -1,25 +1,51 @@
 @import "tailwindcss";
 
+/* iDošlo: „teplá kuchyňská“ paleta. Krémové pozadí, rajčatově červený akcent.
+   Barvy se jmenují podle role, tmavý režim jen přepne hodnoty. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --krem: #fbf6ee; /* pozadí stránky */
+  --povrch: #ffffff; /* karty, pole */
+  --povrch-2: #f4ece0; /* jemně podbarvené plochy */
+  --linka: #ebdfcd; /* okraje a oddělovače */
+  --inkoust: #2b2118; /* hlavní text */
+  --tlumena: #8c7b68; /* vedlejší text */
+  --rajce: #e4572e; /* akcent, tlačítka */
+  --rajce-tmave: #c8461f; /* stisknuté tlačítko */
+  --rajce-svetle: #fde8de; /* podbarvení akcentu */
+  --chyba: #c0392b;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --krem: #1a1510;
+    --povrch: #251e17;
+    --povrch-2: #2f271f;
+    --linka: #3b3127;
+    --inkoust: #f4ece1;
+    --tlumena: #a8988a;
+    --rajce: #f2683f;
+    --rajce-tmave: #d9542d;
+    --rajce-svetle: #3d2419;
+    --chyba: #ef6f5f;
   }
 }
 
+@theme inline {
+  --color-krem: var(--krem);
+  --color-povrch: var(--povrch);
+  --color-povrch-2: var(--povrch-2);
+  --color-linka: var(--linka);
+  --color-inkoust: var(--inkoust);
+  --color-tlumena: var(--tlumena);
+  --color-rajce: var(--rajce);
+  --color-rajce-tmave: var(--rajce-tmave);
+  --color-rajce-svetle: var(--rajce-svetle);
+  --color-chyba: var(--chyba);
+  --font-sans: var(--font-nunito);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--krem);
+  color: var(--inkoust);
+  -webkit-tap-highlight-color: transparent;
 }

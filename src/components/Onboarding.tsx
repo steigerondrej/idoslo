@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { KLIC_POZVANKY } from "./App";
-import { Karta, Pole, Tlacitko } from "./ui";
+import { Karta, Logo, Pole, Tlacitko } from "./ui";
 
 // První přihlášení: buď založit domácnost, nebo se přidat přes pozvánku.
 export default function Onboarding({ onHotovo }: { onHotovo: () => void }) {
@@ -58,16 +58,17 @@ export default function Onboarding({ onHotovo }: { onHotovo: () => void }) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-4 py-10">
       <Karta>
-        <h1 className="text-2xl font-semibold tracking-tight">Vítej v iDošlo</h1>
+        <Logo />
+        <h1 className="mt-4 text-2xl font-extrabold tracking-tight">Vítej doma</h1>
 
-        <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 text-sm dark:bg-zinc-800">
+        <div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl bg-povrch-2 p-1 text-sm">
           {(["zalozit", "pridat"] as const).map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setRezim(r)}
-              className={`rounded-lg py-2 font-medium ${
-                rezim === r ? "bg-white shadow-sm dark:bg-zinc-950" : "text-zinc-500"
+              className={`rounded-xl py-2 font-bold ${
+                rezim === r ? "bg-povrch text-inkoust shadow-sm" : "text-tlumena"
               }`}
             >
               {r === "zalozit" ? "Nová domácnost" : "Mám pozvánku"}
@@ -76,7 +77,7 @@ export default function Onboarding({ onHotovo }: { onHotovo: () => void }) {
         </div>
 
         <form onSubmit={odeslat} className="mt-5 flex flex-col gap-3">
-          <label className="text-sm font-medium" htmlFor="jmeno">
+          <label className="text-sm font-bold" htmlFor="jmeno">
             Jak ti říkat?
           </label>
           <Pole
@@ -90,7 +91,7 @@ export default function Onboarding({ onHotovo }: { onHotovo: () => void }) {
 
           {rezim === "zalozit" ? (
             <>
-              <label className="text-sm font-medium" htmlFor="domacnost">
+              <label className="text-sm font-bold" htmlFor="domacnost">
                 Název domácnosti
               </label>
               <Pole
@@ -101,12 +102,12 @@ export default function Onboarding({ onHotovo }: { onHotovo: () => void }) {
             </>
           ) : (
             <>
-              <label className="text-sm font-medium" htmlFor="kod">
+              <label className="text-sm font-bold" htmlFor="kod">
                 Kód pozvánky
               </label>
               <Pole id="kod" required value={kod} onChange={(e) => setKod(e.target.value)} />
               {nazevPozvanky && (
-                <p className="text-sm text-emerald-700 dark:text-emerald-400">
+                <p className="text-sm text-rajce">
                   Přidáš se do domácnosti <strong>{nazevPozvanky}</strong>.
                 </p>
               )}
@@ -116,7 +117,7 @@ export default function Onboarding({ onHotovo }: { onHotovo: () => void }) {
           <Tlacitko type="submit" disabled={pracuji || !jmeno.trim()}>
             {pracuji ? "Chvilku…" : rezim === "zalozit" ? "Založit domácnost" : "Přidat se"}
           </Tlacitko>
-          {chyba && <p className="text-sm text-red-600">{chyba}</p>}
+          {chyba && <p className="text-sm text-chyba">{chyba}</p>}
         </form>
       </Karta>
     </main>

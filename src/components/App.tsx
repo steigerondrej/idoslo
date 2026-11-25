@@ -61,7 +61,7 @@ export default function App() {
 
   if (stav.krok === "nacitam") {
     return (
-      <main className="flex flex-1 items-center justify-center text-zinc-400">Načítám…</main>
+      <main className="flex flex-1 items-center justify-center text-tlumena">Načítám…</main>
     );
   }
   if (stav.krok === "prihlaseni") return <Prihlaseni />;

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Tlacitko, Pole, Karta } from "./ui";
+import { Tlacitko, Pole, Karta, Logo } from "./ui";
 
 // Přihlášení kódem z e-mailu (OTP). Odkaz z e-mailu by se na iPhonu otevřel
 // v Safari místo v appce na ploše, kód funguje všude (PRD kap. 7).
@@ -49,12 +49,14 @@ export default function Prihlaseni() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-4 py-10">
       <Karta>
-        <h1 className="text-3xl font-semibold tracking-tight">iDošlo</h1>
-        <p className="mt-1 text-zinc-500">Společný nákupní seznam pro celou domácnost.</p>
+        <h1>
+          <Logo velke />
+        </h1>
+        <p className="mt-3 text-tlumena">Společný nákupní seznam pro celou domácnost. Co dojde, hned víte oba.</p>
 
         {!odeslano ? (
           <form onSubmit={poslatKod} className="mt-6 flex flex-col gap-3">
-            <label className="text-sm font-medium" htmlFor="email">
+            <label className="text-sm font-bold" htmlFor="email">
               Tvůj e-mail
             </label>
             <Pole
@@ -73,7 +75,7 @@ export default function Prihlaseni() {
           </form>
         ) : (
           <form onSubmit={overitKod} className="mt-6 flex flex-col gap-3">
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="text-sm text-tlumena">
               Na <strong>{email}</strong> jsme poslali kód. Opiš ho sem.
             </p>
             <Pole
@@ -93,7 +95,7 @@ export default function Prihlaseni() {
             </Tlacitko>
             <button
               type="button"
-              className="text-sm text-zinc-500 underline"
+              className="text-sm text-tlumena underline"
               onClick={() => {
                 setOdeslano(false);
                 setKod("");
@@ -104,7 +106,7 @@ export default function Prihlaseni() {
           </form>
         )}
 
-        {chyba && <p className="mt-3 text-sm text-red-600">{chyba}</p>}
+        {chyba && <p className="mt-3 text-sm text-chyba">{chyba}</p>}
       </Karta>
     </main>
   );

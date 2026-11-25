@@ -2,8 +2,28 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react
 
 export function Karta({ children }: { children: ReactNode }) {
   return (
-    <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
+    <div className="w-full max-w-sm rounded-3xl bg-povrch p-6 shadow-[0_8px_30px_-12px_rgba(120,80,40,0.25)] ring-1 ring-linka">
       {children}
+    </div>
+  );
+}
+
+export function Logo({ velke = false }: { velke?: boolean }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden
+        className={`flex shrink-0 items-center justify-center rounded-2xl bg-rajce text-white shadow-sm ${
+          velke ? "h-12 w-12" : "h-9 w-9 rounded-xl"
+        }`}
+      >
+        <svg viewBox="0 0 24 24" className={velke ? "h-7 w-7" : "h-5 w-5"} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 8h14l-1.3 10.4a2 2 0 0 1-2 1.6H8.3a2 2 0 0 1-2-1.6L5 8Z" />
+          <path d="M9 8a3 3 0 0 1 6 0" />
+          <path d="m9.5 13.5 2 2 3.5-3.5" />
+        </svg>
+      </span>
+      <span className={`font-extrabold tracking-tight ${velke ? "text-3xl" : "text-xl"}`}>iDošlo</span>
     </div>
   );
 }
@@ -12,7 +32,7 @@ export function Pole({ className = "", ...props }: InputHTMLAttributes<HTMLInput
   return (
     <input
       {...props}
-      className={`w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-base outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-zinc-700 dark:bg-zinc-950 ${className}`}
+      className={`w-full rounded-2xl border border-linka bg-povrch px-4 py-3 text-base text-inkoust outline-none placeholder:text-tlumena/70 focus:border-rajce focus:ring-4 focus:ring-rajce/15 ${className}`}
     />
   );
 }
@@ -24,12 +44,12 @@ export function Tlacitko({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { varianta?: "hlavni" | "vedlejsi" }) {
   const styl =
     varianta === "hlavni"
-      ? "bg-emerald-600 text-white active:bg-emerald-700 disabled:bg-zinc-300 dark:disabled:bg-zinc-700"
-      : "bg-zinc-100 text-zinc-800 active:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100";
+      ? "bg-rajce text-white shadow-sm active:bg-rajce-tmave disabled:bg-linka disabled:text-tlumena disabled:shadow-none"
+      : "bg-povrch-2 text-inkoust active:bg-linka";
   return (
     <button
       {...props}
-      className={`rounded-xl px-4 py-3 text-base font-medium transition-colors ${styl} ${className}`}
+      className={`rounded-2xl px-4 py-3 text-base font-bold transition-colors ${styl} ${className}`}
     />
   );
 }
