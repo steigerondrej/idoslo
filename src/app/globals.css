@@ -1,32 +1,32 @@
 @import "tailwindcss";
 
-/* iDošlo: světle modrá paleta. Barvy se jmenují podle role,
+/* iDošlo: levandulová paleta. Barvy se jmenují podle role,
    tmavý režim jen přepne hodnoty. Změna barevnosti = změna jen tady. */
 :root {
-  --pozadi: #f3f7fb; /* pozadí stránky, nádech modré */
+  --pozadi: #f6f4fb; /* pozadí stránky, nádech levandule */
   --povrch: #ffffff; /* karty, pole */
-  --povrch-2: #e9f0f7; /* jemně podbarvené plochy */
-  --linka: #dbe5ef; /* okraje a oddělovače */
-  --inkoust: #1d2a37; /* hlavní text */
-  --tlumena: #6b7c8f; /* vedlejší text */
-  --akcent: #3a8fd9; /* akcent, tlačítka */
-  --akcent-tmave: #2b77bd; /* stisknuté tlačítko */
-  --akcent-svetle: #e1eefb; /* podbarvení akcentu */
+  --povrch-2: #eeeaf8; /* jemně podbarvené plochy */
+  --linka: #e3ddf1; /* okraje a oddělovače */
+  --inkoust: #25203a; /* hlavní text */
+  --tlumena: #776f90; /* vedlejší text */
+  --akcent: #7b69d6; /* akcent, tlačítka */
+  --akcent-tmave: #6655c2; /* stisknuté tlačítko */
+  --akcent-svetle: #ece8fb; /* podbarvení akcentu */
   --chyba: #c8443a;
-  --stin: 30 60 100; /* RGB pro stíny */
+  --stin: 60 40 110; /* RGB pro stíny */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --pozadi: #0f1720;
-    --povrch: #17222e;
-    --povrch-2: #1f2c3a;
-    --linka: #2a3a4a;
-    --inkoust: #e8eff6;
-    --tlumena: #93a4b6;
-    --akcent: #5aa7ea;
-    --akcent-tmave: #3f8fd6;
-    --akcent-svetle: #1c3550;
+    --pozadi: #15121f;
+    --povrch: #1e1a2b;
+    --povrch-2: #272237;
+    --linka: #332d45;
+    --inkoust: #ece8f6;
+    --tlumena: #a59fbb;
+    --akcent: #9a8bf0;
+    --akcent-tmave: #8270e0;
+    --akcent-svetle: #2c2547;
     --chyba: #ef6f5f;
     --stin: 0 0 0;
   }
