@@ -180,6 +180,101 @@ body {
   animation: konfeta 1.2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 
+/* Úvodní návod: smyčkové ukázky, cyklus 4 s */
+@keyframes navod-psani {
+  0% { width: 0; }
+  30%, 100% { width: 3.1ch; }
+}
+@keyframes navod-kurzor {
+  50% { opacity: 0; }
+}
+@keyframes navod-napoveda {
+  0%, 30% { opacity: 0; transform: translateY(6px); }
+  36% { opacity: 1; transform: none; }
+  52% { transform: scale(1); }
+  55% { transform: scale(0.9); }
+  58% { opacity: 1; transform: scale(1); }
+  66%, 100% { opacity: 0; }
+}
+@keyframes navod-prst {
+  0%, 40% { opacity: 0; transform: translate(10px, 14px); }
+  48% { opacity: 1; transform: none; }
+  55% { transform: scale(0.85); }
+  60% { opacity: 1; transform: none; }
+  66%, 100% { opacity: 0; }
+}
+@keyframes navod-prst-rychly {
+  0%, 10% { opacity: 0; transform: translate(10px, 14px); }
+  18% { opacity: 1; transform: none; }
+  25% { transform: scale(0.85); }
+  30% { opacity: 1; transform: none; }
+  36%, 100% { opacity: 0; }
+}
+@keyframes navod-novy-radek {
+  0%, 58% { opacity: 0; transform: translateY(-8px); }
+  64%, 90% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes navod-tuk {
+  0%, 48% { transform: scale(1); }
+  54% { transform: scale(0.85); }
+  60% { transform: scale(1.06); }
+  66%, 100% { transform: scale(1); }
+}
+@keyframes navod-fajfka {
+  0%, 55% { opacity: 0; transform: scale(0.3); }
+  60% { opacity: 1; transform: scale(1.2); }
+  64%, 90% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; }
+}
+@keyframes navod-tah {
+  0%, 10% { transform: translateX(0); }
+  28%, 38% { transform: translateX(110px); }
+  48% { transform: translateX(0); }
+  62%, 72% { transform: translateX(-110px); }
+  82%, 100% { transform: translateX(0); }
+}
+@keyframes navod-vratit {
+  0%, 70% { opacity: 0; transform: translateY(8px); }
+  76%, 94% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes navod-panel {
+  0%, 30% { transform: translateY(110%); }
+  42%, 85% { transform: translateY(0); }
+  97%, 100% { transform: translateY(110%); }
+}
+@keyframes navod-let {
+  0%, 30% { transform: none; opacity: 1; }
+  36% { transform: scale(0.88); }
+  42% { transform: scale(1); }
+  72% { transform: translate(0, 128px) scale(0.25) rotate(25deg); opacity: 0.4; }
+  73%, 92% { opacity: 0; transform: translate(0, 128px) scale(0.25); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes navod-kosik {
+  0%, 70% { transform: rotate(0); }
+  76% { transform: rotate(-9deg) scale(1.08, 0.92); }
+  82% { transform: rotate(6deg); }
+  88%, 100% { transform: rotate(0); }
+}
+.navod-psani { width: 0; animation: navod-psani 4s steps(3, end) infinite; }
+.navod-kurzor { animation: navod-kurzor 1s step-end infinite; }
+.navod-napoveda { animation: navod-napoveda 4s ease-out infinite; }
+.navod-prst-napoveda, .navod-prst-tuk { animation: navod-prst 4s ease-out infinite; }
+.navod-prst-ikona { animation: navod-prst-rychly 4s ease-out infinite; }
+.navod-novy-radek { animation: navod-novy-radek 4s ease-out infinite; }
+.navod-tuk { animation: navod-tuk 4s ease-out infinite; }
+.navod-fajfka { animation: navod-fajfka 4s ease-out infinite; }
+.navod-tah { animation: navod-tah 4s ease-in-out infinite; }
+.navod-vratit { animation: navod-vratit 4s ease-out infinite; }
+.navod-panel { animation: navod-panel 4s cubic-bezier(0.3, 1.2, 0.5, 1) infinite; }
+.navod-let { animation: navod-let 4s ease-in-out infinite; }
+.navod-kosik { transform-origin: center bottom; animation: navod-kosik 4s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  [class*="navod-"] { animation: none !important; opacity: 1 !important; transform: none !important; width: auto !important; }
+}
+
 /* Režim nákupu: košík se zhoupne, když do něj něco spadne */
 @keyframes houpnuti {
   0%,

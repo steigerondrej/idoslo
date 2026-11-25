@@ -9,6 +9,7 @@ import KosikIkona from "./KosikIkona";
 import { DetailPolozky, Radek } from "./Polozky";
 import RezimNakupu from "./RezimNakupu";
 import PanelKosiku, { POPIS_UKLIDU } from "./PanelKosiku";
+import Navod, { KLIC_NAVOD } from "./Navod";
 import { Konfety } from "./Pozvanka";
 import Postavicka from "./Postavicka";
 import { emojiPolozky, hledatVKatalogu, najdiVKatalogu } from "@/lib/katalog";
@@ -54,6 +55,14 @@ export default function Seznam({
   const hlavicka = useRef<HTMLElement>(null);
   const [vyskaHlavicky, setVyskaHlavicky] = useState(0);
   const [panel, setPanel] = useState(false);
+  // Úvodní návod: poprvé na tomhle telefonu sám, pak z panelu Košík.
+  const [navod, setNavod] = useState(() => {
+    try {
+      return localStorage.getItem(KLIC_NAVOD) !== "1";
+    } catch {
+      return false;
+    }
+  });
   const [pripojeno, setPripojeno] = useState(true);
   const [potvrditOdpojeni, setPotvrditOdpojeni] = useState(false);
   const [oblibene, setOblibene] = useState<{ id: string; nazev: string }[]>([]);
@@ -543,8 +552,25 @@ export default function Seznam({
             onUvod();
           }}
           onOdpojit={odpojit}
+          onNavod={() => {
+            setPanel(false);
+            setNavod(true);
+          }}
           onZavrit={() => setPanel(false)}
           ukaz={(t) => ukaz(t)}
+        />
+      )}
+
+      {navod && domacnost && (
+        <Navod
+          nazev={domacnost.nazev}
+          ikona={domacnost.ikona}
+          onHotovo={() => {
+            setNavod(false);
+            try {
+              localStorage.setItem(KLIC_NAVOD, "1");
+            } catch {}
+          }}
         />
       )}
 

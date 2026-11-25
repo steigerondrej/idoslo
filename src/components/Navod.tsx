@@ -1,0 +1,264 @@
+"use client";
+
+import { useRef, useState } from "react";
+import KosikIkona from "./KosikIkona";
+import Postavicky from "./Postavicky";
+
+// Úvodní návod: karty s animovanými ukázkami, posouvání prstem, jde přeskočit.
+
+export const KLIC_NAVOD = "idoslo-navod-videno";
+
+function Telefon({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative mx-auto h-56 w-full max-w-[300px] overflow-hidden rounded-[2rem] bg-povrch p-3 shadow-vznos ring-1 ring-linka">
+      {children}
+    </div>
+  );
+}
+
+function RadekUkazka({ emoji, nazev, druhy }: { emoji: string; nazev: string; druhy?: string }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-2xl bg-povrch px-2.5 py-2 ring-1 ring-linka">
+      <span className="h-5 w-5 shrink-0 rounded-full border-2 border-linka" />
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-povrch-2 text-xl">{emoji}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{nazev}</span>
+        {druhy && <span className="block truncate text-xs font-semibold text-akcent">{druhy}</span>}
+      </span>
+    </div>
+  );
+}
+
+function Prst({ className = "" }: { className?: string }) {
+  return (
+    <span className={`pointer-events-none absolute text-3xl drop-shadow ${className}`} aria-hidden>
+      👆
+    </span>
+  );
+}
+
+const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona: string | null | undefined }) => React.ReactNode }[] = [
+  {
+    titulek: "Vítej v košíku",
+    text: "Za půl minuty ti ukážeme, jak na to. Kdykoli můžeš přeskočit.",
+    ukazka: ({ ikona }) => (
+      <div className="flex flex-col items-center">
+        <Postavicky className="w-full max-w-[280px]" />
+        <KosikIkona id={ikona} className="oslava -mt-2 h-20 w-20" />
+      </div>
+    ),
+  },
+  {
+    titulek: "Co dojde, napiš dolů",
+    text: "Appka napoví podle katalogu a věc sama zařadí do správné kategorie.",
+    ukazka: () => (
+      <Telefon>
+        <div className="navod-novy-radek">
+          <RadekUkazka emoji="🥛" nazev="Kefír" />
+        </div>
+        <div className="absolute inset-x-3 bottom-3">
+          <div className="navod-napoveda mb-2 inline-flex items-center gap-1.5 rounded-full bg-povrch py-1 pr-3 pl-2 text-sm font-semibold ring-1 ring-linka">
+            <span className="text-lg leading-none">🥛</span> Kefír
+          </div>
+          <div className="flex items-center gap-2 rounded-2xl bg-povrch p-1.5 ring-2 ring-akcent/40">
+            <span className="min-w-0 flex-1 px-2 py-1.5 text-sm">
+              <span className="navod-psani inline-block overflow-hidden align-bottom whitespace-nowrap">kef</span>
+              <span className="navod-kurzor ml-px inline-block h-4 w-0.5 bg-akcent align-middle" />
+            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-akcent text-lg font-bold text-white">+</span>
+          </div>
+        </div>
+        <Prst className="navod-prst-napoveda bottom-9 left-16" />
+      </Telefon>
+    ),
+  },
+  {
+    titulek: "Oblíbené jedním ťuknutím",
+    text: "Co kupuješ pořád, máš nad polem v oblíbených. Ťukneš a je to na seznamu.",
+    ukazka: () => (
+      <Telefon>
+        <div className="flex h-full flex-col justify-center">
+          <div className="flex justify-center gap-2">
+            {["🥛", "🥖", "🍞", "🥚", "🧈"].map((e, i) => (
+              <span key={e} className="relative flex flex-col items-center">
+                <span
+                  className={`flex h-12 w-12 items-center justify-center rounded-xl bg-povrch-2 text-2xl ring-1 ring-linka ${i === 1 ? "navod-tuk" : ""}`}
+                >
+                  {e}
+                </span>
+                {i === 1 && (
+                  <span className="navod-fajfka absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-akcent text-[10px] font-bold text-white">
+                    ✓
+                  </span>
+                )}
+              </span>
+            ))}
+          </div>
+          <Prst className="navod-prst-tuk top-[52%] left-[38%]" />
+          <div className="navod-novy-radek mt-6">
+            <RadekUkazka emoji="🥖" nazev="Rohlíky" />
+          </div>
+        </div>
+      </Telefon>
+    ),
+  },
+  {
+    titulek: "Táhni prstem",
+    text: "Doprava = koupeno, doleva = smazat. Spleteš se? Dole se objeví Vrátit.",
+    ukazka: () => (
+      <Telefon>
+        <div className="flex h-full flex-col justify-center gap-3">
+          <div className="relative overflow-hidden rounded-2xl">
+            <div className="absolute inset-0 flex items-center justify-between text-xs font-bold text-white">
+              <span className="flex h-full w-1/2 items-center bg-akcent pl-3">✓ Koupeno</span>
+              <span className="flex h-full w-1/2 items-center justify-end bg-chyba pr-3">Smazat</span>
+            </div>
+            <div className="navod-tah relative">
+              <RadekUkazka emoji="🍌" nazev="Banány" />
+            </div>
+          </div>
+          <div className="navod-vratit flex items-center justify-between rounded-2xl bg-inkoust px-3 py-2 text-xs font-semibold text-pozadi">
+            Smazáno: Banány <span className="rounded-md bg-pozadi/15 px-2 py-0.5 font-bold">Vrátit</span>
+          </div>
+        </div>
+      </Telefon>
+    ),
+  },
+  {
+    titulek: "Ťukni na ikonu",
+    text: "Otevře se detail: kolik koupit, poznámka („bez laktózy“) a kategorie. Poznámku pak vidí všichni hned v seznamu.",
+    ukazka: () => (
+      <Telefon>
+        <RadekUkazka emoji="🥣" nazev="Jogurt" druhy="2 ks · ✎ bez laktózy" />
+        <Prst className="navod-prst-ikona top-6 left-14" />
+        <div className="navod-panel absolute inset-x-0 bottom-0 rounded-t-3xl bg-povrch p-4 shadow-vznos ring-1 ring-linka">
+          <p className="text-sm font-bold">Kolik</p>
+          <div className="mt-1.5 flex items-center gap-1.5">
+            <span className="rounded-lg bg-povrch-2 px-2.5 py-1 font-bold">−</span>
+            <span className="rounded-lg px-2 py-1 font-bold ring-1 ring-linka">2</span>
+            <span className="rounded-lg bg-povrch-2 px-2.5 py-1 font-bold">+</span>
+            <span className="rounded-full bg-akcent px-2.5 py-1 text-xs font-semibold text-white">ks</span>
+            <span className="rounded-full bg-povrch-2 px-2.5 py-1 text-xs font-semibold">kg</span>
+          </div>
+          <p className="mt-2 text-sm font-bold">Poznámka</p>
+          <p className="mt-1 rounded-lg px-2 py-1 text-sm ring-1 ring-linka">bez laktózy</p>
+        </div>
+      </Telefon>
+    ),
+  },
+  {
+    titulek: "V obchodě: Nakoupit",
+    text: "Velké ikony na ťukání za chodu. Co ťukneš, letí do košíku. Na konci Uzavřít nákup a koupené věci zmizí.",
+    ukazka: ({ ikona }) => (
+      <Telefon>
+        <div className="grid grid-cols-3 gap-2">
+          {["🍅", "🥛", "🧀", "🍞", "🍌", "☕"].map((e, i) => (
+            <span
+              key={e}
+              className={`flex h-14 items-center justify-center rounded-2xl bg-povrch-2 text-2xl ring-1 ring-linka ${i === 1 ? "navod-let" : ""}`}
+            >
+              {e}
+            </span>
+          ))}
+        </div>
+        <div className="absolute inset-x-0 bottom-2 flex justify-center">
+          <KosikIkona id={ikona} className="navod-kosik h-16 w-16" />
+        </div>
+      </Telefon>
+    ),
+  },
+  {
+    titulek: "Pozvi ostatní",
+    text: "Pod třemi tečkami vpravo nahoře je kód košíku a QR pro ostatní, lidé v košíku, tvoje postavička a co kupujete nejčastěji.",
+    ukazka: ({ nazev, ikona }) => (
+      <Telefon>
+        <div className="flex items-center gap-2">
+          <KosikIkona id={ikona} className="h-10 w-10" />
+          <span className="min-w-0 flex-1 truncate font-extrabold">{nazev}</span>
+          <span className="navod-tuk rounded-full bg-povrch-2 px-2.5 py-1 text-lg leading-none">⋯</span>
+        </div>
+        <div className="navod-panel absolute inset-x-0 bottom-0 rounded-t-3xl bg-povrch p-4 shadow-vznos ring-1 ring-linka">
+          <p className="text-center text-xs font-extrabold tracking-wider text-akcent uppercase">Kód košíku</p>
+          <p className="text-center text-2xl font-extrabold tracking-[0.15em]">ABCD-EFGH</p>
+          <div className="mt-2 grid grid-cols-2 gap-2 text-center text-sm font-bold">
+            <span className="rounded-xl bg-akcent py-2 text-white">Poslat odkaz</span>
+            <span className="rounded-xl bg-povrch-2 py-2">Ukázat QR</span>
+          </div>
+        </div>
+      </Telefon>
+    ),
+  },
+];
+
+export default function Navod({
+  nazev,
+  ikona,
+  onHotovo,
+}: {
+  nazev: string;
+  ikona: string | null | undefined;
+  onHotovo: () => void;
+}) {
+  const pas = useRef<HTMLDivElement>(null);
+  const [aktivni, setAktivni] = useState(0);
+  const posledni = aktivni === KARTY.length - 1;
+
+  function jdiNa(i: number) {
+    const el = pas.current;
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-pozadi pt-[max(env(safe-area-inset-top),0.75rem)] pb-[max(env(safe-area-inset-bottom),1rem)]">
+      <div className="flex items-center justify-between px-5">
+        <span className="text-sm font-bold text-tlumena">
+          {aktivni + 1} / {KARTY.length}
+        </span>
+        <button type="button" onClick={onHotovo} className="rounded-full px-3 py-1.5 text-sm font-bold text-tlumena active:bg-povrch-2">
+          Přeskočit
+        </button>
+      </div>
+
+      <div
+        ref={pas}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setAktivni(Math.round(el.scrollLeft / el.clientWidth));
+        }}
+        className="flex flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {KARTY.map((k, i) => (
+          <section key={i} className="flex w-full shrink-0 snap-center flex-col justify-center px-6">
+            {/* animace běží jen na viditelné kartě, ať se pokaždé přehraje od začátku */}
+            <div key={aktivni === i ? "aktivni" : "skryta"}>{aktivni === i ? k.ukazka({ nazev, ikona }) : <div className="h-56" />}</div>
+            <h2 className="mt-8 text-center text-2xl font-extrabold tracking-tight">
+              {i === 0 ? `${k.titulek} ${nazev}` : k.titulek}
+            </h2>
+            <p className="mx-auto mt-2 max-w-xs text-center text-tlumena">{k.text}</p>
+          </section>
+        ))}
+      </div>
+
+      <div className="flex justify-center gap-1.5 py-4">
+        {KARTY.map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-label={`Karta ${i + 1}`}
+            onClick={() => jdiNa(i)}
+            className={`h-2 rounded-full transition-all ${i === aktivni ? "w-6 bg-akcent" : "w-2 bg-linka"}`}
+          />
+        ))}
+      </div>
+      <div className="px-5">
+        <button
+          type="button"
+          onClick={() => (posledni ? onHotovo() : jdiNa(aktivni + 1))}
+          className="w-full rounded-2xl bg-akcent py-4 text-lg font-bold text-white shadow-sm active:bg-akcent-tmave"
+        >
+          {posledni ? "Jdeme na to" : "Další"}
+        </button>
+      </div>
+    </div>
+  );
+}

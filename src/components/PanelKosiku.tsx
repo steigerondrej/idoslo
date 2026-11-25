@@ -59,6 +59,7 @@ export default function PanelKosiku({
   onPrepnoutOblibene,
   onUvod,
   onOdpojit,
+  onNavod,
   onZavrit,
   ukaz,
 }: {
@@ -75,6 +76,7 @@ export default function PanelKosiku({
   onPrepnoutOblibene: () => void;
   onUvod: () => void;
   onOdpojit: () => void;
+  onNavod: () => void;
   onZavrit: () => void;
   ukaz: (text: string) => void;
 }) {
@@ -367,9 +369,14 @@ export default function PanelKosiku({
           <button type="button" onClick={() => setNovyKod(true)} className="mt-3 w-full rounded-2xl bg-povrch-2 py-3 text-sm font-bold active:bg-linka">
             Vyměnit kód košíku
           </button>
-          <button type="button" onClick={onUvod} className="mt-2 w-full rounded-2xl bg-povrch-2 py-3 text-sm font-bold active:bg-linka">
-            Ukázat úvodní obrazovku
-          </button>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" onClick={onNavod} className="rounded-2xl bg-povrch-2 py-3 text-sm font-bold active:bg-linka">
+              Pustit návod
+            </button>
+            <button type="button" onClick={onUvod} className="rounded-2xl bg-povrch-2 py-3 text-sm font-bold active:bg-linka">
+              Úvodní obrazovka
+            </button>
+          </div>
         </Sekce>
 
         <button type="button" onClick={onOdpojit} className="mt-6 w-full rounded-2xl py-3.5 font-bold text-chyba ring-1 ring-linka active:bg-povrch-2">
