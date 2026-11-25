@@ -14,7 +14,7 @@ import KosikIkona, { IKONY_KOSIKU, VYCHOZI_IKONA } from "./KosikIkona";
 import Postavicky from "./Postavicky";
 import { KodKosiku, Konfety, QrPozvanka } from "./Pozvanka";
 import Skener from "./Skener";
-import Postavicka, { POSTAVICKY, volnaPostavicka } from "./Postavicka";
+import Postavicka, { POSTAVICKY, VyberPostavicky, volnaPostavicka } from "./Postavicka";
 import { Karta, Logo, Pole, Potvrzeni, Tlacitko } from "./ui";
 import { normalizuj } from "@/lib/text";
 
@@ -521,27 +521,5 @@ export default function Onboarding({
         {chyba && <p className="mt-3 text-center text-sm text-chyba">{chyba}</p>}
       </div>
     </main>
-  );
-}
-
-function VyberPostavicky({ vybrana, onVyber }: { vybrana: string; onVyber: (id: string) => void }) {
-  return (
-    <div className="mt-4">
-      <p className="text-sm font-bold">Vyber si postavičku</p>
-      <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
-        {POSTAVICKY.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            aria-label={p.nazev}
-            aria-pressed={vybrana === p.id}
-            onClick={() => onVyber(p.id)}
-            className={`shrink-0 rounded-full p-0.5 transition-all ${vybrana === p.id ? "ring-2 ring-akcent" : "active:scale-95"}`}
-          >
-            <Postavicka id={p.id} className="h-12 w-12" />
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }

@@ -47,3 +47,25 @@ export default function Postavicka({
     </span>
   );
 }
+
+export function VyberPostavicky({ vybrana, onVyber }: { vybrana: string; onVyber: (id: string) => void }) {
+  return (
+    <div className="mt-4">
+      <p className="text-sm font-bold">Vyber si postavičku</p>
+      <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
+        {POSTAVICKY.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            aria-label={p.nazev}
+            aria-pressed={vybrana === p.id}
+            onClick={() => onVyber(p.id)}
+            className={`shrink-0 rounded-full p-0.5 transition-all ${vybrana === p.id ? "ring-2 ring-akcent" : "active:scale-95"}`}
+          >
+            <Postavicka id={p.id} className="h-12 w-12" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

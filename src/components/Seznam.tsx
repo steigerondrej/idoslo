@@ -8,11 +8,12 @@ import { Potvrzeni } from "./ui";
 import KosikIkona from "./KosikIkona";
 import { DetailPolozky, Radek } from "./Polozky";
 import RezimNakupu from "./RezimNakupu";
+import PanelKosiku, { POPIS_UKLIDU } from "./PanelKosiku";
 import { Konfety } from "./Pozvanka";
 import Postavicka from "./Postavicka";
 import { emojiPolozky, hledatVKatalogu, najdiVKatalogu } from "@/lib/katalog";
 import { normalizuj, sVelkym } from "@/lib/text";
-import { formatKod, inicialaZJmena, sdiletPozvanku } from "@/lib/kosik";
+import { formatKod, sdiletPozvanku } from "@/lib/kosik";
 import { kdyPridano } from "@/lib/cas";
 
 export default function Seznam({
@@ -43,7 +44,6 @@ export default function Seznam({
   const [rezim, setRezim] = useState(false);
   const [oslava, setOslava] = useState(false);
   const [uklid, setUklid] = useState<string | null>(null);
-  const [nastaveniUklidu, setNastaveniUklidu] = useState(false);
   const [koupenoRozbalene, setKoupenoRozbalene] = useState(() => {
     try {
       return localStorage.getItem("idoslo-koupeno-rozbalene") === "1";
@@ -53,7 +53,7 @@ export default function Seznam({
   });
   const hlavicka = useRef<HTMLElement>(null);
   const [vyskaHlavicky, setVyskaHlavicky] = useState(0);
-  const [menu, setMenu] = useState(false);
+  const [panel, setPanel] = useState(false);
   const [pripojeno, setPripojeno] = useState(true);
   const [potvrditOdpojeni, setPotvrditOdpojeni] = useState(false);
   const [oblibene, setOblibene] = useState<{ id: string; nazev: string }[]>([]);
@@ -65,7 +65,6 @@ export default function Seznam({
     }
   });
   const klavesnice = useKlavesnice();
-  const [uprava, setUprava] = useState<{ co: "jmeno" | "kosik"; hodnota: string } | null>(null);
   const vstup = useRef<HTMLInputElement>(null);
 
   const nactiPolozky = useCallback(async (id: string) => {
@@ -343,7 +342,6 @@ export default function Seznam({
   }
 
   async function nastavitUklid(hodnota: string) {
-    setNastaveniUklidu(false);
     const puvodni = uklid;
     setUklid(hodnota);
     const { error } = await supabase.from("domacnosti").update({ uklid: hodnota }).eq("id", domacnostId);
@@ -363,41 +361,15 @@ export default function Seznam({
   }
 
   async function pozvat() {
-    setMenu(false);
     if (!domacnost) return;
     const vysledek = await sdiletPozvanku(domacnost.nazev, domacnost.kod_pozvanky);
     if (vysledek === "zkopirovano") ukaz("Pozvánka je zkopírovaná, vlož ji do zprávy.");
   }
 
-  async function ulozitUpravu(e: React.FormEvent) {
-    e.preventDefault();
-    if (!uprava) return;
-    const hodnota = uprava.hodnota.trim();
-    if (!hodnota) return;
-    setUprava(null);
-    if (uprava.co === "jmeno") {
-      setClenove((vse) =>
-        vse.map((c) => (c.user_id === userId ? { ...c, jmeno: hodnota, iniciala: inicialaZJmena(hodnota) } : c)),
-      );
-      const { error } = await supabase
-        .from("clenove")
-        .update({ jmeno: hodnota, iniciala: inicialaZJmena(hodnota) })
-        .eq("user_id", userId);
-      ukaz(error ? "Jméno se nepodařilo uložit." : `Teď jsi v košíku jako ${hodnota}.`);
-      if (error) nactiClenove();
-    } else {
-      setDomacnost((d) => (d ? { ...d, nazev: hodnota } : d));
-      const { error } = await supabase.from("domacnosti").update({ nazev: hodnota }).eq("id", domacnostId);
-      if (error) ukaz("Název se nepodařilo uložit.");
-    }
-  }
-
   function odpojit() {
-    setMenu(false);
+    setPanel(false);
     setPotvrditOdpojeni(true);
   }
-
-  const ja = clenove.find((c) => c.user_id === userId);
 
   const pocet = koupit.length;
   const naSeznamu = (nazev: string) => koupit.some((p) => normalizuj(p.nazev) === normalizuj(nazev));
@@ -438,73 +410,11 @@ export default function Seznam({
             <button
               type="button"
               aria-label="Menu"
-              onClick={() => setMenu((m) => !m)}
+              onClick={() => setPanel(true)}
               className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-tlumena active:bg-povrch-2"
             >
               ⋯
             </button>
-            {menu && (
-              <div className="absolute right-0 mt-1 w-64 overflow-hidden rounded-2xl bg-povrch shadow-vznos ring-1 ring-linka">
-                <button type="button" onClick={pozvat} className="block w-full px-4 py-3 text-left font-semibold active:bg-povrch-2">
-                  Pozvat do košíku
-                  {domacnost && (
-                    <span className="block text-xs font-normal text-tlumena">Kód košíku: {formatKod(domacnost.kod_pozvanky)}</span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenu(false);
-                    setUprava({ co: "jmeno", hodnota: ja?.jmeno ?? "" });
-                  }}
-                  className="block w-full border-t border-linka px-4 py-3 text-left font-semibold active:bg-povrch-2"
-                >
-                  Změnit moje jméno
-                  {ja && <span className="block text-xs font-normal text-tlumena">Teď: {ja.jmeno}</span>}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenu(false);
-                    setUprava({ co: "kosik", hodnota: domacnost?.nazev ?? "" });
-                  }}
-                  className="block w-full border-t border-linka px-4 py-3 text-left font-semibold active:bg-povrch-2"
-                >
-                  Přejmenovat košík
-                </button>
-                {uklid && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenu(false);
-                      setNastaveniUklidu(true);
-                    }}
-                    className="block w-full border-t border-linka px-4 py-3 text-left font-semibold active:bg-povrch-2"
-                  >
-                    Koupené věci mazat
-                    <span className="block text-xs font-normal text-tlumena">{POPIS_UKLIDU[uklid] ?? uklid}</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenu(false);
-                    onUvod();
-                  }}
-                  className="block w-full border-t border-linka px-4 py-3 text-left font-semibold active:bg-povrch-2"
-                >
-                  Úvodní obrazovka
-                  <span className="block text-xs font-normal text-tlumena">Při spuštění zase ukazovat úvod</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={odpojit}
-                  className="block w-full border-t border-linka px-4 py-3 text-left font-semibold text-chyba active:bg-povrch-2"
-                >
-                  Odpojit z tohoto telefonu
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
@@ -615,31 +525,27 @@ export default function Seznam({
         </div>
       )}
 
-      {nastaveniUklidu && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-inkoust/40 sm:items-center" onClick={() => setNastaveniUklidu(false)}>
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-t-3xl bg-povrch p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] sm:rounded-3xl"
-          >
-            <p className="text-xl font-extrabold">Koupené věci mazat</p>
-            <p className="mt-1 text-sm text-tlumena">Platí pro celý košík. Smazané věci se uloží do historie nákupů.</p>
-            <div className="mt-4 flex flex-col gap-2">
-              {Object.entries(POPIS_UKLIDU).map(([k, popis]) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => nastavitUklid(k)}
-                  className={`flex items-center justify-between rounded-2xl px-4 py-3.5 text-left font-semibold ${
-                    uklid === k ? "bg-akcent-svetle text-akcent ring-2 ring-akcent" : "bg-povrch-2"
-                  }`}
-                >
-                  {popis.charAt(0).toUpperCase() + popis.slice(1)}
-                  {uklid === k && <span>✓</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+      {panel && domacnost && (
+        <PanelKosiku
+          domacnost={domacnost}
+          clenove={clenove}
+          userId={userId}
+          naSeznamu={koupit.map((p) => p.nazev)}
+          uklid={uklid}
+          ukazOblibene={ukazOblibene}
+          onDomacnost={(z) => setDomacnost((d) => (d ? { ...d, ...z } : d))}
+          onClenove={nactiClenove}
+          onPridat={(n) => pridatNazev(n)}
+          onUklid={nastavitUklid}
+          onPrepnoutOblibene={prepnoutOblibene}
+          onUvod={() => {
+            setPanel(false);
+            onUvod();
+          }}
+          onOdpojit={odpojit}
+          onZavrit={() => setPanel(false)}
+          ukaz={(t) => ukaz(t)}
+        />
       )}
 
       {detail && (
@@ -669,39 +575,6 @@ export default function Seznam({
           }}
           onZrusit={() => setPotvrditOdpojeni(false)}
         />
-      )}
-
-      {uprava && (
-        <div className="fixed inset-0 z-30 flex items-end justify-center bg-inkoust/30 p-4 pb-[max(env(safe-area-inset-bottom),1rem)] sm:items-center" onClick={() => setUprava(null)}>
-          <form
-            onSubmit={ulozitUpravu}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-3xl bg-povrch p-5 shadow-vznos ring-1 ring-linka"
-          >
-            <label htmlFor="uprava" className="text-lg font-extrabold">
-              {uprava.co === "jmeno" ? "Jak ti v košíku říkat?" : "Název košíku"}
-            </label>
-            <input
-              id="uprava"
-              autoFocus
-              value={uprava.hodnota}
-              onChange={(e) => setUprava({ ...uprava, hodnota: e.target.value })}
-              className="mt-3 w-full rounded-2xl border border-linka bg-povrch px-4 py-3 text-base outline-none focus:border-akcent focus:ring-4 focus:ring-akcent/15"
-            />
-            <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setUprava(null)} className="flex-1 rounded-2xl bg-povrch-2 py-3 font-bold">
-                Zrušit
-              </button>
-              <button
-                type="submit"
-                disabled={!uprava.hodnota.trim()}
-                className="flex-1 rounded-2xl bg-akcent py-3 font-bold text-white active:bg-akcent-tmave disabled:bg-linka disabled:text-tlumena"
-              >
-                Uložit
-              </button>
-            </div>
-          </form>
-        </div>
       )}
 
       {/* Přidávání dole u palce: našeptávač nebo oblíbené, pod tím pole „Co došlo?“ */}
@@ -831,13 +704,6 @@ export default function Seznam({
     </main>
   );
 }
-
-const POPIS_UKLIDU: Record<string, string> = {
-  "1h": "po hodině",
-  "3h": "po 3 hodinách",
-  rano: "druhý den ráno",
-  rucne: "jen ručně (Uzavřít nákup)",
-};
 
 // Výška klávesnice iPhonu: lišta s polem se posune nad ni (fixní prvky iOS jinak schová pod klávesnici).
 function useKlavesnice(): number {
