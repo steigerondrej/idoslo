@@ -32,7 +32,7 @@ export function Pole({ className = "", ...props }: InputHTMLAttributes<HTMLInput
   return (
     <input
       {...props}
-      className={`w-full rounded-2xl border border-linka bg-povrch px-4 py-3 text-base text-inkoust outline-none placeholder:text-tlumena/70 focus:border-akcent focus:ring-4 focus:ring-akcent/15 ${className}`}
+      className={`w-full rounded-2xl border border-linka bg-povrch px-4 py-3 text-base text-inkoust outline-none placeholder:text-tlumena/70 focus:border-akcent focus:ring-4 focus:ring-akcent/15 aria-[invalid=true]:border-chyba aria-[invalid=true]:ring-chyba/15 ${className}`}
     />
   );
 }

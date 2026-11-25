@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   formatKod,
@@ -12,6 +12,7 @@ import {
 import KosikIkona, { IKONY_KOSIKU, VYCHOZI_IKONA } from "./KosikIkona";
 import Postavicky from "./Postavicky";
 import { KodKosiku, Konfety, QrPozvanka } from "./Pozvanka";
+import Skener from "./Skener";
 import { Karta, Logo, Pole, Tlacitko } from "./ui";
 
 // Úvodní obrazovka a vstup do košíku: uložený košík jedním klepnutím, kód košíku, nebo nový košík.
@@ -63,6 +64,10 @@ export default function Onboarding({
   const [nazevKosiku, setNazevKosiku] = useState("");
   const [ikona, setIkona] = useState(VYCHOZI_IKONA);
   const [qr, setQr] = useState(false);
+  const [skener, setSkener] = useState(false);
+  const [chybaKodu, setChybaKodu] = useState<string | null>(null);
+  const [zatres, setZatres] = useState(0); // změna = pole se zatřese
+  const overuji = useRef(false);
   const [chyba, setChyba] = useState<string | null>(null);
   const [pracuji, setPracuji] = useState(false);
 
@@ -83,29 +88,63 @@ export default function Onboarding({
     jdi({ k: "kod" });
   }
 
-  async function overitKod(e: React.FormEvent) {
-    e.preventDefault();
+  // Ověří kód košíku. Tiše = při psaní: když kód nesedí, nic nehlásí (člověk možná ještě píše).
+  const overit = useCallback(async (zadany: string, tiche = false) => {
+    if (overuji.current) return;
+    overuji.current = true;
     setPracuji(true);
-    setChyba(null);
+    setChybaKodu(null);
     const chybaPrihlaseni = await zajistitPrihlaseni();
     if (chybaPrihlaseni) {
+      overuji.current = false;
       setPracuji(false);
-      setChyba(chybaPrihlaseni);
+      setChybaKodu(chybaPrihlaseni);
       return;
     }
-    const { data, error } = await supabase.rpc("kosik_podle_kodu", { p_kod: kod });
+    const { data, error } = await supabase.rpc("kosik_podle_kodu", { p_kod: zadany });
+    overuji.current = false;
     setPracuji(false);
-    if (error) {
-      setChyba("Nepodařilo se ověřit kód. Zkus to znovu.");
-      return;
-    }
-    if (!data) {
-      setChyba("Košík s tímhle kódem neexistuje. Zkontroluj ho prosím.");
+    if (error || !data) {
+      if (tiche && !error) return;
+      setChybaKodu(
+        error ? "Kód se nepodařilo ověřit. Zkus to prosím znovu." : "Tenhle kód neznáme. Zkontroluj ho, nebo si řekni o nový.",
+      );
+      setZatres((z) => z + 1);
       return;
     }
     const k = data as { nazev: string; ikona?: string; clenove: Clen[] };
-    jdi({ k: "kdo", kod, nazev: k.nazev, ikona: k.ikona ?? null, clenove: k.clenove });
+    setChyba(null);
+    setKrok({ k: "kdo", kod: zadany, nazev: k.nazev, ikona: k.ikona ?? null, clenove: k.clenove });
+  }, []);
+
+  function overitKod(e: React.FormEvent) {
+    e.preventDefault();
+    overit(kod);
   }
+
+  function zmenaKodu(hodnota: string) {
+    const novy = formatKod(hodnota).slice(0, 12);
+    setKod(novy);
+    setChybaKodu(null);
+    // Celý kód napsaný nebo vložený: ověřit hned, bez klepnutí na Pokračovat.
+    if (normalizujKod(novy).length === 8) overit(novy, true);
+  }
+
+  const naskenovano = useCallback(
+    (k: string) => {
+      setSkener(false);
+      setKod(formatKod(k));
+      overit(k);
+    },
+    [overit],
+  );
+
+  // Odkaz nebo QR s kódem: rovnou ověřit a přeskočit zadávání.
+  useEffect(() => {
+    if (ulozenyPuvodni || !kodZOdkazu) return;
+    const t = setTimeout(() => overit(kodZOdkazu), 0);
+    return () => clearTimeout(t);
+  }, [ulozenyPuvodni, kodZOdkazu, overit]);
 
   async function vstoupit(e: React.FormEvent | null, puvodni?: Clen) {
     e?.preventDefault();
@@ -228,27 +267,44 @@ export default function Onboarding({
         {krok.k === "kod" && (
           <Karta>
             {zpet}
-            <form onSubmit={overitKod} className="flex flex-col gap-3">
-              <label className="text-sm font-bold" htmlFor="kod">
+            <form onSubmit={overitKod} className="flex flex-col">
+              <label className="text-lg font-extrabold" htmlFor="kod">
                 Kód košíku
               </label>
-              <Pole
-                id="kod"
-                autoFocus
-                required
-                autoCapitalize="characters"
-                autoCorrect="off"
-                spellCheck={false}
-                value={kod}
-                onChange={(e) => setKod(formatKod(e.target.value).slice(0, 12))}
-                placeholder="ABCD-EFGH"
-                className="text-center text-2xl font-extrabold tracking-[0.15em]"
-              />
-              <p className="text-sm text-tlumena">Kód ti pošle kdokoli, kdo už v košíku je.</p>
-              <Tlacitko type="submit" disabled={pracuji || normalizujKod(kod).length < 6}>
+              <div key={zatres} className={zatres ? "zatres" : undefined}>
+                <Pole
+                  id="kod"
+                  autoFocus={!kodZOdkazu}
+                  required
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={kod}
+                  onChange={(e) => zmenaKodu(e.target.value)}
+                  placeholder="ABCD-EFGH"
+                  aria-invalid={!!chybaKodu}
+                  className="mt-2 text-center text-2xl font-extrabold tracking-[0.15em]"
+                />
+              </div>
+              {chybaKodu ? (
+                <p className="mt-2 text-sm font-semibold text-chyba">{chybaKodu}</p>
+              ) : (
+                <p className="mt-2 text-sm text-tlumena">Kód ti pošle kdokoli z košíku. Najde ho v menu košíku.</p>
+              )}
+              <Tlacitko type="submit" className="mt-4" disabled={pracuji || normalizujKod(kod).length < 6}>
                 {pracuji ? "Hledám košík…" : "Pokračovat"}
               </Tlacitko>
+              <div className="my-4 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-tlumena">
+                <span className="h-px flex-1 bg-linka" />
+                nebo
+                <span className="h-px flex-1 bg-linka" />
+              </div>
+              <Tlacitko type="button" varianta="vedlejsi" onClick={() => setSkener(true)}>
+                Naskenovat QR kód
+              </Tlacitko>
             </form>
+            {skener && <Skener onKod={naskenovano} onZavrit={() => setSkener(false)} />}
           </Karta>
         )}
 

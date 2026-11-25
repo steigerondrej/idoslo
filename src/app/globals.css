@@ -180,7 +180,27 @@ body {
   animation: konfeta 1.2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 
+/* Špatný kód: pole se zatřese */
+@keyframes zatres {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+.zatres {
+  animation: zatres 0.4s ease-in-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .zatres,
   .oslava,
   .konfeta,
   .postavicka,
