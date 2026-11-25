@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react
 
 export function Karta({ children }: { children: ReactNode }) {
   return (
-    <div className="w-full max-w-sm rounded-3xl bg-povrch p-6 shadow-[0_8px_30px_-12px_rgba(120,80,40,0.25)] ring-1 ring-linka">
+    <div className="w-full max-w-sm rounded-3xl bg-povrch p-6 shadow-vznos ring-1 ring-linka">
       {children}
     </div>
   );
@@ -13,7 +13,7 @@ export function Logo({ velke = false }: { velke?: boolean }) {
     <div className="flex items-center gap-3">
       <span
         aria-hidden
-        className={`flex shrink-0 items-center justify-center rounded-2xl bg-rajce text-white shadow-sm ${
+        className={`flex shrink-0 items-center justify-center rounded-2xl bg-akcent text-white shadow-sm ${
           velke ? "h-12 w-12" : "h-9 w-9 rounded-xl"
         }`}
       >
@@ -32,7 +32,7 @@ export function Pole({ className = "", ...props }: InputHTMLAttributes<HTMLInput
   return (
     <input
       {...props}
-      className={`w-full rounded-2xl border border-linka bg-povrch px-4 py-3 text-base text-inkoust outline-none placeholder:text-tlumena/70 focus:border-rajce focus:ring-4 focus:ring-rajce/15 ${className}`}
+      className={`w-full rounded-2xl border border-linka bg-povrch px-4 py-3 text-base text-inkoust outline-none placeholder:text-tlumena/70 focus:border-akcent focus:ring-4 focus:ring-akcent/15 ${className}`}
     />
   );
 }
@@ -44,7 +44,7 @@ export function Tlacitko({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { varianta?: "hlavni" | "vedlejsi" }) {
   const styl =
     varianta === "hlavni"
-      ? "bg-rajce text-white shadow-sm active:bg-rajce-tmave disabled:bg-linka disabled:text-tlumena disabled:shadow-none"
+      ? "bg-akcent text-white shadow-sm active:bg-akcent-tmave disabled:bg-linka disabled:text-tlumena disabled:shadow-none"
       : "bg-povrch-2 text-inkoust active:bg-linka";
   return (
     <button

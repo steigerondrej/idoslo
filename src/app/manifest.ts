@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Sdílený rodinný nákupní seznam",
     start_url: "/",
     display: "standalone",
-    background_color: "#fbf6ee",
-    theme_color: "#fbf6ee",
+    background_color: "#f3f7fb",
+    theme_color: "#f3f7fb",
     lang: "cs",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },

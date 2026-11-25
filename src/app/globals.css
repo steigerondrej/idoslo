@@ -1,51 +1,55 @@
 @import "tailwindcss";
 
-/* iDošlo: „teplá kuchyňská“ paleta. Krémové pozadí, rajčatově červený akcent.
-   Barvy se jmenují podle role, tmavý režim jen přepne hodnoty. */
+/* iDošlo: světle modrá paleta. Barvy se jmenují podle role,
+   tmavý režim jen přepne hodnoty. Změna barevnosti = změna jen tady. */
 :root {
-  --krem: #fbf6ee; /* pozadí stránky */
+  --pozadi: #f3f7fb; /* pozadí stránky, nádech modré */
   --povrch: #ffffff; /* karty, pole */
-  --povrch-2: #f4ece0; /* jemně podbarvené plochy */
-  --linka: #ebdfcd; /* okraje a oddělovače */
-  --inkoust: #2b2118; /* hlavní text */
-  --tlumena: #8c7b68; /* vedlejší text */
-  --rajce: #e4572e; /* akcent, tlačítka */
-  --rajce-tmave: #c8461f; /* stisknuté tlačítko */
-  --rajce-svetle: #fde8de; /* podbarvení akcentu */
-  --chyba: #c0392b;
+  --povrch-2: #e9f0f7; /* jemně podbarvené plochy */
+  --linka: #dbe5ef; /* okraje a oddělovače */
+  --inkoust: #1d2a37; /* hlavní text */
+  --tlumena: #6b7c8f; /* vedlejší text */
+  --akcent: #3a8fd9; /* akcent, tlačítka */
+  --akcent-tmave: #2b77bd; /* stisknuté tlačítko */
+  --akcent-svetle: #e1eefb; /* podbarvení akcentu */
+  --chyba: #c8443a;
+  --stin: 30 60 100; /* RGB pro stíny */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --krem: #1a1510;
-    --povrch: #251e17;
-    --povrch-2: #2f271f;
-    --linka: #3b3127;
-    --inkoust: #f4ece1;
-    --tlumena: #a8988a;
-    --rajce: #f2683f;
-    --rajce-tmave: #d9542d;
-    --rajce-svetle: #3d2419;
+    --pozadi: #0f1720;
+    --povrch: #17222e;
+    --povrch-2: #1f2c3a;
+    --linka: #2a3a4a;
+    --inkoust: #e8eff6;
+    --tlumena: #93a4b6;
+    --akcent: #5aa7ea;
+    --akcent-tmave: #3f8fd6;
+    --akcent-svetle: #1c3550;
     --chyba: #ef6f5f;
+    --stin: 0 0 0;
   }
 }
 
 @theme inline {
-  --color-krem: var(--krem);
+  --color-pozadi: var(--pozadi);
   --color-povrch: var(--povrch);
   --color-povrch-2: var(--povrch-2);
   --color-linka: var(--linka);
   --color-inkoust: var(--inkoust);
   --color-tlumena: var(--tlumena);
-  --color-rajce: var(--rajce);
-  --color-rajce-tmave: var(--rajce-tmave);
-  --color-rajce-svetle: var(--rajce-svetle);
+  --color-akcent: var(--akcent);
+  --color-akcent-tmave: var(--akcent-tmave);
+  --color-akcent-svetle: var(--akcent-svetle);
   --color-chyba: var(--chyba);
   --font-sans: var(--font-nunito);
+  --shadow-karta: 0 4px 16px -10px rgb(var(--stin) / 0.3);
+  --shadow-vznos: 0 8px 30px -12px rgb(var(--stin) / 0.28);
 }
 
 body {
-  background: var(--krem);
+  background: var(--pozadi);
   color: var(--inkoust);
   -webkit-tap-highlight-color: transparent;
 }

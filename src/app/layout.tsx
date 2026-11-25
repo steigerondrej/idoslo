@@ -19,8 +19,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbf6ee" },
-    { media: "(prefers-color-scheme: dark)", color: "#1a1510" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f7fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1720" },
   ],
 };
 
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="cs"
       className={`${nunito.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-krem font-sans text-inkoust">{children}</body>
+      <body className="flex min-h-full flex-col bg-pozadi font-sans text-inkoust">{children}</body>
     </html>
   );
 }

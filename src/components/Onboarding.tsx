@@ -107,7 +107,7 @@ export default function Onboarding({ onHotovo }: { onHotovo: () => void }) {
               </label>
               <Pole id="kod" required value={kod} onChange={(e) => setKod(e.target.value)} />
               {nazevPozvanky && (
-                <p className="text-sm text-rajce">
+                <p className="text-sm text-akcent">
                   Přidáš se do domácnosti <strong>{nazevPozvanky}</strong>.
                 </p>
               )}
