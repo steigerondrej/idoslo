@@ -1,6 +1,6 @@
 export type Clen = { user_id: string; jmeno: string; iniciala: string; postavicka?: string | null };
 
-export type Domacnost = { id: string; nazev: string; kod_pozvanky: string };
+export type Domacnost = { id: string; nazev: string; kod_pozvanky: string; ikona?: string | null };
 
 export type Polozka = {
   id: string;

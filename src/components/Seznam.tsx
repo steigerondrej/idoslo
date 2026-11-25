@@ -4,10 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { KATEGORIE, barvaKategorie, nazevKategorie, poradiKategorie } from "@/lib/kategorie";
 import type { Clen, Domacnost, Polozka } from "@/lib/typy";
-import { Logo, Potvrzeni } from "./ui";
+import { Potvrzeni } from "./ui";
+import KosikIkona from "./KosikIkona";
 import Postavicka from "./Postavicka";
-import { emojiPolozky, najdiVKatalogu } from "@/lib/katalog";
-import { normalizuj } from "@/lib/text";
+import { emojiPolozky, hledatVKatalogu, najdiVKatalogu } from "@/lib/katalog";
+import { normalizuj, sVelkym } from "@/lib/text";
 import { formatKod, inicialaZJmena, sdiletPozvanku } from "@/lib/kosik";
 import { kdyPridano } from "@/lib/cas";
 
@@ -31,6 +32,15 @@ export default function Seznam({
   const [menu, setMenu] = useState(false);
   const [pripojeno, setPripojeno] = useState(true);
   const [potvrditOdpojeni, setPotvrditOdpojeni] = useState(false);
+  const [oblibene, setOblibene] = useState<{ id: string; nazev: string }[]>([]);
+  const [ukazOblibene, setUkazOblibene] = useState(() => {
+    try {
+      return localStorage.getItem("idoslo-oblibene-v-seznamu") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const klavesnice = useKlavesnice();
   const [uprava, setUprava] = useState<{ co: "jmeno" | "kosik"; hodnota: string } | null>(null);
   const vstup = useRef<HTMLInputElement>(null);
 
@@ -55,7 +65,7 @@ export default function Seznam({
   useEffect(() => {
     (async () => {
       const [{ data: dom }, { data: sez }] = await Promise.all([
-        supabase.from("domacnosti").select("id, nazev, kod_pozvanky").eq("id", domacnostId).single(),
+        supabase.from("domacnosti").select("id, nazev, kod_pozvanky, ikona").eq("id", domacnostId).single(),
         supabase
           .from("seznamy")
           .select("id")
@@ -71,6 +81,13 @@ export default function Seznam({
         nactiPolozky(sez.id);
       }
       nactiClenove();
+      const { data: obl } = await supabase
+        .from("oblibene")
+        .select("id, nazev")
+        .eq("domacnost_id", domacnostId)
+        .order("poradi")
+        .order("vytvoreno");
+      if (obl) setOblibene(obl);
     })();
   }, [domacnostId, nactiClenove, nactiPolozky]);
 
@@ -145,24 +162,28 @@ export default function Seznam({
     setTimeout(() => setZprava((s) => (s === z ? null : s)), 3500);
   }
 
-  async function pridat(e: React.FormEvent) {
+  function pridat(e: React.FormEvent) {
     e.preventDefault();
-    const nazev = text.trim();
+    pridatNazev(text);
+  }
+
+  async function pridatNazev(vstupText: string) {
+    const nazev = sVelkym(vstupText);
     if (!nazev || !seznamId) return;
+    setText("");
 
     // Stejná nekoupená položka už na seznamu je → nepřidávat znovu.
     const existuje = koupit.find((p) => normalizuj(p.nazev) === normalizuj(nazev));
     if (existuje) {
       const kdo = clen(existuje.pridal)?.jmeno ?? "někdo";
       ukaz(`${existuje.nazev} už na seznamu je (${kdo}, ${kdyPridano(existuje.pridano)}).`);
-      setText("");
       return;
     }
 
     const nova: Polozka = {
       id: crypto.randomUUID(),
       seznam_id: seznamId,
-      nazev: nazev.charAt(0).toUpperCase() + nazev.slice(1),
+      nazev,
       mnozstvi: null,
       poznamka: null,
       // Kategorii určí katalog běžných položek, neznámé věci jdou do Ostatní.
@@ -174,8 +195,7 @@ export default function Seznam({
       odskrtnuto: null,
     };
     setPolozky((p) => [...p, nova]);
-    setText("");
-    vstup.current?.focus();
+    navigator.vibrate?.(15);
     const { error } = await supabase.from("polozky").insert({
       id: nova.id,
       seznam_id: nova.seznam_id,
@@ -184,9 +204,17 @@ export default function Seznam({
     });
     if (error) {
       setPolozky((p) => p.filter((x) => x.id !== nova.id));
-      setText(nazev);
+      setText(vstupText);
       ukaz("Nepodařilo se přidat. Zkontroluj připojení a zkus to znovu.");
     }
+  }
+
+  function prepnoutOblibene() {
+    const nove = !ukazOblibene;
+    setUkazOblibene(nove);
+    try {
+      localStorage.setItem("idoslo-oblibene-v-seznamu", nove ? "1" : "0");
+    } catch {}
   }
 
   async function prepnout(p: Polozka) {
@@ -268,12 +296,31 @@ export default function Seznam({
   const ja = clenove.find((c) => c.user_id === userId);
 
   const pocet = koupit.length;
+  const naSeznamu = (nazev: string) => koupit.some((p) => normalizuj(p.nazev) === normalizuj(nazev));
+  const navrhy = hledatVKatalogu(text, 8);
 
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-28">
+    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-60">
       <header className="sticky top-0 z-10 bg-pozadi/90 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-3 backdrop-blur-md">
-        <div className="flex items-center justify-between">
-          <Logo />
+        <div className="flex items-center gap-3">
+          <KosikIkona id={domacnost?.ikona} className="h-12 w-12 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-2xl leading-tight font-extrabold tracking-tight">{domacnost?.nazev ?? ""}</h1>
+            <div className="mt-0.5 flex items-center gap-2">
+              <div className="flex -space-x-1.5">
+                {clenove.slice(0, 6).map((c) => (
+                  <Postavicka key={c.user_id} id={c.postavicka} iniciala={c.iniciala} className="h-6 w-6 text-[10px] ring-2 ring-pozadi" />
+                ))}
+              </div>
+              {!pripojeno ? (
+                <span className="text-xs font-bold text-tlumena">bez spojení</span>
+              ) : (
+                <span className="text-xs font-bold text-akcent">
+                  {pocet === 0 ? "nic nechybí" : `${pocet} ${pocet === 1 ? "věc" : pocet < 5 ? "věci" : "věcí"} k nákupu`}
+                </span>
+              )}
+            </div>
+          </div>
           <div className="relative">
             <button
               type="button"
@@ -335,44 +382,6 @@ export default function Seznam({
           </div>
         </div>
 
-        <div className="mt-4 flex items-end justify-between">
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">Nákup</h1>
-            <p className="text-sm text-tlumena">
-              {domacnost?.nazev ?? ""}
-              {clenove.length > 0 && ` · ${clenove.map((c) => c.jmeno).join(", ")}`}
-            </p>
-          </div>
-          {!pripojeno ? (
-            <span className="rounded-full bg-povrch-2 px-3 py-1 text-xs font-bold text-tlumena">bez spojení</span>
-          ) : (
-            pocet > 0 && (
-              <span className="rounded-full bg-akcent-svetle px-3 py-1 text-xs font-bold text-akcent">
-                {pocet} {pocet === 1 ? "věc" : pocet < 5 ? "věci" : "věcí"}
-              </span>
-            )
-          )}
-        </div>
-
-        <form onSubmit={pridat} className="mt-3 flex items-center gap-2 rounded-2xl bg-povrch p-1.5 shadow-vznos ring-1 ring-linka focus-within:ring-2 focus-within:ring-akcent/40">
-          <input
-            ref={vstup}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Co došlo?"
-            enterKeyHint="done"
-            autoCapitalize="sentences"
-            className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base outline-none placeholder:text-tlumena/70"
-          />
-          <button
-            type="submit"
-            disabled={!text.trim()}
-            aria-label="Přidat"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-akcent text-2xl font-bold text-white transition-colors active:bg-akcent-tmave disabled:bg-povrch-2 disabled:text-tlumena"
-          >
-            +
-          </button>
-        </form>
         {clenove.length === 1 && (
           <button type="button" onClick={pozvat} className="mt-2 text-sm font-semibold text-akcent underline">
             Pozvi ostatní do košíku
@@ -385,7 +394,7 @@ export default function Seznam({
           <div className="flex flex-col items-center py-16 text-center">
             <span className="text-5xl" aria-hidden>🧺</span>
             <p className="mt-3 font-bold">Nic nedošlo</p>
-            <p className="mt-1 text-sm text-tlumena">Co dojde, napiš nahoru. Druhý to hned uvidí.</p>
+            <p className="mt-1 text-sm text-tlumena">Co dojde, napiš dolů. Ostatní to hned uvidí.</p>
           </div>
         )}
 
@@ -491,11 +500,104 @@ export default function Seznam({
         </div>
       )}
 
-      {zprava && (
-        <div className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-20 mx-auto max-w-lg rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg">
-          {zprava}
+      {/* Přidávání dole u palce: našeptávač nebo oblíbené, pod tím pole „Co došlo?“ */}
+      <div
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-linka bg-pozadi/95 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur-md transition-transform"
+        style={{ transform: klavesnice ? `translateY(-${klavesnice}px)` : undefined }}
+      >
+        <div className="relative mx-auto max-w-lg px-4 pt-2">
+          {zprava && (
+            <div className="absolute inset-x-4 bottom-full mb-2 rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg">
+              {zprava}
+            </div>
+          )}
+          {navrhy.length > 0 ? (
+            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-2">
+              {navrhy.map((z) => {
+                const uz = naSeznamu(z.nazev);
+                return (
+                  <button
+                    key={z.nazev}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => pridatNazev(z.nazev)}
+                    className={`flex shrink-0 items-center gap-1.5 rounded-full py-1.5 pr-3.5 pl-2 text-sm font-semibold ring-1 ring-linka ${
+                      uz ? "bg-akcent-svetle text-akcent" : "bg-povrch active:bg-povrch-2"
+                    }`}
+                  >
+                    <span className="text-lg leading-none">{z.emoji}</span>
+                    {z.nazev}
+                    {uz && " ✓"}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            ukazOblibene &&
+            oblibene.length > 0 && (
+              <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2">
+                {oblibene.map((o) => {
+                  const uz = naSeznamu(o.nazev);
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => pridatNazev(o.nazev)}
+                      className="relative flex w-14 shrink-0 flex-col items-center active:scale-95"
+                    >
+                      <span
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl ${uz ? "bg-akcent-svetle" : "bg-povrch ring-1 ring-linka"}`}
+                      >
+                        {emojiPolozky(o.nazev, najdiVKatalogu(o.nazev)?.kategorie ?? "ostatni")}
+                      </span>
+                      <span className="mt-0.5 w-full truncate text-center text-[10px] leading-tight text-tlumena">{o.nazev}</span>
+                      {uz && (
+                        <span className="absolute -top-1 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-akcent text-[9px] font-bold text-white">
+                          ✓
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )
+          )}
+          <form
+            onSubmit={pridat}
+            className="flex items-center gap-2 rounded-2xl bg-povrch p-1.5 shadow-vznos ring-1 ring-linka focus-within:ring-2 focus-within:ring-akcent/40"
+          >
+            {oblibene.length > 0 && (
+              <button
+                type="button"
+                onClick={prepnoutOblibene}
+                aria-label={ukazOblibene ? "Skrýt oblíbené" : "Ukázat oblíbené"}
+                aria-pressed={ukazOblibene}
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl ${ukazOblibene ? "bg-akcent-svetle" : "bg-povrch-2 grayscale"}`}
+              >
+                ⭐
+              </button>
+            )}
+            <input
+              ref={vstup}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Co došlo?"
+              enterKeyHint="done"
+              autoCapitalize="sentences"
+              autoComplete="off"
+              className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-base outline-none placeholder:text-tlumena/70"
+            />
+            <button
+              type="submit"
+              disabled={!text.trim()}
+              aria-label="Přidat"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-akcent text-2xl font-bold text-white transition-colors active:bg-akcent-tmave disabled:bg-povrch-2 disabled:text-tlumena"
+            >
+              +
+            </button>
+          </form>
         </div>
-      )}
+      </div>
     </main>
   );
 }
@@ -578,4 +680,21 @@ function Radek({
       )}
     </li>
   );
+}
+
+// Výška klávesnice iPhonu: lišta s polem se posune nad ni (fixní prvky iOS jinak schová pod klávesnici).
+function useKlavesnice(): number {
+  const [vyska, setVyska] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const prepocitat = () => setVyska(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    vv.addEventListener("resize", prepocitat);
+    vv.addEventListener("scroll", prepocitat);
+    return () => {
+      vv.removeEventListener("resize", prepocitat);
+      vv.removeEventListener("scroll", prepocitat);
+    };
+  }, []);
+  return vyska;
 }

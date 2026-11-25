@@ -448,3 +448,23 @@ export function emojiPolozky(nazev: string, kategorie: string): string {
 }
 
 export const POCET_V_KATALOGU = new Set([...PRESNE.values()]).size;
+
+// Našeptávač: položky katalogu, jejichž název nebo tvar začíná napsaným textem
+// (nebo jím začíná některé slovo). Nejdřív shody od začátku názvu, pak kratší názvy.
+export function hledatVKatalogu(text: string, limit = 6): ZaznamKatalogu[] {
+  const n = normalizuj(text);
+  if (n.length < 2) return [];
+  const nalezene = new Map<ZaznamKatalogu, number>();
+  for (const [tvar, z] of PRESNE) {
+    let skore = -1;
+    if (tvar.startsWith(n)) skore = tvar === normalizuj(z.nazev) ? 0 : 1;
+    else if (tvar.includes(" " + n)) skore = 2;
+    if (skore < 0) continue;
+    const dosavadni = nalezene.get(z);
+    if (dosavadni === undefined || skore < dosavadni) nalezene.set(z, skore);
+  }
+  return [...nalezene.entries()]
+    .sort((a, b) => a[1] - b[1] || a[0].nazev.length - b[0].nazev.length)
+    .slice(0, limit)
+    .map(([z]) => z);
+}
