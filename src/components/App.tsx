@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { UlozenyKosik } from "@/lib/kosik";
+import { KLIC_OTEVIRAT_ROVNOU } from "./KartaKosiku";
 import Onboarding from "./Onboarding";
 import Seznam from "./Seznam";
 
@@ -54,6 +55,15 @@ export default function App() {
       supabase.from("domacnosti").select("nazev, kod_pozvanky, ikona").eq("id", clen.domacnost_id).single(),
       supabase.from("clenove").select("user_id, jmeno, iniciala, postavicka").eq("domacnost_id", clen.domacnost_id).order("vytvoreno"),
     ]);
+    // Uživatel si zapnul „Po spuštění rovnou otevřít košík“ (a nepřišel z cizí pozvánky).
+    let rovnou = false;
+    try {
+      rovnou = localStorage.getItem(KLIC_OTEVIRAT_ROVNOU) === "1";
+    } catch {}
+    if (rovnou && !kodZOdkazu) {
+      setStav({ krok: "seznam", userId, domacnostId: clen.domacnost_id });
+      return;
+    }
     setStav({
       krok: "vitej",
       kodZOdkazu,
@@ -103,6 +113,12 @@ export default function App() {
       onOdpojit={async () => {
         await odpojit();
         await nactiUvod(null);
+      }}
+      onUvod={() => {
+        try {
+          localStorage.setItem(KLIC_OTEVIRAT_ROVNOU, "0");
+        } catch {}
+        nactiUvod(null);
       }}
     />
   );

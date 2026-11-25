@@ -9,6 +9,7 @@ import {
   zajistitPrihlaseni,
   type UlozenyKosik,
 } from "@/lib/kosik";
+import KartaKosiku from "./KartaKosiku";
 import KosikIkona, { IKONY_KOSIKU, VYCHOZI_IKONA } from "./KosikIkona";
 import Postavicky from "./Postavicky";
 import { KodKosiku, Konfety, QrPozvanka } from "./Pozvanka";
@@ -75,6 +76,7 @@ export default function Onboarding({
   // Potvrzení návratu pod existujícím jménem; duplicitni = napsal(a) jméno, které už v košíku je.
   const [navrat, setNavrat] = useState<{ clen: Clen; duplicitni: boolean } | null>(null);
   const [rada, setRada] = useState<string | null>(null);
+  const [potvrditJiny, setPotvrditJiny] = useState(false);
   const [chyba, setChyba] = useState<string | null>(null);
   const [pracuji, setPracuji] = useState(false);
 
@@ -84,11 +86,8 @@ export default function Onboarding({
   }
 
   async function jinyKosik() {
+    setPotvrditJiny(false);
     if (ulozeny) {
-      const ok = window.confirm(
-        `Košík „${ulozeny.nazev}“ odpojíme z tohoto telefonu. Kdykoli se do něj vrátíš jeho kódem ${formatKod(ulozeny.kod)}.`,
-      );
-      if (!ok) return;
       await onOdpojit();
       setOdpojeno(true);
     }
@@ -219,12 +218,14 @@ export default function Onboarding({
     >
       {krok.k === "start" ? (
         <div className="flex w-full max-w-sm flex-col items-center">
-          <Postavicky className="w-full max-w-[400px]" />
+          <Postavicky className={`w-full ${ulozeny ? "max-w-[260px]" : "max-w-[400px]"}`} />
           <div className="mt-3 flex flex-col items-center text-center">
-            <Logo velke />
-            <p className="mt-3 max-w-[19rem] text-[1.05rem] leading-snug text-tlumena">
-              Aby se z obchodu nosilo všechno, pro co se šlo. Ne jen to, na co si kdo vzpomene.
-            </p>
+            <Logo velke={!ulozeny} />
+            {!ulozeny && (
+              <p className="mt-3 max-w-[19rem] text-[1.05rem] leading-snug text-tlumena">
+                Aby se z obchodu nosilo všechno, pro co se šlo. Ne jen to, na co si kdo vzpomene.
+              </p>
+            )}
           </div>
         </div>
       ) : (
@@ -235,38 +236,17 @@ export default function Onboarding({
         </div>
       )}
 
-      <div className={`w-full max-w-sm ${krok.k === "start" ? "mt-8" : "mt-4"}`}>
+      <div className={`w-full max-w-sm ${krok.k === "start" ? (ulozeny ? "mt-5" : "mt-8") : "mt-4"}`}>
         {krok.k === "start" && (
           <div className="flex flex-col gap-3">
-            {ulozeny && (
-              <Karta>
-                <div className="flex items-center gap-3">
-                  <KosikIkona id={ulozeny.ikona} className="h-16 w-16 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold uppercase tracking-wider text-tlumena">Tvůj košík</p>
-                    <p className="truncate text-2xl font-extrabold tracking-tight">{ulozeny.nazev}</p>
-                  </div>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {ulozeny.clenove.map((c) => (
-                    <span key={c.user_id} className="flex items-center gap-1.5 rounded-full bg-akcent-svetle py-0.5 pr-3 pl-0.5 text-sm font-bold text-akcent">
-                      <Postavicka id={c.postavicka} iniciala={c.iniciala} className="h-7 w-7 bg-povrch text-xs" />
-                      {c.jmeno}
-                    </span>
-                  ))}
-                </div>
-                <Tlacitko className="mt-5 w-full" onClick={() => onOtevrit(ulozeny.domacnostId)}>
-                  Otevřít košík
-                </Tlacitko>
-              </Karta>
-            )}
+            {ulozeny && <KartaKosiku kosik={ulozeny} onOtevrit={() => onOtevrit(ulozeny.domacnostId)} />}
             {pozvankaJinam && (
               <p className="rounded-2xl bg-akcent-svetle px-4 py-3 text-sm text-inkoust">
                 Máš pozvánku do jiného košíku (kód {formatKod(kodZOdkazu!)}).
               </p>
             )}
             {ulozeny ? (
-              <button type="button" onClick={jinyKosik} className="py-2 text-sm font-semibold text-tlumena underline">
+              <button type="button" onClick={() => setPotvrditJiny(true)} className="py-2 text-sm font-semibold text-tlumena underline">
                 Připojit se k jinému košíku
               </button>
             ) : (
@@ -519,6 +499,23 @@ export default function Onboarding({
             <p className="mt-3 text-center text-sm text-tlumena">Kód a pozvánku najdeš kdykoli v menu košíku.</p>
             {qr && <QrPozvanka nazev={krok.nazev} kod={krok.kod} onZavrit={() => setQr(false)} />}
           </Karta>
+        )}
+
+        {potvrditJiny && ulozeny && (
+          <Potvrzeni
+            titulek="Připojit se k jinému košíku?"
+            text={
+              <>
+                Košík „{ulozeny.nazev}“ z tohoto telefonu odpojíme. Kdykoli se do něj vrátíš kódem{" "}
+                <strong className="text-inkoust">{formatKod(ulozeny.kod)}</strong>.
+              </>
+            }
+            potvrdit="Odpojit a zadat nový kód"
+            onPotvrdit={jinyKosik}
+            onZrusit={() => setPotvrditJiny(false)}
+          >
+            <KosikIkona id={ulozeny.ikona} className="mb-2 h-14 w-14" />
+          </Potvrzeni>
         )}
 
         {chyba && <p className="mt-3 text-center text-sm text-chyba">{chyba}</p>}

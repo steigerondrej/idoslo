@@ -4,35 +4,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { KATEGORIE, barvaKategorie, nazevKategorie, poradiKategorie } from "@/lib/kategorie";
 import type { Clen, Domacnost, Polozka } from "@/lib/typy";
-import { Logo } from "./ui";
+import { Logo, Potvrzeni } from "./ui";
 import Postavicka from "./Postavicka";
 import { emojiPolozky, najdiVKatalogu } from "@/lib/katalog";
 import { normalizuj } from "@/lib/text";
 import { formatKod, inicialaZJmena, sdiletPozvanku } from "@/lib/kosik";
-
-const kdy = new Intl.DateTimeFormat("cs-CZ", { hour: "numeric", minute: "2-digit" });
-const datum = new Intl.DateTimeFormat("cs-CZ", { day: "numeric", month: "numeric" });
-
-function kdyPridano(iso: string): string {
-  const d = new Date(iso);
-  const ted = new Date();
-  const minut = Math.round((ted.getTime() - d.getTime()) / 60000);
-  if (minut < 1) return "teď";
-  if (minut < 60) return `před ${minut} min`;
-  const dnes = new Date(ted.getFullYear(), ted.getMonth(), ted.getDate());
-  if (d >= dnes) return `dnes ${kdy.format(d)}`;
-  if (d >= new Date(dnes.getTime() - 86400000)) return "včera";
-  return datum.format(d);
-}
+import { kdyPridano } from "@/lib/cas";
 
 export default function Seznam({
   userId,
   domacnostId,
   onOdpojit,
+  onUvod,
 }: {
   userId: string;
   domacnostId: string;
   onOdpojit: () => Promise<void>;
+  onUvod: () => void;
 }) {
   const [domacnost, setDomacnost] = useState<Domacnost | null>(null);
   const [clenove, setClenove] = useState<Clen[]>([]);
@@ -42,6 +30,7 @@ export default function Seznam({
   const [zprava, setZprava] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [pripojeno, setPripojeno] = useState(true);
+  const [potvrditOdpojeni, setPotvrditOdpojeni] = useState(false);
   const [uprava, setUprava] = useState<{ co: "jmeno" | "kosik"; hodnota: string } | null>(null);
   const vstup = useRef<HTMLInputElement>(null);
 
@@ -271,12 +260,9 @@ export default function Seznam({
     }
   }
 
-  async function odpojit() {
+  function odpojit() {
     setMenu(false);
-    const ok = window.confirm(
-      `Odpojit košík z tohoto telefonu? Vrátíš se do něj kdykoli kódem ${domacnost ? formatKod(domacnost.kod_pozvanky) : ""}.`,
-    );
-    if (ok) await onOdpojit();
+    setPotvrditOdpojeni(true);
   }
 
   const ja = clenove.find((c) => c.user_id === userId);
@@ -325,6 +311,17 @@ export default function Seznam({
                   className="block w-full border-t border-linka px-4 py-3 text-left font-semibold active:bg-povrch-2"
                 >
                   Přejmenovat košík
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenu(false);
+                    onUvod();
+                  }}
+                  className="block w-full border-t border-linka px-4 py-3 text-left font-semibold active:bg-povrch-2"
+                >
+                  Úvodní obrazovka
+                  <span className="block text-xs font-normal text-tlumena">Při spuštění zase ukazovat úvod</span>
                 </button>
                 <button
                   type="button"
@@ -441,6 +438,25 @@ export default function Seznam({
           </div>
         )}
       </section>
+
+      {potvrditOdpojeni && (
+        <Potvrzeni
+          titulek="Odpojit košík z tohoto telefonu?"
+          text={
+            <>
+              Vrátíš se do něj kdykoli kódem{" "}
+              <strong className="text-inkoust">{domacnost ? formatKod(domacnost.kod_pozvanky) : ""}</strong>.
+            </>
+          }
+          potvrdit="Odpojit"
+          nebezpecne
+          onPotvrdit={() => {
+            setPotvrditOdpojeni(false);
+            onOdpojit();
+          }}
+          onZrusit={() => setPotvrditOdpojeni(false)}
+        />
+      )}
 
       {uprava && (
         <div className="fixed inset-0 z-30 flex items-end justify-center bg-inkoust/30 p-4 pb-[max(env(safe-area-inset-bottom),1rem)] sm:items-center" onClick={() => setUprava(null)}>
