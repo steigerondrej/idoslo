@@ -16,10 +16,11 @@ import Vybuch, { vybuchnout } from "./Vybuch";
 import { Konfety } from "./Pozvanka";
 import Postavicka from "./Postavicka";
 import { hledatVKatalogu, najdiVKatalogu } from "@/lib/katalog";
-import { normalizuj, sVelkym } from "@/lib/text";
+import { normalizuj } from "@/lib/text";
 import { formatKod, sdiletPozvanku } from "@/lib/kosik";
 import { kdyPridano } from "@/lib/cas";
 import { nactiZobrazeni, ulozZobrazeni, type Zobrazeni } from "@/lib/zobrazeni";
+import { rozdelitVstup, rozpoznatPolozku } from "@/lib/vstup";
 
 export default function Seznam({
   userId,
@@ -77,6 +78,9 @@ export default function Seznam({
   const [oblibeneOtevrene, setOblibeneOtevrene] = useState(() => nactiZobrazeni().oblibene);
   const klavesnice = useKlavesnice();
   const vstup = useRef<HTMLInputElement>(null);
+  const spodek = useRef<HTMLDivElement>(null);
+  // Právě přidané položky: seznam k nim sjede a na chvilku se rozsvítí.
+  const [noveIds, setNoveIds] = useState<string[]>([]);
 
   const nactiPolozky = useCallback(async (id: string) => {
     const { data, error } = await supabase
@@ -226,47 +230,98 @@ export default function Seznam({
     pridatNazev(text);
   }
 
+  // Přidání z pole: víc věcí naraz přes čárku, množství rovnou v textu („2 mléka“, „mléko 2 l“).
   async function pridatNazev(vstupText: string) {
-    const nazev = sVelkym(vstupText);
-    if (!nazev || !seznamId) return;
+    const casti = rozdelitVstup(vstupText);
+    if (casti.length === 0 || !seznamId) return;
     setText("");
 
-    // Stejná nekoupená položka už na seznamu je → nepřidávat znovu.
-    const existuje = koupit.find((p) => normalizuj(p.nazev) === normalizuj(nazev));
-    if (existuje) {
-      const kdo = clen(existuje.pridal)?.jmeno ?? "někdo";
-      ukaz(`${existuje.nazev} už na seznamu je (${kdo}, ${kdyPridano(existuje.pridano)}).`);
-      return;
+    const nove: Polozka[] = [];
+    const uz: Polozka[] = [];
+    for (const cast of casti) {
+      const { nazev, mnozstvi } = rozpoznatPolozku(cast);
+      if (!nazev) continue;
+      // Stejná nekoupená položka už na seznamu je → nepřidávat znovu.
+      const existuje = [...koupit, ...nove].find((p) => normalizuj(p.nazev) === normalizuj(nazev));
+      if (existuje) {
+        if (!uz.includes(existuje)) uz.push(existuje);
+        continue;
+      }
+      nove.push({
+        id: crypto.randomUUID(),
+        seznam_id: seznamId,
+        nazev,
+        mnozstvi,
+        poznamka: null,
+        // Kategorii určí katalog běžných položek, neznámé věci jdou do Ostatní.
+        kategorie: najdiVKatalogu(nazev)?.kategorie ?? "ostatni",
+        stav: "koupit",
+        pridal: userId,
+        pridano: new Date().toISOString(),
+        odskrtl: null,
+        odskrtnuto: null,
+      });
     }
 
-    const nova: Polozka = {
-      id: crypto.randomUUID(),
-      seznam_id: seznamId,
-      nazev,
-      mnozstvi: null,
-      poznamka: null,
-      // Kategorii určí katalog běžných položek, neznámé věci jdou do Ostatní.
-      kategorie: najdiVKatalogu(nazev)?.kategorie ?? "ostatni",
-      stav: "koupit",
-      pridal: userId,
-      pridano: new Date().toISOString(),
-      odskrtl: null,
-      odskrtnuto: null,
-    };
-    setPolozky((p) => [...p, nova]);
+    if (uz.length === 1 && nove.length === 0) {
+      const p = uz[0];
+      ukaz(`${p.nazev} už na seznamu je (${clen(p.pridal)?.jmeno ?? "někdo"}, ${kdyPridano(p.pridano)}).`);
+    } else if (uz.length > 0) {
+      ukaz(`${uz.map((p) => p.nazev).join(", ")} už na seznamu ${uz.length === 1 ? "je" : "jsou"}.`);
+    }
+    if (uz.length > 0) ukazatNove(uz.map((p) => p.id), uz.map((p) => p.kategorie));
+    if (nove.length === 0) return;
+
+    setPolozky((p) => [...p, ...nove]);
+    ukazatNove(nove.map((p) => p.id), nove.map((p) => p.kategorie));
     navigator.vibrate?.(15);
-    if (tema === "hrdina") ukaz(hlaska(tema, "pridano", nazev));
-    const { error } = await supabase.from("polozky").insert({
-      id: nova.id,
-      seznam_id: nova.seznam_id,
-      nazev: nova.nazev,
-      kategorie: nova.kategorie,
-    });
+    if (tema === "hrdina") ukaz(hlaska(tema, "pridano", nove.map((p) => p.nazev).join(", ")));
+    const { error } = await supabase.from("polozky").insert(
+      nove.map((n) => ({ id: n.id, seznam_id: n.seznam_id, nazev: n.nazev, mnozstvi: n.mnozstvi, kategorie: n.kategorie })),
+    );
     if (error) {
-      setPolozky((p) => p.filter((x) => x.id !== nova.id));
+      const ids = new Set(nove.map((n) => n.id));
+      setPolozky((p) => p.filter((x) => !ids.has(x.id)));
       setText(vstupText);
       ukaz("Nepodařilo se přidat. Zkontroluj připojení a zkus to znovu.");
     }
+  }
+
+  // Sjede k položkám (rozbalí jejich kategorii) a krátce je rozsvítí. Jen když nejsou vidět celé.
+  function ukazatNove(ids: string[], kategorie: string[]) {
+    setNoveIds(ids);
+    setSbalene((s) => {
+      const nove = s.filter((k) => !kategorie.includes(k));
+      if (nove.length !== s.length) {
+        try {
+          localStorage.setItem("idoslo-sbalene", JSON.stringify(nove));
+        } catch {}
+      }
+      return nove;
+    });
+    setTimeout(() => {
+      // U víc věcí naraz sjet k té, která je v seznamu nejvýš.
+      const prvky = ids.map((id) => document.querySelector(`[data-polozka="${id}"]`)).filter((x): x is Element => !!x);
+      if (prvky.length === 0) return;
+      const r = prvky.map((x) => x.getBoundingClientRect()).sort((a, b) => a.top - b.top)[0];
+      const nahore = vyskaHlavicky + 40;
+      const dole = (window.visualViewport?.height ?? window.innerHeight) - (spodek.current?.offsetHeight ?? 0) - klavesnice;
+      if (r.top >= nahore && r.bottom <= dole) return;
+      window.scrollTo({ top: window.scrollY + r.top - (nahore + (dole - nahore) / 2 - r.height / 2), behavior: "smooth" });
+    }, 60);
+    setTimeout(() => setNoveIds((s) => (s === ids ? [] : s)), 1800);
+  }
+
+  // Vložený seznam ze zprávy (každá věc na řádku) → položky oddělené čárkou.
+  function vlozit(e: React.ClipboardEvent<HTMLInputElement>) {
+    const t = e.clipboardData.getData("text");
+    if (!/\n/.test(t.trim())) return;
+    e.preventDefault();
+    const radky = t
+      .split(/\r?\n/)
+      .map((r) => r.replace(/^\s*(?:[-•*–]|\[\s?[xX]?\])\s*/, "").trim())
+      .filter(Boolean);
+    setText((s) => [s.trim(), ...radky].filter(Boolean).join(", "));
   }
 
   function prepnoutZobrazeni(klic: keyof Zobrazeni) {
@@ -386,7 +441,12 @@ export default function Seznam({
 
   const pocet = koupit.length;
   const naSeznamu = (nazev: string) => koupit.some((p) => normalizuj(p.nazev) === normalizuj(nazev));
-  const navrhy = hledatVKatalogu(text, 8);
+  // Našeptávač hledá podle poslední rozepsané věci („mléko, roh“ → rohlíky), bez čísla a jednotky.
+  const casti = text.split(/(?:[;\n]|(?<!\d),|,(?!\d))/);
+  const rozepsano = rozpoznatPolozku(casti[casti.length - 1] ?? "");
+  const navrhy = hledatVKatalogu(rozepsano.nazev, 8);
+  const vybratNavrh = (nazev: string) =>
+    pridatNazev([...casti.slice(0, -1), rozepsano.mnozstvi ? `${nazev} ${rozepsano.mnozstvi}` : nazev].join(","));
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-60">
@@ -474,6 +534,7 @@ export default function Seznam({
                       key={p.id}
                       p={p}
                       kdo={clen(p.pridal)}
+                      novy={noveIds.includes(p.id)}
                       ukazAutora={zobrazeni.autor}
                       ukazObrazek={zobrazeni.obrazky}
                       onPrepnout={() => prepnout(p)}
@@ -626,6 +687,7 @@ export default function Seznam({
 
       {/* Přidávání dole u palce: našeptávač nebo oblíbené, pod tím pole „Co došlo?“ */}
       <div
+        ref={spodek}
         className="fixed inset-x-0 bottom-0 z-20 border-t border-linka bg-pozadi/95 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur-md transition-transform"
         style={{ transform: klavesnice ? `translateY(-${klavesnice}px)` : undefined }}
       >
@@ -670,7 +732,7 @@ export default function Seznam({
                     key={z.nazev}
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => pridatNazev(z.nazev)}
+                    onClick={() => vybratNavrh(z.nazev)}
                     className={`flex shrink-0 items-center gap-1.5 rounded-full py-1.5 pr-3.5 pl-2 text-sm font-semibold ring-1 ring-linka ${
                       uz ? "bg-akcent-svetle text-akcent" : "bg-povrch active:bg-povrch-2"
                     }`}
@@ -736,20 +798,25 @@ export default function Seznam({
               ref={vstup}
               value={text}
               onChange={(e) => setText(e.target.value)}
+              onPaste={vlozit}
               placeholder="Co došlo?"
               enterKeyHint="done"
               autoCapitalize="sentences"
               autoComplete="off"
               className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-base outline-none placeholder:text-tlumena/70"
             />
-            <button
-              type="submit"
-              disabled={!text.trim()}
-              aria-label="Přidat"
-              className="tlacitko flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-akcent text-2xl font-bold text-na-akcentu transition-colors active:bg-akcent-tmave disabled:bg-povrch-2 disabled:text-tlumena"
-            >
-              +
-            </button>
+            {/* + až při psaní, prázdné pole zůstane čisté (výška se drží, nic neposkočí) */}
+            {text.trim() ? (
+              <button
+                type="submit"
+                aria-label="Přidat"
+                className="tlacitko vyskoc flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-akcent text-2xl font-bold text-na-akcentu active:bg-akcent-tmave"
+              >
+                +
+              </button>
+            ) : (
+              <span className="h-11 w-1 shrink-0" aria-hidden />
+            )}
           </form>
         </div>
       </div>

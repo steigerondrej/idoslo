@@ -492,4 +492,20 @@ body {
 }
 
 
+/* Právě přidaná položka se na chvilku rozsvítí (D24) */
+@keyframes novy-radek {
+  0%, 35% { background-color: var(--akcent-svetle); }
+  100% { background-color: var(--povrch); }
+}
+.novy-radek { animation: novy-radek 1.6s ease-out; }
+/* Tlačítko + vyskočí, když člověk začne psát */
+@keyframes vyskoc {
+  0% { transform: scale(0.6); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.vyskoc { animation: vyskoc 0.18s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .novy-radek, .vyskoc { animation: none; }
+}
+
 /* konec stylů */

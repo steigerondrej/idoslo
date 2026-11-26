@@ -15,6 +15,7 @@ const PRAH = 90; // kolik pixelů táhnout, než se akce provede
 export function Radek({
   p,
   kdo,
+  novy = false,
   ukazAutora = false,
   ukazObrazek = true,
   onPrepnout,
@@ -23,6 +24,7 @@ export function Radek({
 }: {
   p: Polozka;
   kdo: Clen | undefined;
+  novy?: boolean;
   ukazAutora?: boolean;
   ukazObrazek?: boolean;
   onPrepnout: () => void;
@@ -91,7 +93,7 @@ export function Radek({
 
 
   return (
-    <li className="relative overflow-hidden">
+    <li className="relative overflow-hidden" data-polozka={p.id}>
       {/* co se odkrývá při táhnutí */}
       <div className="absolute inset-0 flex items-center justify-between text-sm font-bold text-white">
         <span className={`flex h-full items-center bg-akcent pl-5 ${posun > 0 ? "w-full" : "w-0"}`}>
@@ -101,7 +103,7 @@ export function Radek({
       </div>
 
       <div
-        className={`relative flex touch-pan-y items-center gap-3 bg-povrch px-3 py-2.5 select-none ${tahne ? "" : "transition-transform duration-200"}`}
+        className={`relative flex touch-pan-y items-center gap-3 bg-povrch px-3 py-2.5 select-none ${tahne ? "" : "transition-transform duration-200"} ${novy ? "novy-radek" : ""}`}
         style={{ transform: posun ? `translateX(${posun}px)` : undefined }}
         onPointerDown={dolu}
         onPointerMove={pohyb}

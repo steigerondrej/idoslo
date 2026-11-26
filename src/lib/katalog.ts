@@ -327,7 +327,7 @@ Lak na vlasy|🧴|lak na vlasy,gel na vlasy
   domacnost: `
 Prostředek na nádobí|🧽|jar,prostredek na nadobi,saponat
 Tablety do myčky|🧽|tablety do mycky,kapsle do mycky,leštidlo do mycky,sul do mycky
-Prášek na praní|🧺|prasek na prani,gel na prani,kapsle na prani
+Prášek na praní|🧺|prasek na prani,praci prasek,praci gel,gel na prani,kapsle na prani,praci kapsle
 Aviváž|🧺|avivaz
 Odstraňovač skvrn|🧺|odstranovac skvrn,vanish
 Čistič na koupelnu|🧴|cistic koupelny,cistic,savo,wc gel,wc blok
