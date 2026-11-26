@@ -332,7 +332,7 @@ export default function Onboarding({
               <div key={zatres} className={zatres ? "zatres" : undefined}>
                 <Pole
                   id="kod"
-                  autoFocus={!kodZOdkazu}
+                  zaostrit={!kodZOdkazu}
                   required
                   autoCapitalize="characters"
                   autoCorrect="off"
@@ -397,7 +397,7 @@ export default function Onboarding({
                   <Pole
                     id="jmeno"
                     className="mt-2"
-                    autoFocus
+                    zaostrit
                     autoComplete="given-name"
                     value={jmeno}
                     onChange={(e) => {
@@ -506,7 +506,7 @@ export default function Onboarding({
                     id="jmeno-novy"
                     className="mt-2"
                     required
-                    autoFocus
+                    zaostrit
                     autoComplete="given-name"
                     value={jmeno}
                     onChange={(e) => setJmeno(e.target.value)}
@@ -540,7 +540,7 @@ export default function Onboarding({
                   <Pole
                     id="nazev"
                     className="mt-2"
-                    autoFocus
+                    zaostrit
                     value={nazevKosiku}
                     onChange={(e) => setNazevKosiku(e.target.value)}
                     placeholder={t("Doma")}

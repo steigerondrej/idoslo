@@ -53,6 +53,12 @@
   --shadow-vznos: 0 8px 30px -12px rgb(var(--stin) / 0.28);
 }
 
+/* Stránka se nikdy neposune do strany (přijíždějící kroky a panely jsou chvíli mimo displej, D36) */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background: var(--pozadi);
   color: var(--inkoust);

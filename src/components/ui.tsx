@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { useOdchod } from "@/lib/pohyb";
 import { t } from "@/lib/preklad";
 import LogoKosik from "./LogoKosik";
@@ -24,9 +24,22 @@ export function Logo({ velke = false }: { velke?: boolean }) {
   );
 }
 
-export function Pole({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
+// Pole s volitelným zaostřením po příjezdu obrazovky (D36): autoFocus během animace kroku
+// nechal iPhone posunout stránku za polem do strany, proto se zaostří až po dojetí a bez posunu.
+export function Pole({
+  className = "",
+  zaostrit = false,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { zaostrit?: boolean }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!zaostrit) return;
+    const casovac = setTimeout(() => ref.current?.focus({ preventScroll: true }), 320);
+    return () => clearTimeout(casovac);
+  }, [zaostrit]);
   return (
     <input
+      ref={ref}
       {...props}
       className={`w-full rounded-2xl border border-linka bg-povrch px-4 py-3 text-base text-inkoust outline-none placeholder:text-tlumena/70 focus:border-akcent focus:ring-4 focus:ring-akcent/15 aria-[invalid=true]:border-chyba aria-[invalid=true]:ring-chyba/15 ${className}`}
     />
