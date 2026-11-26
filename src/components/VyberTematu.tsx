@@ -8,7 +8,7 @@ export default function VyberTematu({ vybrane, onVyber }: { vybrane: TemaId; onV
     <div className="mt-4">
       <p className="text-sm font-bold">Vyber si vzhled</p>
       <p className="text-xs text-tlumena">Jen pro tebe, ostatní v košíku můžou mít jiný.</p>
-      <div className="mt-2 grid grid-cols-2 gap-2">
+      <div className="mt-2 grid grid-cols-3 gap-2">
         {TEMATA.map((t) => (
           <button
             key={t.id}

@@ -6,7 +6,6 @@ import { kdyPridano } from "@/lib/cas";
 import { KATEGORIE, barvaKategorie } from "@/lib/kategorie";
 import type { Clen, Polozka } from "@/lib/typy";
 import Postavicka from "./Postavicka";
-import { useTema } from "@/lib/tema";
 
 // Řádek položky: ťuknutí = do košíku (a zpět), ťuknutí na ikonu = detail,
 // táhnutí doprava = koupeno, doleva = smazat.
@@ -16,20 +15,17 @@ const PRAH = 90; // kolik pixelů táhnout, než se akce provede
 export function Radek({
   p,
   kdo,
-  novy = false,
   onPrepnout,
   onSmazat,
   onDetail,
 }: {
   p: Polozka;
   kdo: Clen | undefined;
-  novy?: boolean;
   onPrepnout: () => void;
   onSmazat: () => void;
   onDetail: () => void;
 }) {
   const vKosiku = p.stav === "v_kosiku";
-  const { tema } = useTema();
   const [posun, setPosun] = useState(0);
   const [tahne, setTahne] = useState(false);
   const start = useRef<{ x: number; y: number; vodorovne: boolean | null } | null>(null);
@@ -101,34 +97,23 @@ export function Radek({
       </div>
 
       <div
-        className={`relative flex touch-pan-y items-center gap-3 bg-povrch px-3 py-2.5 select-none ${tahne ? "" : "transition-transform duration-200"} ${novy ? "novy-radek" : ""}`}
+        className={`relative flex touch-pan-y items-center gap-3 bg-povrch px-3 py-2.5 select-none ${tahne ? "" : "transition-transform duration-200"}`}
         style={{ transform: posun ? `translateX(${posun}px)` : undefined }}
         onPointerDown={dolu}
         onPointerMove={pohyb}
         onPointerUp={nahoru}
         onPointerCancel={nahoru}
       >
-        {tema === "terminal" ? (
-          <button
-            type="button"
-            onClick={klik(onPrepnout)}
-            aria-label={vKosiku ? "Vrátit na seznam" : "Do košíku"}
-            className="w-9 shrink-0 text-left text-base font-bold text-akcent"
-          >
-            {vKosiku ? "[x]" : "[ ]"}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={klik(onPrepnout)}
-            aria-label={vKosiku ? "Vrátit na seznam" : "Do košíku"}
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
-              vKosiku ? "border-akcent bg-akcent text-na-akcentu" : "border-linka active:border-akcent"
-            }`}
-          >
-            {vKosiku && "✓"}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={klik(onPrepnout)}
+          aria-label={vKosiku ? "Vrátit na seznam" : "Do košíku"}
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
+            vKosiku ? "border-akcent bg-akcent text-na-akcentu" : "border-linka active:border-akcent"
+          }`}
+        >
+          {vKosiku && "✓"}
+        </button>
         <button
           type="button"
           onClick={klik(onDetail)}

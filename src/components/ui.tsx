@@ -25,7 +25,6 @@ export function Logo({ velke = false }: { velke?: boolean }) {
       </span>
       <span className={`font-extrabold tracking-tight ${velke ? "text-3xl" : "text-xl"}`}>
         <span className="nadpis-tecka">iDošlo</span>
-        <span className="terminal-kurzor" />
       </span>
     </div>
   );

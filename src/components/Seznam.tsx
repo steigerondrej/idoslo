@@ -59,7 +59,6 @@ export default function Seznam({
   const [vyskaHlavicky, setVyskaHlavicky] = useState(0);
   const [panel, setPanel] = useState(false);
   const { tema } = useTema();
-  const [noveId, setNoveId] = useState<string | null>(null);
   // Úvodní návod: poprvé na tomhle telefonu sám, pak z panelu Košík.
   const [navod, setNavod] = useState(() => {
     try {
@@ -258,9 +257,7 @@ export default function Seznam({
     };
     setPolozky((p) => [...p, nova]);
     navigator.vibrate?.(15);
-    setNoveId(nova.id);
-    setTimeout(() => setNoveId((x) => (x === nova.id ? null : x)), 1200);
-    if (tema === "terminal" || tema === "hrdina") ukaz(hlaska(tema, "pridano", nazev));
+    if (tema === "hrdina") ukaz(hlaska(tema, "pridano", nazev));
     const { error } = await supabase.from("polozky").insert({
       id: nova.id,
       seznam_id: nova.seznam_id,
@@ -402,7 +399,6 @@ export default function Seznam({
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-2xl leading-tight font-extrabold tracking-tight">
               <span className="nadpis-tecka">{domacnost?.nazev ?? ""}</span>
-              <span className="terminal-kurzor" />
             </h1>
             <div className="mt-0.5 flex items-center gap-2">
               <div className="flex -space-x-1.5">
@@ -481,7 +477,6 @@ export default function Seznam({
                       key={p.id}
                       p={p}
                       kdo={clen(p.pridal)}
-                      novy={p.id === noveId}
                       onPrepnout={() => prepnout(p)}
                       onSmazat={() => smazat(p)}
                       onDetail={() => setDetail(p)}

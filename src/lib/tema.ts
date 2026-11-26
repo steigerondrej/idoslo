@@ -3,12 +3,11 @@
 import { createContext, useContext } from "react";
 
 // Témata vzhledu. Každý člověk má své (uložené u člena košíku, D22).
-export type TemaId = "levandule" | "klid" | "terminal" | "hrdina";
+export type TemaId = "levandule" | "klid" | "hrdina";
 
 export const TEMATA: { id: TemaId; nazev: string; popis: string }[] = [
   { id: "levandule", nazev: "Levandule", popis: "Veselé barvy a postavičky" },
   { id: "klid", nazev: "Klid", popis: "Černá a bílá, nic navíc" },
-  { id: "terminal", nazev: "Terminál", popis: "Zelený kód na černé" },
   { id: "hrdina", nazev: "Superhrdina", popis: "Komiks, KAPOW a hrdinové" },
 ];
 
@@ -40,10 +39,6 @@ export function useTema() {
 
 // Texty, které se v tématech liší (hlášky po akcích).
 export function hlaska(tema: TemaId, co: "pridano" | "koupeno" | "smazano" | "uzavreno", nazev: string): string {
-  if (tema === "terminal") {
-    const m = { pridano: "PŘIDÁNO", koupeno: "KOUPENO", smazano: "SMAZÁNO", uzavreno: "NÁKUP UZAVŘEN" }[co];
-    return `> ${m}: ${nazev.toLowerCase()}`;
-  }
   if (tema === "hrdina") {
     const m = { pridano: "ZÁSAH!", koupeno: "KAPOW!", smazano: "PUF!", uzavreno: "MISE SPLNĚNA!" }[co];
     return `${m} ${nazev}`;

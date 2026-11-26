@@ -15,7 +15,6 @@ import Postavicky from "./Postavicky";
 import { KodKosiku, Konfety, QrPozvanka } from "./Pozvanka";
 import Skener from "./Skener";
 import VyberTematu from "./VyberTematu";
-import KodovyDest from "./KodovyDest";
 import { useTema } from "@/lib/tema";
 import Postavicka, { POSTAVICKY, VyberPostavicky, volnaPostavicka } from "./Postavicka";
 import { Karta, Logo, Pole, Potvrzeni, Tlacitko } from "./ui";
@@ -223,7 +222,6 @@ export default function Onboarding({
         krok.k === "start" ? "justify-center" : ""
       }`}
     >
-      {tema === "terminal" && <KodovyDest className="fixed inset-0 z-0 h-full w-full opacity-40" />}
       {krok.k === "start" ? (
         <div className="relative z-[1] flex w-full max-w-sm flex-col items-center">
           <Postavicky className={`w-full ${ulozeny ? "max-w-[260px]" : "max-w-[400px]"}`} />
