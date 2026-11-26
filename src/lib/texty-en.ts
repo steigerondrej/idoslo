@@ -294,6 +294,14 @@ const EN: Record<string, string> = {
   "bez signálu · {n} v telefonu": "offline · {n} saved on phone",
   "ukládám…": "saving…",
   "Bez signálu jde otevřít jen košík, který byl otevřený naposledy.": "Offline you can only open the basket you used last.",
+  // smazání účtu (D40)
+  "Smazat můj účet": "Delete my account",
+  "Smazat tvůj účet?": "Delete your account?",
+  "Smazat účet": "Delete account",
+  "Jsi v košíku „{nazev}“ poslední, takže se smaže celý: seznam, historie i oblíbené. Vrátit to nejde.": "You're the last one in “{nazev}”, so the whole basket goes: list, history and favourites. This can't be undone.",
+  "Smaže se tvoje jméno a přihlášení v košíku „{nazev}“. Věci, které jsi přidal, zůstanou ostatním na seznamu. Vrátit to nejde.": "Your name and sign-in in “{nazev}” will be deleted. Items you added stay on the list for the others. This can't be undone.",
+  "Účet se nepodařilo smazat. Zkontroluj připojení a zkus to znovu.": "Couldn't delete the account. Check your connection and try again.",
+  "Ochrana soukromí": "Privacy",
 };
 
 export default EN;

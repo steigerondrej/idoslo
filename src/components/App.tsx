@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase";
 import { formatKod } from "@/lib/kosik";
 import { pouzitJazyk, t, zjistitJazyk, type Jazyk } from "@/lib/preklad";
 import { JazykKontext } from "@/lib/jazyk-kontext";
+import { zahoditFrontuKosiku } from "@/lib/fronta";
+import { odebrat } from "@/lib/uloziste";
 import {
   KLIC_OTEVIRAT_ROVNOU,
   aktualizovatSezeni,
@@ -160,6 +162,20 @@ export default function App() {
     return () => clearTimeout(casovac);
   }, [nactiUvod]);
 
+  // Smazat vlastní účet (D40): jméno a přihlášení v košíku, a byl-li člověk poslední, celý košík.
+  // Vrací text chyby, nebo null.
+  const smazatUcet = useCallback(async (domacnostId: string): Promise<string | null> => {
+    const { data } = await supabase.auth.getSession();
+    const uid = data.session?.user.id;
+    const { error } = await supabase.rpc("smazat_me");
+    if (error) return t("Účet se nepodařilo smazat. Zkontroluj připojení a zkus to znovu.");
+    await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+    if (uid) zapomenoutKosik(uid);
+    zahoditFrontuKosiku(domacnostId);
+    odebrat(`idoslo-kosik-${domacnostId}`);
+    return null;
+  }, []);
+
   // Odpojit košík z telefonu: zrušit jeho přihlášení a zapomenout ho, ostatní košíky zůstanou.
   const odpojit = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
@@ -198,6 +214,11 @@ export default function App() {
           await nactiUvod(null, true);
         }}
         onUvod={() => nactiUvod(null, true)}
+        onSmazatUcet={async () => {
+          const chyba = await smazatUcet(stav.domacnostId);
+          if (!chyba) await nactiUvod(null, true);
+          return chyba;
+        }}
       />
     );
   }

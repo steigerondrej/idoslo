@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -317,6 +318,9 @@ export default function Onboarding({
                   {t("Mám kód od někoho")}
                 </Tlacitko>
                 <p className="mt-1 text-center text-sm text-tlumena">{t("Bez registrace, e-mailu a hesla. Stačí jméno.")}</p>
+                <Link href="/soukromi" className="text-center text-xs text-tlumena underline">
+                  {t("Ochrana soukromí")}
+                </Link>
               </>
             )}
           </div>

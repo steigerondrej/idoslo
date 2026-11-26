@@ -34,6 +34,11 @@ export function sledovatFrontu(fn: () => void): () => void {
   return () => posluchaci.delete(fn);
 }
 
+// Po smazání účtu: zahodit čekající změny jeho košíku.
+export function zahoditFrontuKosiku(domacnostId: string) {
+  ulozit(nacist().filter((o) => o.domacnostId !== domacnostId));
+}
+
 export function frontaKosiku(domacnostId: string): Operace[] {
   return nacist().filter((o) => o.domacnostId === domacnostId);
 }

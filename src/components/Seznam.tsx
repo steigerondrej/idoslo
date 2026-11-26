@@ -30,10 +30,12 @@ export default function Seznam({
   domacnostId,
   onOdpojit,
   onUvod,
+  onSmazatUcet,
 }: {
   userId: string;
   domacnostId: string;
   onOdpojit: () => Promise<void>;
+  onSmazatUcet: () => Promise<string | null>;
   onUvod: () => void;
 }) {
   // Poslední známý stav košíku uložený v telefonu (D39): appka ho ukáže hned, i bez signálu.
@@ -755,6 +757,10 @@ export default function Seznam({
             onUvod();
           }}
           onOdpojit={odpojit}
+          onSmazatUcet={async () => {
+            const chyba = await onSmazatUcet();
+            if (chyba) ukaz(chyba);
+          }}
           onNavod={() => {
             setPanel(false);
             setNavod(true);

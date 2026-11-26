@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { EmojiPolozky } from "./Emoji";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -111,6 +112,7 @@ export default function PanelKosiku({
   onVzhled,
   onUvod,
   onOdpojit,
+  onSmazatUcet,
   onNavod,
   onZavrit,
   ukaz,
@@ -131,6 +133,7 @@ export default function PanelKosiku({
   onVzhled: (v: VzhledSeznamu) => void;
   onUvod: () => void;
   onOdpojit: () => void;
+  onSmazatUcet: () => Promise<void>;
   onNavod: () => void;
   onZavrit: () => void;
   ukaz: (text: string) => void;
@@ -138,6 +141,7 @@ export default function PanelKosiku({
   const ja = clenove.find((c) => c.user_id === userId);
   const { tema, nastavit: nastavitTema } = useTema();
   const { jazyk, nastavit: nastavitJazyk } = useJazyk();
+  const router = useRouter();
   const [stranka, setStranka] = useState<Stranka>("hlavni");
   // Podstránka přijede zprava, Zpět vrací zleva; celý panel vyjede zespodu a zajede dolů (D28).
   const [smer, setSmer] = useState<"vpred" | "zpet" | null>(null);
@@ -153,6 +157,7 @@ export default function PanelKosiku({
   const [qr, setQr] = useState(false);
   const [odebrat, setOdebrat] = useState<Clen | null>(null);
   const [novyKod, setNovyKod] = useState(false);
+  const [smazatUcet, setSmazatUcet] = useState(false);
   const [historie, setHistorie] = useState<Nakup[] | null>(null);
   const [novaOblibena, setNovaOblibena] = useState("");
   const [rovnou, setRovnou] = useState(() => {
@@ -362,10 +367,12 @@ export default function PanelKosiku({
               <Radek popis="Pustit návod" onClick={onNavod} sipka={false} />
               <Radek popis="Všechny košíky" onClick={onUvod} sipka={false} />
               <Radek popis="Vyměnit kód košíku" onClick={() => setNovyKod(true)} sipka={false} />
+              <Radek popis="Ochrana soukromí" onClick={() => router.push("/soukromi")} sipka={false} />
             </Skupina>
 
             <Skupina>
               <Radek popis="Odpojit košík z tohoto telefonu" onClick={onOdpojit} cervene sipka={false} />
+              <Radek popis="Smazat můj účet" onClick={() => setSmazatUcet(true)} cervene sipka={false} />
             </Skupina>
           </>
         )}
@@ -573,6 +580,23 @@ export default function PanelKosiku({
         >
           <Postavicka id={odebrat.postavicka} iniciala={odebrat.iniciala} className="mb-3 h-14 w-14 text-xl" />
         </Potvrzeni>
+      )}
+      {smazatUcet && (
+        <Potvrzeni
+          titulek={t("Smazat tvůj účet?")}
+          text={
+            clenove.length <= 1
+              ? t("Jsi v košíku „{nazev}“ poslední, takže se smaže celý: seznam, historie i oblíbené. Vrátit to nejde.", { nazev: domacnost.nazev })
+              : t("Smaže se tvoje jméno a přihlášení v košíku „{nazev}“. Věci, které jsi přidal, zůstanou ostatním na seznamu. Vrátit to nejde.", { nazev: domacnost.nazev })
+          }
+          potvrdit={t("Smazat účet")}
+          nebezpecne
+          onPotvrdit={() => {
+            setSmazatUcet(false);
+            onSmazatUcet();
+          }}
+          onZrusit={() => setSmazatUcet(false)}
+        />
       )}
       {novyKod && (
         <Potvrzeni
