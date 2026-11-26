@@ -3,10 +3,12 @@
 import { useRef, useState } from "react";
 import KosikIkona from "./KosikIkona";
 import Postavicky from "./Postavicky";
+import Postavicka from "./Postavicka";
 
 // Úvodní návod: karty s animovanými ukázkami, posouvání prstem, jde přeskočit.
 
-export const KLIC_NAVOD = "idoslo-navod-videno";
+// Verze 2 (2026-11-26, zjednodušení D23–D27): návod se po nasazení ukáže jednou i těm, kdo viděli první.
+export const KLIC_NAVOD = "idoslo-navod-videno-2";
 
 function Telefon({ children }: { children: React.ReactNode }) {
   return (
@@ -50,7 +52,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
   },
   {
     titulek: "Co dojde, napiš dolů",
-    text: "Appka napoví podle katalogu a věc sama zařadí do správné kategorie.",
+    text: "Appka napoví a věc sama zařadí do kategorie. Klidně víc věcí naraz a s množstvím: „2 mléka, rohlíky, máslo“.",
     ukazka: () => (
       <Telefon>
         <div className="navod-novy-radek">
@@ -74,15 +76,18 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
   },
   {
     titulek: "Oblíbené jedním ťuknutím",
-    text: "Co kupuješ pořád, máš pod srdíčkem vedle pole. Ťukneš na srdíčko, pak na věc a je to na seznamu.",
+    text: "Ťukni na srdíčko vedle pole. Vyjedou oblíbené a za nimi to, co kupujete nejčastěji. Ťukneš na věc a je na seznamu. Oblíbené si upravíš v ⋯ → Oblíbené.",
     ukazka: () => (
       <Telefon>
-        <div className="flex h-full flex-col justify-center">
-          <div className="flex justify-center gap-2">
+        <div className="navod-novy-radek">
+          <RadekUkazka emoji="🥖" nazev="Rohlíky" />
+        </div>
+        <div className="absolute inset-x-3 bottom-3">
+          <div className="navod-vyjeti mb-2 flex justify-center gap-1.5">
             {["🥛", "🥖", "🍞", "🥚", "🧈"].map((e, i) => (
               <span key={e} className="relative flex flex-col items-center">
                 <span
-                  className={`flex h-12 w-12 items-center justify-center rounded-xl bg-povrch-2 text-2xl ring-1 ring-linka ${i === 1 ? "navod-tuk" : ""}`}
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl bg-povrch-2 text-2xl ring-1 ring-linka ${i === 1 ? "navod-tuk" : ""}`}
                 >
                   {e}
                 </span>
@@ -94,11 +99,22 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
               </span>
             ))}
           </div>
-          <Prst className="navod-prst-tuk top-[52%] left-[38%]" />
-          <div className="navod-novy-radek mt-6">
-            <RadekUkazka emoji="🥖" nazev="Rohlíky" />
+          <div className="flex items-center gap-2 rounded-2xl bg-povrch p-1.5 ring-1 ring-linka">
+            <span className="relative flex h-8 w-8 items-center justify-center rounded-xl text-akcent">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+                <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+              </svg>
+              <span className="navod-srdce absolute inset-0 flex items-center justify-center rounded-xl bg-akcent-svetle">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+                  <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </span>
+            <span className="flex-1 text-sm text-tlumena">Co došlo?</span>
           </div>
         </div>
+        <Prst className="navod-prst-srdce bottom-0 left-6" />
+        <Prst className="navod-prst-tuk bottom-14 left-[30%]" />
       </Telefon>
     ),
   },
@@ -126,7 +142,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
   },
   {
     titulek: "Ťukni na ikonu",
-    text: "Otevře se detail: kolik koupit, poznámka („bez laktózy“) a kategorie. Poznámku pak vidí všichni hned v seznamu.",
+    text: "Otevře se detail: kolik koupit a poznámka („bez laktózy“). Ukládá se samo, stačí ťuknout vedle. Poznámku pak vidí všichni hned v seznamu.",
     ukazka: () => (
       <Telefon>
         <RadekUkazka emoji="🥣" nazev="Jogurt" druhy="2 ks · ✎ bez laktózy" />
@@ -148,7 +164,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
   },
   {
     titulek: "V obchodě: Nakoupit",
-    text: "Velké ikony na ťukání za chodu. Co ťukneš, letí do košíku. Na konci Uzavřít nákup a koupené věci zmizí.",
+    text: "Velké ikony na ťukání za chodu. Co ťukneš, letí do košíku. Na konci Uzavřít nákup, Hotovo tě vrátí do seznamu.",
     ukazka: ({ ikona }) => (
       <Telefon>
         <div className="grid grid-cols-3 gap-2">
@@ -169,7 +185,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
   },
   {
     titulek: "Pozvi ostatní",
-    text: "Pod třemi tečkami vpravo nahoře je kód košíku a QR pro ostatní, lidé v košíku, tvoje postavička a co kupujete nejčastěji.",
+    text: "Pod třemi tečkami vpravo nahoře je kód košíku a QR pro ostatní. Najdeš tam i lidi v košíku, oblíbené, historii nákupů a svůj vzhled.",
     ukazka: ({ nazev, ikona }) => (
       <Telefon>
         <div className="flex items-center gap-2">
@@ -185,6 +201,35 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
             <span className="rounded-xl bg-povrch-2 py-2">Ukázat QR</span>
           </div>
         </div>
+      </Telefon>
+    ),
+  },
+  {
+    titulek: "Ukaž si, co chceš",
+    text: "Seznam je schválně jednoduchý. V ⋯ → Co vidět si zapneš víc: kdo co přidal, oblíbené pořád nad polem, lištu Koupeno, počítadlo a barvy při nákupu.",
+    ukazka: () => (
+      <Telefon>
+        <div className="relative overflow-hidden rounded-2xl">
+          <div className="flex items-center gap-2.5 rounded-2xl bg-povrch px-2.5 py-2 ring-1 ring-linka">
+            <span className="h-5 w-5 shrink-0 rounded-full border-2 border-linka" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-povrch-2 text-xl">🥛</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold">Mléko</span>
+            <span className="navod-objeveni">
+              <Postavicka id="jahoda" className="h-7 w-7 text-xs" />
+            </span>
+          </div>
+        </div>
+        <div className="mt-3 divide-y divide-linka rounded-2xl bg-povrch-2/60 px-3 text-sm font-semibold">
+          {["Obrázky u věcí", "Kdo věc přidal", "Oblíbené pořád nad polem"].map((popis, i) => (
+            <div key={popis} className="flex items-center justify-between py-2">
+              <span>{popis}</span>
+              <span className={`relative h-5 w-9 shrink-0 rounded-full ${i === 0 ? "bg-akcent" : i === 1 ? "navod-prepinac bg-linka" : "bg-linka"}`}>
+                <span className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow ${i === 0 ? "translate-x-4" : i === 1 ? "navod-knofik" : ""}`} />
+              </span>
+            </div>
+          ))}
+        </div>
+        <Prst className="navod-prst-tuk top-[60%] right-3" />
       </Telefon>
     ),
   },

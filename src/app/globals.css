@@ -276,6 +276,45 @@ body {
 .navod-panel { animation: navod-panel 4s cubic-bezier(0.3, 1.2, 0.5, 1) infinite; }
 .navod-let { animation: navod-let 4s ease-in-out infinite; }
 .navod-kosik { transform-origin: center bottom; animation: navod-kosik 4s ease-out infinite; }
+/* Návod: srdíčko → vyjedou oblíbené; přepínač v Co vidět se zapne a v řádku přibude postavička */
+@keyframes navod-prst-srdce {
+  0% { opacity: 0; transform: translate(10px, 14px); }
+  6% { opacity: 1; transform: none; }
+  12% { transform: scale(0.85); }
+  16% { opacity: 1; transform: none; }
+  22%, 100% { opacity: 0; }
+}
+@keyframes navod-vyjeti {
+  0%, 14% { opacity: 0; transform: translateY(12px); }
+  22%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes navod-srdce {
+  0%, 12% { opacity: 0; }
+  16%, 92% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes navod-prepinac {
+  0%, 38% { background-color: var(--linka); }
+  46%, 92% { background-color: var(--akcent); }
+  100% { background-color: var(--linka); }
+}
+@keyframes navod-knofik {
+  0%, 38% { transform: none; }
+  46%, 92% { transform: translateX(1rem); }
+  100% { transform: none; }
+}
+@keyframes navod-objeveni {
+  0%, 48% { opacity: 0; transform: scale(0.4); }
+  56%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+.navod-prst-srdce { animation: navod-prst-srdce 4s ease-out infinite; }
+.navod-vyjeti { animation: navod-vyjeti 4s ease-out infinite; }
+.navod-srdce { animation: navod-srdce 4s ease-out infinite; }
+.navod-prepinac { animation: navod-prepinac 4s ease-in-out infinite; }
+.navod-knofik { animation: navod-knofik 4s ease-in-out infinite; }
+.navod-objeveni { animation: navod-objeveni 4s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
 @media (prefers-reduced-motion: reduce) {
   [class*="navod-"] { animation: none !important; opacity: 1 !important; transform: none !important; width: auto !important; }
 }
