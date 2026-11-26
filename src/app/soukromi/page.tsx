@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { pouzitJazyk, zjistitJazyk, type Jazyk } from "@/lib/preklad";
 
 // Zásady ochrany osobních údajů (D40). Stručně a lidsky, česky i anglicky podle jazyka telefonu.
-// Není to právní rada: provozovatele a kontakt doplní Ondřej (místa [doplnit]).
+// Není to právní rada. Provozovatel DIPE Studio (D41); právní název, IČO, sídlo a e-mail doplní Ondřej.
 
 const OBSAH: Record<Jazyk, { nadpis: string; zpet: string; aktualizace: string; sekce: [string, string[]][] }> = {
   cs: {
@@ -13,7 +13,7 @@ const OBSAH: Record<Jazyk, { nadpis: string; zpet: string; aktualizace: string; 
     zpet: "← Zpět do appky",
     aktualizace: "Platí od 26. 11. 2026",
     sekce: [
-      ["Kdo appku provozuje", ["[doplnit: jméno nebo firma provozovatele, adresa a e-mail pro dotazy k osobním údajům]"]],
+      ["Kdo appku provozuje", ["iDošlo provozuje DIPE Studio, [doplnit: právní název firmy, IČO a sídlo].", "Dotazy k osobním údajům: [doplnit: e-mail]."]],
       [
         "Co o tobě ukládáme",
         [
@@ -63,7 +63,7 @@ const OBSAH: Record<Jazyk, { nadpis: string; zpet: string; aktualizace: string; 
     zpet: "← Back to the app",
     aktualizace: "Effective 26 Nov 2026",
     sekce: [
-      ["Who runs the app", ["[to be completed: name or company of the operator, address and email for privacy questions]"]],
+      ["Who runs the app", ["iDošlo is run by DIPE Studio, [to be completed: legal company name, company ID and registered address].", "Privacy questions: [to be completed: email]."]],
       [
         "What we store",
         [
