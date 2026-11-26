@@ -4,6 +4,8 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { normalizujKod } from "./kosik";
 import { t } from "./preklad";
+import { precist, zapsat } from "./uloziste";
+import { jeSitovaChyba } from "./fronta";
 
 // Víc košíků na jednom telefonu (D30). Databáze počítá s jedním košíkem na přihlášení,
 // proto má každý košík na telefonu vlastní anonymní přihlášení a appka mezi nimi přepíná.
@@ -22,6 +24,8 @@ export type KosikNaTelefonu = {
 
 const KLIC = "idoslo-kosiky";
 export const KLIC_OTEVIRAT_ROVNOU = "idoslo-otevirat-rovnou";
+// Přihlášení, které bylo aktivní naposledy: jen jeho košík jde otevřít bez signálu (D39).
+const KLIC_AKTIVNI = "idoslo-aktivni-uzivatel";
 
 export function nactiKosiky(): KosikNaTelefonu[] {
   try {
@@ -54,6 +58,14 @@ export function aktualizovatSezeni(s: Session | null) {
 
 // Načte košík aktuálního přihlášení z databáze a zapamatuje si ho (nový i existující).
 export async function zapamatovatAktualni(): Promise<KosikNaTelefonu | null> {
+  try {
+    return await zapamatovatAktualniBezChyb();
+  } catch {
+    return null; // bez signálu: košíky zůstanou, jak jsou uložené v telefonu
+  }
+}
+
+async function zapamatovatAktualniBezChyb(): Promise<KosikNaTelefonu | null> {
   const { data } = await supabase.auth.getSession();
   const s = data.session;
   if (!s) return null;
@@ -78,14 +90,23 @@ export async function zapamatovatAktualni(): Promise<KosikNaTelefonu | null> {
   return k;
 }
 
-// Přepne přihlášení na daný košík. Vrací chybu, když se uložené přihlášení nepodaří obnovit.
-export async function prepnoutNa(k: KosikNaTelefonu): Promise<string | null> {
-  const { data } = await supabase.auth.getSession();
-  if (data.session?.user.id === k.userId) return null;
-  if (data.session) aktualizovatSezeni(data.session);
-  if (!k.sezeni) return t("Košík se nepodařilo otevřít.");
-  const { error } = await supabase.auth.setSession(k.sezeni);
-  return error ? t("Košík se nepodařilo otevřít. Zkus zadat jeho kód znovu.") : null;
+// Přepne přihlášení na daný košík. „ok“, „offline“ (bez signálu jde jen naposledy aktivní košík),
+// nebo text chyby, když přihlášení košíku už neplatí. Výpadek signálu košík nikdy nezapomene.
+export async function prepnoutNa(k: KosikNaTelefonu): Promise<"ok" | "offline" | string> {
+  const bezSignalu = typeof navigator !== "undefined" && !navigator.onLine;
+  if (bezSignalu) return precist<string | null>(KLIC_AKTIVNI, null) === k.userId ? "ok" : "offline";
+  try {
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.user.id === k.userId) return "ok";
+    if (data.session) aktualizovatSezeni(data.session);
+    if (!k.sezeni) return t("Košík se nepodařilo otevřít.");
+    const { error } = await supabase.auth.setSession(k.sezeni);
+    if (!error) return "ok";
+    if (error.name === "AuthRetryableFetchError" || jeSitovaChyba(error)) return "offline";
+    return t("Košík se nepodařilo otevřít. Zkus zadat jeho kód znovu.");
+  } catch (e) {
+    return jeSitovaChyba(e as Error) ? "offline" : t("Košík se nepodařilo otevřít.");
+  }
 }
 
 // Před založením dalšího košíku nebo vstupem do dalšího: když je současné přihlášení už
@@ -108,6 +129,7 @@ export function zapomenoutKosik(userId: string) {
 }
 
 export function oznacitOtevreny(userId: string) {
+  zapsat(KLIC_AKTIVNI, userId);
   const vse = nactiKosiky();
   const k = vse.find((x) => x.userId === userId);
   if (!k) return;

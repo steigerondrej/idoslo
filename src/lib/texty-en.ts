@@ -290,6 +290,10 @@ const EN: Record<string, string> = {
   "Ťukni na věc a je zpátky na seznamu.": "Tap an item and it's back on the list.",
   "↩ Zpět na seznam": "↩ Back on the list",
   "✓ Koupeno": "✓ Got it",
+  // nákup bez signálu (D39)
+  "bez signálu · {n} v telefonu": "offline · {n} saved on phone",
+  "ukládám…": "saving…",
+  "Bez signálu jde otevřít jen košík, který byl otevřený naposledy.": "Offline you can only open the basket you used last.",
 };
 
 export default EN;

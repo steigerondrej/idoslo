@@ -69,6 +69,12 @@ export default function App() {
     if (uid) await supabase.from("clenove").update({ tema: novy }).eq("user_id", uid);
   }, []);
 
+  // Webová verze: soubory appky uložit do telefonu, ať se spustí i bez signálu (D39, jen produkce).
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
+
   // Každé obnovené přihlášení si zapamatovat u jeho košíku (jinak by po přepnutí neplatilo).
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_udalost, sezeni) => aktualizovatSezeni(sezeni));
@@ -80,7 +86,16 @@ export default function App() {
     const k = nactiKosiky().find((x) => x.domacnostId === domacnostId);
     if (k) {
       const chyba = await prepnoutNa(k);
-      if (chyba) {
+      if (chyba === "offline") {
+        setStav({
+          krok: "vitej",
+          kosiky: nactiKosiky(),
+          kodZOdkazu: null,
+          chyba: t("Bez signálu jde otevřít jen košík, který byl otevřený naposledy."),
+        });
+        return;
+      }
+      if (chyba !== "ok") {
         // Přihlášení košíku už neplatí: zapomenout ho, ať se dá vrátit kódem a svým jménem.
         zapomenoutKosik(k.userId);
         setStav({
@@ -96,7 +111,14 @@ export default function App() {
       }
     }
     const aktualni = await zapamatovatAktualni();
-    if (!aktualni) return;
+    if (!aktualni) {
+      // Bez signálu: otevřít košík z telefonu, seznam se ukáže z uloženého stavu (D39).
+      if (k) {
+        oznacitOtevreny(k.userId);
+        setStav({ krok: "seznam", userId: k.userId, domacnostId: k.domacnostId });
+      }
+      return;
+    }
     const { data: clen } = await supabase.from("clenove").select("tema").eq("user_id", aktualni.userId).maybeSingle();
     if (clen?.tema) {
       const vzhled = platneTema(clen.tema);

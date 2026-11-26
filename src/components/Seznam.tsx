@@ -22,6 +22,8 @@ import { kdyPridano } from "@/lib/cas";
 import { t, tn } from "@/lib/preklad";
 import { nactiZobrazeni, ulozZobrazeni, type PrepinacZobrazeni, type VzhledSeznamu, type Zobrazeni } from "@/lib/zobrazeni";
 import { rozdelitVstup, rozpoznatPolozku } from "@/lib/vstup";
+import { aplikovat, frontaKosiku, odeslat, sledovatFrontu, zaradit, type NovaOperace } from "@/lib/fronta";
+import { precist, zapsat } from "@/lib/uloziste";
 
 export default function Seznam({
   userId,
@@ -34,10 +36,15 @@ export default function Seznam({
   onOdpojit: () => Promise<void>;
   onUvod: () => void;
 }) {
-  const [domacnost, setDomacnost] = useState<Domacnost | null>(null);
-  const [clenove, setClenove] = useState<Clen[]>([]);
-  const [seznamId, setSeznamId] = useState<string | null>(null);
-  const [polozky, setPolozky] = useState<Polozka[]>([]);
+  // Poslední známý stav košíku uložený v telefonu (D39): appka ho ukáže hned, i bez signálu.
+  const [ulozeny] = useState(() => precist<UlozenyStav | null>(klicKosiku(domacnostId), null));
+  const [domacnost, setDomacnost] = useState<Domacnost | null>(ulozeny?.domacnost ?? null);
+  const [clenove, setClenove] = useState<Clen[]>(ulozeny?.clenove ?? []);
+  const [seznamId, setSeznamId] = useState<string | null>(ulozeny?.seznamId ?? null);
+  const [polozky, setPolozky] = useState<Polozka[]>(() => aplikovat(ulozeny?.polozky ?? [], frontaKosiku(domacnostId)));
+  // Bez signálu (telefon to ví) a počet změn, které čekají v telefonu na odeslání.
+  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  const [ceka, setCeka] = useState(() => frontaKosiku(domacnostId).length);
   const [text, setText] = useState("");
   const [zprava, setZprava] = useState<{ id: number; text: string; akce?: { popis: string; fn: () => void }; pryc?: boolean } | null>(null);
   const zpravaId = useRef(0);
@@ -53,7 +60,7 @@ export default function Seznam({
   });
   const [rezim, setRezim] = useState(false);
   const [oslava, setOslava] = useState(false);
-  const [uklid, setUklid] = useState<string | null>(null);
+  const [uklid, setUklid] = useState<string | null>(ulozeny?.uklid ?? null);
   const [koupenoRozbalene, setKoupenoRozbalene] = useState(() => {
     try {
       return localStorage.getItem("idoslo-koupeno-rozbalene") === "1";
@@ -75,9 +82,9 @@ export default function Seznam({
   });
   const [pripojeno, setPripojeno] = useState(true);
   const [potvrditOdpojeni, setPotvrditOdpojeni] = useState(false);
-  const [oblibene, setOblibene] = useState<{ id: string; nazev: string }[]>([]);
+  const [oblibene, setOblibene] = useState<{ id: string; nazev: string }[]>(ulozeny?.oblibene ?? []);
   // Často kupujete (posledních 8 týdnů), ukazuje se pod srdíčkem za oblíbenými (D26).
-  const [casto, setCasto] = useState<{ nazev: string; kategorie: string }[]>([]);
+  const [casto, setCasto] = useState<{ nazev: string; kategorie: string }[]>(ulozeny?.casto ?? []);
   // Co člověk chce v seznamu vidět (D23): výchozí minimum, zbytek si zapne v ⋯.
   const [zobrazeni, setZobrazeni] = useState<Zobrazeni>(nactiZobrazeni);
   // Oblíbené vyjedou po klepnutí na srdíčko (nebo jsou pořád, když si to člověk zapne).
@@ -94,8 +101,60 @@ export default function Seznam({
       .select("*")
       .eq("seznam_id", id)
       .order("pridano", { ascending: true });
-    if (!error && data) setPolozky(data as Polozka[]);
-  }, []);
+    // Ze serveru + změny, které ještě čekají v telefonu (jinak by na chvíli „zmizely“).
+    if (!error && data) setPolozky(aplikovat(data as Polozka[], frontaKosiku(domacnostId)));
+  }, [domacnostId]);
+
+  // Odeslat čekající změny. Co server odmítne (ne kvůli signálu), zahodit a načíst aktuální stav.
+  const odeslatFrontu = useCallback(async () => {
+    const r = await odeslat();
+    setCeka(frontaKosiku(domacnostId).length);
+    if (r.zamitnuto.some((o) => o.domacnostId === domacnostId)) {
+      ukazRef.current?.(t("Změnu se nepodařilo uložit."));
+      if (seznamIdRef.current) nactiPolozky(seznamIdRef.current);
+    }
+  }, [domacnostId, nactiPolozky]);
+  const ukazRef = useRef<((text: string) => void) | null>(null);
+  const seznamIdRef = useRef<string | null>(seznamId);
+  useEffect(() => {
+    seznamIdRef.current = seznamId;
+  }, [seznamId]);
+
+  // Změna v seznamu: hned na obrazovce, uložit do fronty v telefonu a zkusit odeslat.
+  function zmenit(op: NovaOperace) {
+    zaradit(userId, domacnostId, op);
+    setCeka(frontaKosiku(domacnostId).length);
+    odeslatFrontu();
+  }
+
+  // Signál pryč / zpátky, počet čekajících změn, a pravidelný pokus o odeslání, dokud něco čeká.
+  useEffect(() => {
+    const naSignal = () => {
+      setOnline(true);
+      odeslatFrontu();
+    };
+    const bezSignalu = () => setOnline(false);
+    window.addEventListener("online", naSignal);
+    window.addEventListener("offline", bezSignalu);
+    const odhlasit = sledovatFrontu(() => setCeka(frontaKosiku(domacnostId).length));
+    const casovac = setInterval(() => {
+      if (frontaKosiku(domacnostId).length > 0) odeslatFrontu();
+    }, 15000);
+    const prvni = setTimeout(odeslatFrontu, 0);
+    return () => {
+      window.removeEventListener("online", naSignal);
+      window.removeEventListener("offline", bezSignalu);
+      odhlasit();
+      clearInterval(casovac);
+      clearTimeout(prvni);
+    };
+  }, [domacnostId, odeslatFrontu]);
+
+  // Uložit poslední stav košíku do telefonu pro příští spuštění (i bez signálu).
+  useEffect(() => {
+    if (!domacnost) return;
+    zapsat(klicKosiku(domacnostId), { domacnost, clenove, seznamId, polozky, uklid, oblibene, casto } satisfies UlozenyStav);
+  }, [domacnostId, domacnost, clenove, seznamId, polozky, uklid, oblibene, casto]);
 
   const nactiClenove = useCallback(async () => {
     const { data } = await supabase
@@ -140,8 +199,8 @@ export default function Seznam({
       if (dom) setDomacnost(dom);
       if (sez) {
         setSeznamId(sez.id);
-        // Nejdřív uklidit staré koupené věci (podle nastavení košíku), pak načíst.
-        // Když úklid v databázi ještě není, nic se neděje.
+        // Nejdřív odeslat, co čeká v telefonu, a uklidit staré koupené věci (podle nastavení košíku).
+        await odeslatFrontu();
         await supabase.rpc("uklidit_koupene", { p_seznam: sez.id });
         // Načíst hned, nečekat na živé spojení (v obchodě bez signálu se nemusí připojit).
         nactiPolozky(sez.id);
@@ -158,7 +217,7 @@ export default function Seznam({
       if (obl) setOblibene(obl);
       nactiCasto();
     })();
-  }, [domacnostId, nactiClenove, nactiPolozky, nactiCasto]);
+  }, [domacnostId, nactiClenove, nactiPolozky, nactiCasto, odeslatFrontu]);
 
   // Realtime: každá změna u druhého → znovu načíst seznam (je malý, je to nejspolehlivější).
   useEffect(() => {
@@ -227,6 +286,9 @@ export default function Seznam({
   }, [koupit]);
 
   // Hláška dole: vyjede, chvíli zůstane a plynule zmizí.
+  useEffect(() => {
+    ukazRef.current = (text: string) => ukaz(text);
+  });
   function ukaz(text: string, akce?: { popis: string; fn: () => void }) {
     const id = ++zpravaId.current;
     const doba = akce ? 5000 : 3500;
@@ -306,15 +368,7 @@ export default function Seznam({
     ukazatNove(nove.map((p) => p.id), nove.map((p) => p.kategorie));
     navigator.vibrate?.(15);
     if (tema === "hrdina") ukaz(hlaska(tema, "pridano", nove.map((p) => p.nazev).join(", ")));
-    const { error } = await supabase.from("polozky").insert(
-      nove.map((n) => ({ id: n.id, seznam_id: n.seznam_id, nazev: n.nazev, mnozstvi: n.mnozstvi, kategorie: n.kategorie })),
-    );
-    if (error) {
-      const ids = new Set(nove.map((n) => n.id));
-      setPolozky((p) => p.filter((x) => !ids.has(x.id)));
-      setText(vstupText);
-      ukaz(t("Nepodařilo se přidat. Zkontroluj připojení a zkus to znovu."));
-    }
+    zmenit({ typ: "vlozit", radky: nove });
   }
 
   // Sjede k položkám (rozbalí jejich kategorii) a krátce je rozsvítí. Jen když nejsou vidět celé.
@@ -375,11 +429,7 @@ export default function Seznam({
     };
     setPolozky((vse) => vse.map((x) => (x.id === p.id ? { ...x, ...zmena } : x)));
     if (vybuch && doKosiku && tema === "hrdina") vybuchnout();
-    const { error } = await supabase.from("polozky").update(zmena).eq("id", p.id);
-    if (error && seznamId) {
-      ukaz(t("Změnu se nepodařilo uložit."));
-      nactiPolozky(seznamId);
-    }
+    zmenit({ typ: "upravit", polozkaId: p.id, zmena });
   }
 
   // Odškrtnutí jako v Připomínkách: kolečko se hned přepne, řádek se po chvilce plynule sbalí
@@ -420,29 +470,12 @@ export default function Seznam({
   async function smazat(p: Polozka) {
     setDetail(null);
     setPolozky((vse) => vse.filter((x) => x.id !== p.id));
-    const { error } = await supabase.from("polozky").delete().eq("id", p.id);
-    if (error && seznamId) {
-      ukaz(t("Smazání se nepovedlo."));
-      nactiPolozky(seznamId);
-      return;
-    }
+    zmenit({ typ: "smazat", polozkaId: p.id });
     ukaz(hlaska(tema, "smazano", p.nazev), {
       popis: t("Vrátit"),
-      fn: async () => {
+      fn: () => {
         setPolozky((vse) => [...vse, p]);
-        await supabase.from("polozky").insert({
-          id: p.id,
-          seznam_id: p.seznam_id,
-          nazev: p.nazev,
-          mnozstvi: p.mnozstvi,
-          poznamka: p.poznamka,
-          kategorie: p.kategorie,
-          stav: p.stav,
-          pridal: p.pridal,
-          pridano: p.pridano,
-          odskrtl: p.odskrtl,
-          odskrtnuto: p.odskrtnuto,
-        });
+        zmenit({ typ: "vlozit", radky: [p] });
       },
     });
   }
@@ -450,29 +483,22 @@ export default function Seznam({
   async function ulozitDetail(p: Polozka, zmeny: Pick<Polozka, "nazev" | "mnozstvi" | "poznamka" | "kategorie">) {
     setDetail(null);
     setPolozky((vse) => vse.map((x) => (x.id === p.id ? { ...x, ...zmeny } : x)));
-    const { error } = await supabase.from("polozky").update(zmeny).eq("id", p.id);
-    if (error && seznamId) {
-      ukaz(t("Změnu se nepodařilo uložit."));
-      nactiPolozky(seznamId);
-    }
+    zmenit({ typ: "upravit", polozkaId: p.id, zmena: zmeny });
   }
 
   async function nakoupeno() {
     if (!seznamId || vKosiku.length === 0) return;
     const pocetKoupenych = vKosiku.length;
+    const ids = vKosiku.map((p) => p.id);
     setPolozky((vse) => vse.filter((x) => x.stav !== "v_kosiku"));
     setRezim(false);
-    const { error } = await supabase.rpc("nakoupeno", { p_seznam: seznamId });
-    if (error) {
-      ukaz(t("Nepovedlo se uložit nákup."));
-      nactiPolozky(seznamId);
-    } else {
-      setOslava(true);
-      setTimeout(() => setOslava(false), 1600);
-      nactiCasto();
-      const kolik = `${pocetKoupenych} ${tn(pocetKoupenych, "věc|věci|věcí")}`;
-      ukaz(tema === "levandule" ? t("Nákup hotový, {kolik} doma 🎉 Díky!", { kolik }) : hlaska(tema, "uzavreno", kolik));
-    }
+    // Uzavření nákupu jde také přes frontu: v obchodě bez signálu se odešle, až bude signál.
+    zmenit({ typ: "nakoupeno", seznamId, ids });
+    setOslava(true);
+    setTimeout(() => setOslava(false), 1600);
+    setTimeout(nactiCasto, 2500);
+    const kolik = `${pocetKoupenych} ${tn(pocetKoupenych, "věc|věci|věcí")}`;
+    ukaz(tema === "levandule" ? t("Nákup hotový, {kolik} doma 🎉 Díky!", { kolik }) : hlaska(tema, "uzavreno", kolik));
   }
 
   async function nastavitUklid(hodnota: string) {
@@ -579,8 +605,12 @@ export default function Seznam({
                   <Postavicka key={c.user_id} id={c.postavicka} iniciala={c.iniciala} className="h-6 w-6 text-[10px] ring-2 ring-pozadi" />
                 ))}
               </div>
-              {!pripojeno ? (
-                <span className="text-xs font-bold text-tlumena">{t("bez signálu 📵")}</span>
+              {!online || (!pripojeno && ceka > 0) ? (
+                <span className="text-xs font-bold whitespace-nowrap text-tlumena">
+                  {ceka > 0 ? t("bez signálu · {n} v telefonu", { n: ceka }) : t("bez signálu 📵")}
+                </span>
+              ) : ceka > 0 ? (
+                <span className="text-xs font-bold whitespace-nowrap text-tlumena">{t("ukládám…")}</span>
               ) : (
                 <span className="text-xs font-bold whitespace-nowrap text-akcent">
                   {pocet === 0 ? t("lednice spokojená") : `${pocet} ${tn(pocet, "věc|věci|věcí")}`}
@@ -961,3 +991,15 @@ function Dlazdicka({ nazev, kategorie, uz, onClick }: { nazev: string; kategorie
     </button>
   );
 }
+
+// Uložený stav košíku v telefonu (D39).
+type UlozenyStav = {
+  domacnost: Domacnost | null;
+  clenove: Clen[];
+  seznamId: string | null;
+  polozky: Polozka[];
+  uklid: string | null;
+  oblibene: { id: string; nazev: string }[];
+  casto: { nazev: string; kategorie: string }[];
+};
+const klicKosiku = (domacnostId: string) => `idoslo-kosik-${domacnostId}`;
