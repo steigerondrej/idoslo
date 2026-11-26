@@ -603,6 +603,7 @@ export default function Seznam({
           onVratit={(p) => nastavitStav(p, false)}
           onUzavrit={nakoupeno}
           onZavrit={() => setRezim(false)}
+          zobrazeni={zobrazeni}
         />
       )}
 

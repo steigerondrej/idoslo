@@ -296,11 +296,16 @@ export default function PanelKosiku({
           <VyberTematu vybrane={tema} onVyber={nastavitTema} />
         </Sekce>
 
-        {/* Co vidět v seznamu (D23): výchozí minimum, jen pro tenhle telefon */}
-        <Sekce nadpis="Co vidět v seznamu">
-          <p className="mb-1 text-xs text-tlumena">Jen na tomhle telefonu.</p>
-          {MOZNOSTI_ZOBRAZENI.map((m) => (
-            <Prepinac key={m.klic} zapnuto={zobrazeni[m.klic]} onZmena={() => onZobrazeni(m.klic)} popis={m.popis} />
+        {/* Co vidět (D23): výchozí minimum, jen pro tenhle telefon */}
+        <Sekce nadpis="Co vidět">
+          <p className="text-xs text-tlumena">Jen na tomhle telefonu.</p>
+          {(["Seznam", "Nákup"] as const).map((kde) => (
+            <div key={kde} className="mt-3">
+              <p className="text-sm font-bold">{kde === "Seznam" ? "V seznamu" : "Při nákupu"}</p>
+              {MOZNOSTI_ZOBRAZENI.filter((m) => m.kde === kde).map((m) => (
+                <Prepinac key={m.klic} zapnuto={zobrazeni[m.klic]} onZmena={() => onZobrazeni(m.klic)} popis={m.popis} />
+              ))}
+            </div>
           ))}
         </Sekce>
 

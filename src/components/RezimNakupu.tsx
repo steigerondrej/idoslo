@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { barvaKategorie } from "@/lib/kategorie";
 import { emojiPolozky } from "@/lib/katalog";
 import type { Polozka } from "@/lib/typy";
+import type { Zobrazeni } from "@/lib/zobrazeni";
 import KosikIkona from "./KosikIkona";
 import { Konfety } from "./Pozvanka";
 
@@ -50,6 +51,7 @@ export default function RezimNakupu({
   onVratit,
   onUzavrit,
   onZavrit,
+  zobrazeni,
 }: {
   nazev: string;
   ikona: string | null | undefined;
@@ -59,6 +61,7 @@ export default function RezimNakupu({
   onVratit: (p: Polozka) => void;
   onUzavrit: () => void;
   onZavrit: () => void;
+  zobrazeni: Zobrazeni;
 }) {
   const plocha = useRef<HTMLDivElement>(null);
   const kosik = useRef<HTMLButtonElement>(null);
@@ -111,14 +114,23 @@ export default function RezimNakupu({
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-pozadi pt-[max(env(safe-area-inset-top),0.75rem)]">
       {/* horní lišta */}
-      <div className="flex items-center gap-3 px-4 pb-2">
-        <button type="button" onClick={onZavrit} className="rounded-full bg-povrch-2 px-4 py-2 text-sm font-bold active:bg-linka">
-          ← Seznam
+      {/* Název uprostřed, Hotovo vpravo (počítadlo vlevo jen když si ho člověk zapne) */}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 pb-2">
+        <div>
+          {zobrazeni.nakupPocitadlo && (
+            <span className="rounded-full bg-akcent-svetle px-3 py-1.5 text-sm font-extrabold text-akcent">
+              {vKosiku.length} z {celkem}
+            </span>
+          )}
+        </div>
+        <p className="nadpis-tecka max-w-[50vw] truncate text-center text-lg font-extrabold">{nazev}</p>
+        <button
+          type="button"
+          onClick={onZavrit}
+          className="justify-self-end rounded-full px-2 py-2 text-base font-bold text-akcent active:bg-akcent-svetle"
+        >
+          Hotovo
         </button>
-        <p className="nadpis-tecka min-w-0 flex-1 truncate text-center text-lg font-extrabold">{nazev}</p>
-        <p className="rounded-full bg-akcent-svetle px-3 py-1.5 text-sm font-extrabold text-akcent">
-          {vKosiku.length} z {celkem}
-        </p>
       </div>
       <div className="mx-4 h-1.5 overflow-hidden rounded-full bg-povrch-2">
         <div className="h-full rounded-full bg-akcent transition-all duration-500" style={{ width: `${celkem ? (vKosiku.length / celkem) * 100 : 0}%` }} />
@@ -155,11 +167,13 @@ export default function RezimNakupu({
                   }`}
                   style={{ height: vyska }}
                 >
-                  <span
-                    className="tecka-kategorie absolute top-2.5 left-2.5 h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: barvaKategorie(p.kategorie) }}
-                    aria-hidden
-                  />
+                  {zobrazeni.nakupTecky && (
+                    <span
+                      className="tecka-kategorie absolute top-2.5 left-2.5 h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: barvaKategorie(p.kategorie) }}
+                      aria-hidden
+                    />
+                  )}
                   <span className="leading-none" style={{ fontSize: velikost * 0.4 }}>
                     <EmojiPolozky nazev={p.nazev} kategorie={p.kategorie} />
                   </span>
