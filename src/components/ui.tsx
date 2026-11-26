@@ -3,6 +3,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 import { useOdchod } from "@/lib/pohyb";
 import { t } from "@/lib/preklad";
+import LogoKosik from "./LogoKosik";
 
 export function Karta({ children }: { children: ReactNode }) {
   return (
@@ -15,18 +16,7 @@ export function Karta({ children }: { children: ReactNode }) {
 export function Logo({ velke = false }: { velke?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <span
-        aria-hidden
-        className={`tlacitko flex shrink-0 items-center justify-center rounded-2xl bg-akcent text-na-akcentu shadow-sm ${
-          velke ? "h-12 w-12" : "h-9 w-9 rounded-xl"
-        }`}
-      >
-        <svg viewBox="0 0 24 24" className={velke ? "h-7 w-7" : "h-5 w-5"} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M5 8h14l-1.3 10.4a2 2 0 0 1-2 1.6H8.3a2 2 0 0 1-2-1.6L5 8Z" />
-          <path d="M9 8a3 3 0 0 1 6 0" />
-          <path d="m9.5 13.5 2 2 3.5-3.5" />
-        </svg>
-      </span>
+      <LogoKosik className={`tlacitko shrink-0 shadow-sm ${velke ? "h-12 w-12 rounded-2xl" : "h-9 w-9 rounded-xl"}`} />
       <span className={`font-extrabold tracking-tight ${velke ? "text-3xl" : "text-xl"}`}>
         <span className="nadpis-tecka">iDošlo</span>
       </span>
