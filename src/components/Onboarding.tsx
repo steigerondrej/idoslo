@@ -52,16 +52,28 @@ type Krok =
 export default function Onboarding({
   kosiky,
   kodZOdkazu,
+  jako = null,
+  start = null,
+  onStartPouzit,
   chyba: chybaZvenku,
   onOtevrit,
 }: {
   kosiky: KosikNaTelefonu[];
   kodZOdkazu: string | null;
+  jako?: string | null; // přesun ze Safari na plochu: za koho pokračovat (D42)
+  start?: "kod" | "novy" | null; // z představení rovnou do zadání kódu nebo zakládání
+  onStartPouzit?: () => void;
   chyba?: string;
   onOtevrit: (domacnostId: string) => void;
 }) {
   const maKosiky = kosiky.length > 0;
-  const [krok, setKrok] = useState<Krok>(() => (kodZOdkazu ? { k: "kod" } : { k: "start" }));
+  const [krok, setKrok] = useState<Krok>(() =>
+    kodZOdkazu || start === "kod" ? { k: "kod" } : start === "novy" ? { k: "novy" } : { k: "start" },
+  );
+  // Start z představení platí jen jednou: Zpět pak vede na normální úvod appky.
+  useEffect(() => {
+    if (start) onStartPouzit?.();
+  }, [start, onStartPouzit]);
   const [kod, setKod] = useState(kodZOdkazu ? formatKod(kodZOdkazu) : "");
   const [jmeno, setJmeno] = useState("");
   const [nazevKosiku, setNazevKosiku] = useState("");
@@ -74,7 +86,7 @@ export default function Onboarding({
   const [postavicka, setPostavicka] = useState<string>(POSTAVICKY[0].id);
   const [ukazJmena, setUkazJmena] = useState(false);
   // Potvrzení návratu pod existujícím jménem; duplicitni = napsal(a) jméno, které už v košíku je.
-  const [navrat, setNavrat] = useState<{ clen: Clen; duplicitni: boolean } | null>(null);
+  const [navrat, setNavrat] = useState<{ clen: Clen; duplicitni: boolean; presun?: boolean } | null>(null);
   const [rada, setRada] = useState<string | null>(null);
   const { tema, nastavit: nastavitTema } = useTema();
   const [chyba, setChyba] = useState<string | null>(chybaZvenku ?? null);
@@ -143,7 +155,10 @@ export default function Onboarding({
     setCast(0);
     setSmer("vpred");
     setKrok({ k: "kdo", kod: zadany, nazev: k.nazev, ikona: k.ikona ?? null, clenove: k.clenove });
-  }, [onOtevrit]);
+    // Appka nově na ploše, košík už člověk má ze Safari: rovnou nabídnout pokračovat pod svým jménem.
+    const ja = jako ? k.clenove.find((c) => c.user_id === jako) : undefined;
+    if (ja) setNavrat({ clen: ja, duplicitni: false, presun: true });
+  }, [onOtevrit, jako]);
 
   function overitKod(e: React.FormEvent) {
     e.preventDefault();
@@ -473,9 +488,19 @@ export default function Onboarding({
 
             {navrat && (
               <Potvrzeni
-                titulek={navrat.duplicitni ? t("{jmeno} už v košíku je. Jsi to ty?", { jmeno: navrat.clen.jmeno }) : t("Vrátit se jako {jmeno}?", { jmeno: navrat.clen.jmeno })}
-                text={t("Tenhle telefon převezme jméno i přidané položky. Na druhém telefonu se pak {jmeno} z košíku odpojí.", { jmeno: navrat.clen.jmeno })}
-                potvrdit={`Ano, jsem ${navrat.clen.jmeno}`}
+                titulek={
+                  navrat.presun
+                    ? t("Pokračovat jako {jmeno}?", { jmeno: navrat.clen.jmeno })
+                    : navrat.duplicitni
+                      ? t("{jmeno} už v košíku je. Jsi to ty?", { jmeno: navrat.clen.jmeno })
+                      : t("Vrátit se jako {jmeno}?", { jmeno: navrat.clen.jmeno })
+                }
+                text={
+                  navrat.presun
+                    ? t("Appka na ploše převezme tvůj košík {nazev} z prohlížeče i se jménem a položkami.", { nazev: krok.k === "kdo" ? krok.nazev : "" })
+                    : t("Tenhle telefon převezme jméno i přidané položky. Na druhém telefonu se pak {jmeno} z košíku odpojí.", { jmeno: navrat.clen.jmeno })
+                }
+                potvrdit={t("Ano, jsem {jmeno}", { jmeno: navrat.clen.jmeno })}
                 zrusit={navrat.duplicitni ? t("Ne, jsem někdo jiný") : t("Zrušit")}
                 onPotvrdit={() => vstoupit(null, navrat.clen)}
                 onZrusit={() => {

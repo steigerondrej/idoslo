@@ -302,6 +302,25 @@ const EN: Record<string, string> = {
   "Smaže se tvoje jméno a přihlášení v košíku „{nazev}“. Věci, které jsi přidal, zůstanou ostatním na seznamu. Vrátit to nejde.": "Your name and sign-in in “{nazev}” will be deleted. Items you added stay on the list for the others. This can't be undone.",
   "Účet se nepodařilo smazat. Zkontroluj připojení a zkus to znovu.": "Couldn't delete the account. Check your connection and try again.",
   "Ochrana soukromí": "Privacy",
+  // Vstupní brána a appka na ploše (D42)
+  "Přidat na plochu": "Add to Home Screen",
+  "Přidej si iDošlo na plochu": "Add iDošlo to your Home Screen",
+  "Jako appka: jedno ťuknutí a seznam je tu, i bez signálu.": "Like an app: one tap and your list is there, even without signal.",
+  "vedle adresy dole nebo nahoře": "next to the address, at the bottom or top",
+  "Klepni na ⋯ vedle adresy stránky.": "Tap ⋯ next to the page address.",
+  "Ve starším iOS rovnou na Sdílet": "On older iOS, tap Share right away",
+  "Zvol Sdílet, sjeď níž a ťukni na Přidat na plochu.": "Choose Share, scroll down and tap Add to Home Screen.",
+  "Klepni na Přidat. Pak iDošlo otevři z plochy.": "Tap Add. Then open iDošlo from your Home Screen.",
+  "Prohlížeč appku nainstaluje jedním ťuknutím.": "Your browser installs the app in one tap.",
+  "Otevři menu prohlížeče (⋮ nebo ⋯).": "Open the browser menu (⋮ or ⋯).",
+  "Zvol Přidat na plochu nebo Nainstalovat aplikaci.": "Choose Add to Home screen or Install app.",
+  "Pak iDošlo otevři z plochy.": "Then open iDošlo from your Home Screen.",
+  "Appka na ploše má vlastní paměť. Po otevření se zeptá, jestli pokračuješ jako {jmeno}. Ťukni Ano a jsi zpátky v košíku.": "The Home Screen app has its own memory. When you open it, it asks whether you’re continuing as {jmeno}. Tap Yes and you’re back in your basket.",
+  "Nainstalovat appku": "Install the app",
+  "Rozumím": "Got it",
+  "Pokračovat jako {jmeno}?": "Continue as {jmeno}?",
+  "Appka na ploše převezme tvůj košík {nazev} z prohlížeče i se jménem a položkami.": "The Home Screen app takes over your basket {nazev} from the browser, with your name and items.",
+  "Ano, jsem {jmeno}": "Yes, I’m {jmeno}",
 };
 
 export default EN;

@@ -31,12 +31,14 @@ export default function Seznam({
   onOdpojit,
   onUvod,
   onSmazatUcet,
+  onPlocha,
 }: {
   userId: string;
   domacnostId: string;
   onOdpojit: () => Promise<void>;
   onSmazatUcet: () => Promise<string | null>;
   onUvod: () => void;
+  onPlocha?: (jmeno: string | null) => void;
 }) {
   // Poslední známý stav košíku uložený v telefonu (D39): appka ho ukáže hned, i bez signálu.
   const [ulozeny] = useState(() => precist<UlozenyStav | null>(klicKosiku(domacnostId), null));
@@ -765,6 +767,14 @@ export default function Seznam({
             setPanel(false);
             setNavod(true);
           }}
+          onPlocha={
+            onPlocha
+              ? () => {
+                  setPanel(false);
+                  onPlocha(clenove.find((c) => c.user_id === userId)?.jmeno ?? null);
+                }
+              : undefined
+          }
           onZavrit={() => setPanel(false)}
           ukaz={(t) => ukaz(t)}
         />

@@ -6,7 +6,8 @@ import { formatKod } from "@/lib/kosik";
 import { pouzitJazyk, t, zjistitJazyk, type Jazyk } from "@/lib/preklad";
 import { JazykKontext } from "@/lib/jazyk-kontext";
 import { zahoditFrontuKosiku } from "@/lib/fronta";
-import { odebrat } from "@/lib/uloziste";
+import { odebrat, precist, zapsat } from "@/lib/uloziste";
+import { jeIOS, jeNaPlose, nastavitStartAdresu, oznacitStart, startUzPouzity } from "@/lib/plocha";
 import {
   KLIC_OTEVIRAT_ROVNOU,
   aktualizovatSezeni,
@@ -19,35 +20,47 @@ import {
   type KosikNaTelefonu,
 } from "@/lib/kosiky";
 import { KLIC_TEMA, TemaKontext, platneTema, pouzitTema, type TemaId } from "@/lib/tema";
+import type { StartAppky } from "./Brana";
+import { KLIC_NAVOD } from "./Navod";
+import NavodPlocha from "./NavodPlocha";
 import Onboarding from "./Onboarding";
+
+const KLIC_PLOCHA_NABIDNUTO = "idoslo-plocha-nabidnuto";
 import Seznam from "./Seznam";
 
-// Kód košíku z odkazu pozvánky (?kosik=KOD, starší odkazy ?pozvanka=KOD).
-function kodZAdresy(): string | null {
+// Kód košíku z odkazu pozvánky (?kosik=KOD, starší odkazy ?pozvanka=KOD) a u přesunu ze Safari
+// na plochu i člověk, za kterého pokračovat (?jako=ID, D42).
+type Odkaz = { kod: string | null; jako: string | null };
+function odkazZAdresy(): Odkaz {
   const url = new URL(window.location.href);
+  const dotaz = url.search;
   const kod = url.searchParams.get("kosik") ?? url.searchParams.get("pozvanka");
-  if (kod) {
-    url.searchParams.delete("kosik");
-    url.searchParams.delete("pozvanka");
-    window.history.replaceState(null, "", url.pathname + url.search);
-  }
-  return kod;
+  const jako = url.searchParams.get("jako");
+  for (const p of ["kosik", "pozvanka", "jako", "app"]) url.searchParams.delete(p);
+  if (dotaz) window.history.replaceState(null, "", url.pathname + url.search);
+  // Appka na ploše dostává adresu z ikony pokaždé: použít ji jen poprvé.
+  if (!kod || startUzPouzity(dotaz)) return { kod: null, jako: null };
+  oznacitStart(dotaz);
+  return { kod, jako };
 }
 
 // Přečíst jen jednou, i když React efekt spustí víckrát (adresa se po přečtení čistí).
-let kodOdkazu: string | null | undefined;
-function kodZOdkazuJednou(): string | null {
-  if (kodOdkazu === undefined) kodOdkazu = kodZAdresy();
-  return kodOdkazu;
+let odkaz: Odkaz | undefined;
+function odkazJednou(): Odkaz {
+  if (odkaz === undefined) odkaz = odkazZAdresy();
+  return odkaz;
 }
 
 type Stav =
   | { krok: "nacitam" }
-  | { krok: "vitej"; kosiky: KosikNaTelefonu[]; kodZOdkazu: string | null; chyba?: string }
+  | { krok: "vitej"; kosiky: KosikNaTelefonu[]; kodZOdkazu: string | null; jako?: string | null; chyba?: string }
   | { krok: "seznam"; userId: string; domacnostId: string };
 
-export default function App() {
+export default function App({ start = null }: { start?: StartAppky } = {}) {
   const [stav, setStav] = useState<Stav>({ krok: "nacitam" });
+  // Z představení: rovnou do zakládání nebo zadání kódu (jen poprvé, pak úvod normálně).
+  const [startUvodu, setStartUvodu] = useState<StartAppky>(start);
+  const [plocha, setPlocha] = useState<string | null | false>(false); // jméno pro návod na plochu, false = zavřeno
   // Jazyk se zjistí až v telefonu (server neví, jaký jazyk telefon má), do té doby jen košík bez textu.
   const [jazyk, setJazyk] = useState<Jazyk>("cs");
   const nastavitJazyk = useCallback((j: Jazyk) => {
@@ -133,7 +146,7 @@ export default function App() {
 
   // Úvodní obrazovka se všemi košíky na telefonu (D30). Rovnou do košíku jen když si to člověk zapne.
   const nactiUvod = useCallback(
-    async (kodZOdkazu: string | null, ukazatUvod = false) => {
+    async (kodZOdkazu: string | null, ukazatUvod = false, jako: string | null = null) => {
       // Košík aktuálního přihlášení (i ten z doby před víc košíky) si zapamatovat.
       await zapamatovatAktualni();
       const kosiky = nactiKosiky();
@@ -145,22 +158,42 @@ export default function App() {
         rovnou = localStorage.getItem(KLIC_OTEVIRAT_ROVNOU) === "1";
       } catch {}
       if (rovnou && !kodZOdkazu && !ukazatUvod && kosiky.length > 0) return otevrit(kosiky[0].domacnostId);
-      setStav({ krok: "vitej", kosiky, kodZOdkazu });
+      setStav({ krok: "vitej", kosiky, kodZOdkazu, jako });
     },
     [otevrit],
   );
 
   useEffect(() => {
-    const kod = kodZOdkazuJednou();
+    const { kod, jako } = odkazJednou();
     // Mimo tělo efektu, ať se stav nenastavuje synchronně.
     const casovac = setTimeout(() => {
       const j = zjistitJazyk();
       pouzitJazyk(j);
       setJazyk(j);
-      nactiUvod(kod);
+      nactiUvod(kod, false, jako);
     }, 0);
     return () => clearTimeout(casovac);
   }, [nactiUvod]);
+
+  // iPhone v Safari (D42): adresa a manifest nesou otevřený košík a člověka, ať appka přidaná
+  // na plochu (vlastní úložiště) rovnou nabídne „Pokračovat jako …“. Jednou nabídnout návod na plochu,
+  // až po úvodním návodu appky.
+  const otevrenyUserId = stav.krok === "seznam" ? stav.userId : null;
+  const otevrenaDomacnost = stav.krok === "seznam" ? stav.domacnostId : null;
+  useEffect(() => {
+    if (!otevrenyUserId || !jeIOS() || jeNaPlose()) return;
+    const k = nactiKosiky().find((x) => x.domacnostId === otevrenaDomacnost);
+    if (k) nastavitStartAdresu(k.kod, otevrenyUserId);
+    if (precist(KLIC_PLOCHA_NABIDNUTO, false)) return;
+    const jmeno = k?.clenove.find((c) => c.user_id === otevrenyUserId)?.jmeno ?? null;
+    const kontrola = setInterval(() => {
+      if (!precist(KLIC_NAVOD, false)) return;
+      clearInterval(kontrola);
+      zapsat(KLIC_PLOCHA_NABIDNUTO, true);
+      setPlocha(jmeno);
+    }, 1500);
+    return () => clearInterval(kontrola);
+  }, [otevrenyUserId, otevrenaDomacnost]);
 
   // Smazat vlastní účet (D40): jméno a přihlášení v košíku, a byl-li člověk poslední, celý košík.
   // Vrací text chyby, nebo null.
@@ -199,6 +232,9 @@ export default function App() {
         key={stav.chyba ?? "uvod"}
         kosiky={stav.kosiky}
         kodZOdkazu={stav.kodZOdkazu}
+        jako={stav.jako ?? null}
+        start={startUvodu}
+        onStartPouzit={() => setStartUvodu(null)}
         chyba={stav.chyba}
         onOtevrit={otevrit}
       />
@@ -214,6 +250,7 @@ export default function App() {
           await nactiUvod(null, true);
         }}
         onUvod={() => nactiUvod(null, true)}
+        onPlocha={(jmeno) => setPlocha(jmeno)}
         onSmazatUcet={async () => {
           const chyba = await smazatUcet(stav.domacnostId);
           if (!chyba) await nactiUvod(null, true);
@@ -225,7 +262,10 @@ export default function App() {
 
   return (
     <JazykKontext.Provider value={{ jazyk, nastavit: nastavitJazyk }}>
-      <TemaKontext.Provider value={{ tema, nastavit: nastavitTema }}>{obsah}</TemaKontext.Provider>
+      <TemaKontext.Provider value={{ tema, nastavit: nastavitTema }}>
+        {obsah}
+        {plocha !== false && <NavodPlocha jmeno={plocha} onZavrit={() => setPlocha(false)} />}
+      </TemaKontext.Provider>
     </JazykKontext.Provider>
   );
 }

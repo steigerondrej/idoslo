@@ -1,5 +1,6 @@
 "use client";
 
+import { jeIOS, jeNaPlose, useInstalace } from "@/lib/plocha";
 import { useRouter } from "next/navigation";
 import { EmojiPolozky } from "./Emoji";
 import { useEffect, useMemo, useState } from "react";
@@ -114,6 +115,7 @@ export default function PanelKosiku({
   onOdpojit,
   onSmazatUcet,
   onNavod,
+  onPlocha,
   onZavrit,
   ukaz,
 }: {
@@ -135,9 +137,14 @@ export default function PanelKosiku({
   onOdpojit: () => void;
   onSmazatUcet: () => Promise<void>;
   onNavod: () => void;
+  onPlocha?: () => void;
   onZavrit: () => void;
   ukaz: (text: string) => void;
 }) {
+  // Appka zatím jen v prohlížeči (D42): nabídnout přidání na plochu (iPhone návod, Android instalace).
+  const { muze: lzeInstalovat } = useInstalace();
+  const [naIOSvProhlizeci] = useState(() => jeIOS() && !jeNaPlose());
+  const mimoPlochu = naIOSvProhlizeci || lzeInstalovat;
   const ja = clenove.find((c) => c.user_id === userId);
   const { tema, nastavit: nastavitTema } = useTema();
   const { jazyk, nastavit: nastavitJazyk } = useJazyk();
@@ -364,6 +371,7 @@ export default function PanelKosiku({
             </Skupina>
 
             <Skupina>
+              {onPlocha && mimoPlochu && <Radek popis="Přidat na plochu" onClick={onPlocha} sipka={false} />}
               <Radek popis="Pustit návod" onClick={onNavod} sipka={false} />
               <Radek popis="Všechny košíky" onClick={onUvod} sipka={false} />
               <Radek popis="Vyměnit kód košíku" onClick={() => setNovyKod(true)} sipka={false} />

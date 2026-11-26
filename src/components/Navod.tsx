@@ -42,7 +42,7 @@ function Prst({ className = "" }: { className?: string }) {
   );
 }
 
-const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona: string | null | undefined }) => React.ReactNode }[] = [
+export const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona: string | null | undefined }) => React.ReactNode }[] = [
   {
     titulek: "Vítej v košíku",
     text: "Za půl minuty ti ukážeme, jak na to. Kdykoli můžeš přeskočit.",

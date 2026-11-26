@@ -586,3 +586,8 @@ body {
 }
 
 /* konec stylů */
+
+/* Vstupní brána (D42): představení appky jen pro nové lidi v prohlížeči. Režim nastaví skript
+   v <head> před vykreslením, takže stávající uživatelé landing neuvidí ani na okamžik. */
+html[data-rezim="app"] .brana-web,
+html[data-rezim="pozvanka"] .brana-web { display: none; }
