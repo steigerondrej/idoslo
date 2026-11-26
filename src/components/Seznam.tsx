@@ -24,6 +24,8 @@ import { nactiZobrazeni, ulozZobrazeni, type PrepinacZobrazeni, type VzhledSezna
 import { rozdelitVstup, rozpoznatPolozku } from "@/lib/vstup";
 import { aplikovat, frontaKosiku, odeslat, sledovatFrontu, zaradit, type NovaOperace } from "@/lib/fronta";
 import { precist, zapsat } from "@/lib/uloziste";
+import { hmat } from "@/lib/hmat";
+import { ulozitProWidget } from "@/lib/widget";
 
 export default function Seznam({
   userId,
@@ -46,6 +48,10 @@ export default function Seznam({
   const [clenove, setClenove] = useState<Clen[]>(ulozeny?.clenove ?? []);
   const [seznamId, setSeznamId] = useState<string | null>(ulozeny?.seznamId ?? null);
   const [polozky, setPolozky] = useState<Polozka[]>(() => aplikovat(ulozeny?.polozky ?? [], frontaKosiku(domacnostId)));
+  // Nativní appka: shrnutí seznamu pro widget na ploše (D45).
+  useEffect(() => {
+    if (domacnost) ulozitProWidget(domacnost.nazev, polozky);
+  }, [domacnost, polozky]);
   // Bez signálu (telefon to ví) a počet změn, které čekají v telefonu na odeslání.
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [ceka, setCeka] = useState(() => frontaKosiku(domacnostId).length);
@@ -370,7 +376,7 @@ export default function Seznam({
 
     setPolozky((p) => [...p, ...nove]);
     ukazatNove(nove.map((p) => p.id), nove.map((p) => p.kategorie));
-    navigator.vibrate?.(15);
+    hmat("lehky");
     if (tema === "hrdina") ukaz(hlaska(tema, "pridano", nove.map((p) => p.nazev).join(", ")));
     zmenit({ typ: "vlozit", radky: nove });
   }

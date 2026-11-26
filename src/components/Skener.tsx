@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 import { normalizujKod } from "@/lib/kosik";
 import { t } from "@/lib/preklad";
+import { hmat } from "@/lib/hmat";
 
 // Čtení QR kódu pozvánky fotoaparátem přímo v appce. Systémový fotoaparát by odkaz
 // otevřel v Safari, ne v appce na ploše, proto vlastní skener.
@@ -52,7 +53,7 @@ export default function Skener({ onKod, onZavrit }: { onKod: (kod: string) => vo
         const kod = qr ? kodZTextu(qr.data) : null;
         if (kod) {
           bezi = false;
-          navigator.vibrate?.(40);
+          hmat("uspech");
           onKod(kod);
           return;
         }

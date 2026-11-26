@@ -11,6 +11,8 @@ import { Konfety } from "./Pozvanka";
 import { SpodniOkno } from "./ui";
 import { useOdchod } from "@/lib/pohyb";
 import { t } from "@/lib/preklad";
+import { hmat } from "@/lib/hmat";
+import { jeNativni } from "@/lib/nativni";
 
 // Režim nákupu: celá obrazovka velkých ikon. Ťuknutí = věc odletí do košíku dole.
 // Velikost ikon se přizpůsobí počtu věcí, aby se ideálně vešly na obrazovku bez posouvání.
@@ -85,8 +87,15 @@ export default function RezimNakupu({
     return () => ro.disconnect();
   }, []);
 
-  // Displej během nákupu nezhasne (iPhone od iOS 16.4).
+  // Displej během nákupu nezhasne (iPhone od iOS 16.4, v nativní appce přes systém, D45).
   useEffect(() => {
+    if (jeNativni()) {
+      const ka = import("@capacitor-community/keep-awake").then(({ KeepAwake }) => KeepAwake.keepAwake().then(() => KeepAwake));
+      ka.catch(() => {});
+      return () => {
+        ka.then((K) => K.allowSleep()).catch(() => {});
+      };
+    }
     let zamek: WakeLockSentinel | null = null;
     navigator.wakeLock
       ?.request("screen")
@@ -103,7 +112,7 @@ export default function RezimNakupu({
   function tuk(p: Polozka, e: React.MouseEvent<HTMLButtonElement>) {
     const od = e.currentTarget.getBoundingClientRect();
     const kam = kosik.current?.getBoundingClientRect();
-    navigator.vibrate?.(20);
+    hmat("stredni");
     if (kam) {
       const let_ = { id: p.id, emoji: emojiPolozky(p.nazev, p.kategorie), od, kam, start: false };
       setLety((l) => [...l, let_]);

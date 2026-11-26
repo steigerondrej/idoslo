@@ -9,6 +9,7 @@ import Postavicka from "./Postavicka";
 import { Rozbalit, SpodniOkno } from "./ui";
 import { useOdchod } from "@/lib/pohyb";
 import { aktualniJazyk, t } from "@/lib/preklad";
+import { hmat } from "@/lib/hmat";
 
 // Řádek položky (D37): ťuknutí na věc = úprava (detail), koupeno jen kolečkem nebo tahem prstem,
 // táhnutí doprava = koupeno, doleva = smazat.
@@ -85,11 +86,11 @@ export function Radek({
     posunRef.current = 0;
     // Za prahem řádek dojede až ven a pak se sbalí (jako v Mailu na iPhonu), jinak se vrátí.
     if (posun > PRAH) {
-      navigator.vibrate?.(20);
+      hmat("lehky");
       setPosun(window.innerWidth);
       onPrepnout(true);
     } else if (posun < -PRAH) {
-      navigator.vibrate?.(30);
+      hmat("stredni");
       setPosun(-window.innerWidth);
       onSmazat();
     } else setPosun(0);
@@ -213,7 +214,7 @@ export function Dlazdice({
     podrzeno.current = false;
     drzeni.current = setTimeout(() => {
       podrzeno.current = true;
-      navigator.vibrate?.(15);
+      hmat("lehky");
       onDetail();
     }, 450);
   }

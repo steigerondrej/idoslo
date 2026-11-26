@@ -7,7 +7,7 @@ import { pouzitJazyk, t, zjistitJazyk, type Jazyk } from "@/lib/preklad";
 import { JazykKontext } from "@/lib/jazyk-kontext";
 import { zahoditFrontuKosiku } from "@/lib/fronta";
 import { odebrat, precist, zapsat } from "@/lib/uloziste";
-import { jeNativni } from "@/lib/nativni";
+import { jeNativni, kodZOdkazu } from "@/lib/nativni";
 import { jeIOS, jeNaPlose, nastavitStartAdresu, oznacitStart, startUzPouzity } from "@/lib/plocha";
 import {
   KLIC_OTEVIRAT_ROVNOU,
@@ -196,6 +196,31 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
     }, 1500);
     return () => clearInterval(kontrola);
   }, [otevrenyUserId, otevrenaDomacnost]);
+
+  // Nativní appka (D45): pozvánka otevřená odkazem (idoslo://kosik/KOD, později i odkaz z webu)
+  // rovnou otevře košík nebo zadání do něj, ať už appka běžela, nebo se jím spustila.
+  useEffect(() => {
+    if (!jeNativni()) return;
+    let zrusit = () => {};
+    let zruseno = false;
+    import("@capacitor/app").then(({ App: Appka }) => {
+      const otevritOdkaz = (adresa: string) => {
+        const kod = kodZOdkazu(adresa);
+        if (kod) nactiUvod(kod);
+      };
+      Appka.getLaunchUrl()
+        .then((r) => r?.url && otevritOdkaz(r.url))
+        .catch(() => {});
+      Appka.addListener("appUrlOpen", (e) => otevritOdkaz(e.url)).then((h) => {
+        if (zruseno) h.remove();
+        else zrusit = () => h.remove();
+      });
+    });
+    return () => {
+      zruseno = true;
+      zrusit();
+    };
+  }, [nactiUvod]);
 
   // Smazat vlastní účet (D40): jméno a přihlášení v košíku, a byl-li člověk poslední, celý košík.
   // Vrací text chyby, nebo null.
