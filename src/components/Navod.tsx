@@ -144,8 +144,8 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
     ),
   },
   {
-    titulek: "Ťukni na ikonu",
-    text: "Otevře se detail: kolik koupit a poznámka („bez laktózy“). Ukládá se samo, stačí ťuknout vedle. Poznámku pak vidí všichni hned v seznamu.",
+    titulek: "Ťukni na věc",
+    text: "Otevře se úprava: název, kolik koupit a poznámka („bez laktózy“). Ukládá se samo, stačí ťuknout vedle. Koupené odškrtneš kolečkem.",
     ukazka: () => (
       <Telefon>
         <RadekUkazka emoji="🥣" nazev={t("Jogurt")} druhy={`2 ${t("ks")} · ✎ ${t("bez laktózy")}`} />

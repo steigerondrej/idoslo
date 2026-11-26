@@ -10,7 +10,7 @@ import { Rozbalit, SpodniOkno } from "./ui";
 import { useOdchod } from "@/lib/pohyb";
 import { aktualniJazyk, t } from "@/lib/preklad";
 
-// Řádek položky: ťuknutí = do košíku (a zpět), ťuknutí na ikonu = detail,
+// Řádek položky (D37): ťuknutí na věc = úprava (detail), koupeno jen kolečkem nebo tahem prstem,
 // táhnutí doprava = koupeno, doleva = smazat.
 
 const PRAH = 90; // kolik pixelů táhnout, než se akce provede
@@ -154,8 +154,13 @@ export function Radek({
             <EmojiPolozky nazev={p.nazev} kategorie={p.kategorie} />
           </button>
         )}
-        {/* Bez obrázku otevírá detail klepnutí na název (jako v Připomínkách), jinak název odškrtává. */}
-        <button type="button" onClick={klik(ukazObrazek ? () => onPrepnout() : onDetail)} className="bez-stisku min-w-0 flex-1 py-1 text-left">
+        {/* Ťuknutí na název otevře úpravu (jako v Připomínkách). Odškrtnout jde jen kolečkem nebo tahem (D37). */}
+        <button
+          type="button"
+          onClick={klik(onDetail)}
+          aria-label={t("Upravit {nazev}", { nazev: p.nazev })}
+          className="bez-stisku min-w-0 flex-1 rounded-lg py-1 text-left transition-colors active:bg-povrch-2"
+        >
           <span className={`block truncate text-base font-semibold ${vKosiku ? "font-normal text-tlumena line-through" : ""}`}>
             {karta && p.mnozstvi && <span className={vKosiku ? "" : "font-extrabold text-akcent"}>{p.mnozstvi} </span>}
             {p.nazev}
