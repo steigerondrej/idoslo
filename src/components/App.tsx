@@ -7,6 +7,7 @@ import { pouzitJazyk, t, zjistitJazyk, type Jazyk } from "@/lib/preklad";
 import { JazykKontext } from "@/lib/jazyk-kontext";
 import { zahoditFrontuKosiku } from "@/lib/fronta";
 import { odebrat, precist, zapsat } from "@/lib/uloziste";
+import { jeNativni } from "@/lib/nativni";
 import { jeIOS, jeNaPlose, nastavitStartAdresu, oznacitStart, startUzPouzity } from "@/lib/plocha";
 import {
   KLIC_OTEVIRAT_ROVNOU,
@@ -86,7 +87,8 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
 
   // Webová verze: soubory appky uložit do telefonu, ať se spustí i bez signálu (D39, jen produkce).
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    // Nativní appka má soubory přibalené, pomocníka nepotřebuje (D43).
+    if (process.env.NODE_ENV !== "production" || jeNativni() || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
 

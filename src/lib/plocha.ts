@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from "react";
 import { precist, zapsat } from "./uloziste";
+import { jeNativni } from "./nativni";
 
 export function jeIOS(): boolean {
   if (typeof navigator === "undefined") return false;
@@ -18,6 +19,7 @@ export function jeIOS(): boolean {
 
 export function jeNaPlose(): boolean {
   if (typeof window === "undefined") return false;
+  if (jeNativni()) return true; // appka z App Storu: na ploše je vždycky
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 }
 

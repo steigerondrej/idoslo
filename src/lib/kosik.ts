@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { t } from "./preklad";
+import { WEB_ADRESA, jeNativni } from "./nativni";
 
 // Kód košíku: zobrazit jako „ABCD-EFGH“, porovnávat bez pomlček a velikosti písmen.
 export function normalizujKod(k: string): string {
@@ -12,7 +13,9 @@ export function formatKod(k: string): string {
 }
 
 export function odkazPozvanky(kod: string): string {
-  return `${window.location.origin}/?kosik=${normalizujKod(kod)}`;
+  // V nativní appce je adresa stránky interní (capacitor://), odkaz musí vést na web.
+  const zaklad = jeNativni() ? WEB_ADRESA : window.location.origin;
+  return `${zaklad}/?kosik=${normalizujKod(kod)}`;
 }
 
 // Sdílení pozvánky: odkaz i kód (appka na ploše odkaz z Safari nevidí, kód opíše).
@@ -23,6 +26,11 @@ export async function sdiletPozvanku(nazev: string, kod: string): Promise<"sdile
     kod: formatKod(kod),
   });
   try {
+    if (jeNativni()) {
+      const { Share } = await import("@capacitor/share");
+      await Share.share({ title: "iDošlo", text });
+      return "sdileno";
+    }
     if (navigator.share) {
       await navigator.share({ title: "iDošlo", text });
       return "sdileno";
