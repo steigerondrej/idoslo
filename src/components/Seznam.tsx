@@ -7,7 +7,7 @@ import { barvaKategorie, nazevKategorie, poradiKategorie } from "@/lib/kategorie
 import type { Clen, Domacnost, Polozka } from "@/lib/typy";
 import { Potvrzeni, Rozbalit } from "./ui";
 import KosikIkona from "./KosikIkona";
-import { DetailPolozky, Radek } from "./Polozky";
+import { DetailPolozky, Dlazdice, Radek } from "./Polozky";
 import RezimNakupu from "./RezimNakupu";
 import PanelKosiku, { POPIS_UKLIDU } from "./PanelKosiku";
 import Navod, { KLIC_NAVOD } from "./Navod";
@@ -19,7 +19,7 @@ import { hledatVKatalogu, najdiVKatalogu } from "@/lib/katalog";
 import { normalizuj } from "@/lib/text";
 import { formatKod, sdiletPozvanku } from "@/lib/kosik";
 import { kdyPridano } from "@/lib/cas";
-import { nactiZobrazeni, ulozZobrazeni, type Zobrazeni } from "@/lib/zobrazeni";
+import { nactiZobrazeni, ulozZobrazeni, type PrepinacZobrazeni, type VzhledSeznamu, type Zobrazeni } from "@/lib/zobrazeni";
 import { rozdelitVstup, rozpoznatPolozku } from "@/lib/vstup";
 
 export default function Seznam({
@@ -353,7 +353,13 @@ export default function Seznam({
     setText((s) => [s.trim(), ...radky].filter(Boolean).join(", "));
   }
 
-  function prepnoutZobrazeni(klic: keyof Zobrazeni) {
+  function nastavitVzhled(vzhled: VzhledSeznamu) {
+    const nove = { ...zobrazeni, vzhled };
+    setZobrazeni(nove);
+    ulozZobrazeni(nove);
+  }
+
+  function prepnoutZobrazeni(klic: PrepinacZobrazeni) {
     const nove = { ...zobrazeni, [klic]: !zobrazeni[klic] };
     setZobrazeni(nove);
     ulozZobrazeni(nove);
@@ -498,6 +504,47 @@ export default function Seznam({
     setPotvrditOdpojeni(true);
   }
 
+  // Položky ve zvoleném vzhledu (D29): řádky, kartičky, nebo dlaždice.
+  function polozkyVeVzhledu(polozky: Polozka[], koupene: boolean) {
+    const spolecne = (p: Polozka) => ({
+      p,
+      kdo: clen(koupene ? p.odskrtl : p.pridal),
+      novy: noveIds.includes(p.id),
+      ukazAutora: zobrazeni.autor,
+      odchod: odchody[p.id],
+      onDetail: () => setDetail(p),
+    });
+    if (zobrazeni.vzhled === "dlazdice")
+      return (
+        <ul className={`grid grid-cols-3 gap-2 ${koupene ? "opacity-80" : ""}`}>
+          {polozky.map((p) => (
+            <Dlazdice key={p.id} {...spolecne(p)} onPrepnout={() => prepnout(p)} />
+          ))}
+        </ul>
+      );
+    const karty = zobrazeni.vzhled === "karty";
+    return (
+      <ul
+        className={
+          karty
+            ? "flex flex-col gap-2"
+            : `divide-y divide-linka overflow-hidden rounded-2xl ring-1 ring-linka ${koupene ? "bg-povrch/60" : "bg-povrch shadow-karta"}`
+        }
+      >
+        {polozky.map((p) => (
+          <Radek
+            key={p.id}
+            {...spolecne(p)}
+            karta={karty}
+            ukazObrazek={zobrazeni.obrazky}
+            onPrepnout={(zTahu) => prepnout(p, zTahu)}
+            onSmazat={() => smazatPlynule(p)}
+          />
+        ))}
+      </ul>
+    );
+  }
+
   const pocet = koupit.length;
   const naSeznamu = (nazev: string) => koupit.some((p) => normalizuj(p.nazev) === normalizuj(nazev));
   // Našeptávač hledá podle poslední rozepsané věci („mléko, roh“ → rohlíky), bez čísla a jednotky.
@@ -528,7 +575,7 @@ export default function Seznam({
               {!pripojeno ? (
                 <span className="text-xs font-bold text-tlumena">bez spojení</span>
               ) : (
-                <span className="text-xs font-bold text-akcent">
+                <span className="text-xs font-bold whitespace-nowrap text-akcent">
                   {pocet === 0 ? "nic nechybí" : `${pocet} ${pocet === 1 ? "věc" : pocet < 5 ? "věci" : "věcí"}`}
                 </span>
               )}
@@ -538,9 +585,9 @@ export default function Seznam({
             <button
               type="button"
               onClick={() => setRezim(true)}
-              className="tlacitko shrink-0 rounded-full bg-akcent px-3.5 py-2 text-sm font-bold text-na-akcentu shadow-sm active:bg-akcent-tmave"
+              className="tlacitko shrink-0 rounded-full bg-akcent px-3 py-2 text-sm font-bold whitespace-nowrap text-na-akcentu shadow-sm active:bg-akcent-tmave"
             >
-              <span className="ikona-emoji">🛒</span> Nakoupit
+              <span className="ikona-emoji">🛒</span> V obchodě
             </button>
           )}
           <div className="relative">
@@ -590,22 +637,7 @@ export default function Seznam({
                 </span>
               </button>
               <Rozbalit otevreno={!sbaleno}>
-                <ul className="divide-y divide-linka overflow-hidden rounded-2xl bg-povrch shadow-karta ring-1 ring-linka">
-                  {polozkyKat.map((p) => (
-                    <Radek
-                      key={p.id}
-                      p={p}
-                      kdo={clen(p.pridal)}
-                      novy={noveIds.includes(p.id)}
-                      ukazAutora={zobrazeni.autor}
-                      ukazObrazek={zobrazeni.obrazky}
-                      odchod={odchody[p.id]}
-                      onPrepnout={(zTahu) => prepnout(p, zTahu)}
-                      onSmazat={() => smazatPlynule(p)}
-                      onDetail={() => setDetail(p)}
-                    />
-                  ))}
-                </ul>
+                {polozkyVeVzhledu(polozkyKat, false)}
               </Rozbalit>
             </div>
           );
@@ -637,21 +669,7 @@ export default function Seznam({
               </button>
             </div>
             <Rozbalit otevreno={koupenoRozbalene}>
-              <ul className="divide-y divide-linka overflow-hidden rounded-2xl bg-povrch/60 ring-1 ring-linka">
-                {vKosiku.map((p) => (
-                  <Radek
-                    key={p.id}
-                    p={p}
-                    kdo={clen(p.odskrtl)}
-                    ukazAutora={zobrazeni.autor}
-                    ukazObrazek={zobrazeni.obrazky}
-                    odchod={odchody[p.id]}
-                    onPrepnout={(zTahu) => prepnout(p, zTahu)}
-                    onSmazat={() => smazatPlynule(p)}
-                    onDetail={() => setDetail(p)}
-                  />
-                ))}
-              </ul>
+              {polozkyVeVzhledu(vKosiku, true)}
             </Rozbalit>
           </div>
         )}
@@ -694,6 +712,7 @@ export default function Seznam({
           onPridat={(n) => pridatNazev(n)}
           onUklid={nastavitUklid}
           onZobrazeni={prepnoutZobrazeni}
+          onVzhled={nastavitVzhled}
           onUvod={() => {
             setPanel(false);
             onUvod();

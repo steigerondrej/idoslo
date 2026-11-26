@@ -18,6 +18,7 @@ export function Radek({
   p,
   kdo,
   novy = false,
+  karta = false,
   odchod,
   ukazAutora = false,
   ukazObrazek = true,
@@ -28,6 +29,7 @@ export function Radek({
   p: Polozka;
   kdo: Clen | undefined;
   novy?: boolean;
+  karta?: boolean; // vzhled Kartičky: každá věc vlastní zakulacená karta, množství před názvem
   // Odchod z listu (D28): „fajfka“ = kolečko se přepne, „sbaleni“ = řádek se plynule sbalí
   // (s přepnutým kolečkem), „maze“ = sbalí se bez přepnutí.
   odchod?: "fajfka" | "sbaleni" | "maze";
@@ -112,7 +114,7 @@ export function Radek({
         transition: "grid-template-rows var(--pohyb) var(--krivka-prichod), opacity var(--pohyb) var(--krivka-odchod)",
       }}
     >
-      <div className="relative min-h-0 overflow-hidden">
+      <div className={`relative min-h-0 overflow-hidden ${karta ? "rounded-2xl shadow-karta ring-1 ring-linka" : ""}`}>
       {/* co se odkrývá při táhnutí */}
       <div className="absolute inset-0 flex items-center justify-between text-sm font-bold text-white">
         <span className={`flex h-full items-center bg-akcent pl-5 ${posun > 0 ? "w-full" : "w-0"}`}>
@@ -154,9 +156,14 @@ export function Radek({
         {/* Bez obrázku otevírá detail klepnutí na název (jako v Připomínkách), jinak název odškrtává. */}
         <button type="button" onClick={klik(ukazObrazek ? () => onPrepnout() : onDetail)} className="bez-stisku min-w-0 flex-1 py-1 text-left">
           <span className={`block truncate text-base font-semibold ${vKosiku ? "font-normal text-tlumena line-through" : ""}`}>
+            {karta && p.mnozstvi && <span className={vKosiku ? "" : "font-extrabold text-akcent"}>{p.mnozstvi} </span>}
             {p.nazev}
           </span>
-          {(p.mnozstvi || p.poznamka) && (
+          {karta ? (
+            p.poznamka && (
+              <span className={`block truncate text-sm ${vKosiku ? "text-tlumena" : "font-semibold text-akcent"}`}>✎ {p.poznamka}</span>
+            )
+          ) : (p.mnozstvi || p.poznamka) && (
             <span className="block truncate text-sm">
               {p.mnozstvi && <span className="font-semibold text-tlumena">{p.mnozstvi}</span>}
               {p.mnozstvi && p.poznamka && <span className="text-tlumena"> · </span>}
@@ -167,6 +174,101 @@ export function Radek({
         {ukazAutora && kdo && <Postavicka id={kdo.postavicka} iniciala={kdo.iniciala} className="h-8 w-8 shrink-0 text-xs" />}
       </div>
       </div>
+    </li>
+  );
+}
+
+// Vzhled Dlaždice (D29): velký obrázek na ťuknutí jako v Bring!. Ťuknutí = koupeno (nebo zpět),
+// podržení nebo ⋯ v rohu = detail.
+export function Dlazdice({
+  p,
+  kdo,
+  odchod,
+  novy = false,
+  ukazAutora = false,
+  onPrepnout,
+  onDetail,
+}: {
+  p: Polozka;
+  kdo: Clen | undefined;
+  odchod?: "fajfka" | "sbaleni" | "maze";
+  novy?: boolean;
+  ukazAutora?: boolean;
+  onPrepnout: () => void;
+  onDetail: () => void;
+}) {
+  const prepina = odchod === "fajfka" || odchod === "sbaleni";
+  const vKosiku = prepina ? p.stav !== "v_kosiku" : p.stav === "v_kosiku";
+  const mizi = odchod === "sbaleni" || odchod === "maze";
+  const drzeni = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const podrzeno = useRef(false);
+
+  function dolu() {
+    podrzeno.current = false;
+    drzeni.current = setTimeout(() => {
+      podrzeno.current = true;
+      navigator.vibrate?.(15);
+      onDetail();
+    }, 450);
+  }
+  function pustit() {
+    if (drzeni.current) clearTimeout(drzeni.current);
+  }
+
+  return (
+    <li
+      data-polozka={p.id}
+      className="relative"
+      style={{
+        opacity: mizi ? 0 : 1,
+        scale: mizi ? "0.6" : "1",
+        transition: "opacity var(--pohyb) var(--krivka-odchod), scale var(--pohyb) var(--krivka-odchod)",
+      }}
+    >
+      <button
+        type="button"
+        onPointerDown={dolu}
+        onPointerUp={pustit}
+        onPointerLeave={pustit}
+        onPointerCancel={pustit}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={() => {
+          if (podrzeno.current) return;
+          onPrepnout();
+        }}
+        aria-label={vKosiku ? `Vrátit ${p.nazev} na seznam` : `${p.nazev} do košíku`}
+        className={`flex aspect-square w-full flex-col items-center justify-center rounded-2xl p-1.5 text-center shadow-karta ring-1 transition-colors select-none [-webkit-touch-callout:none] ${
+          vKosiku ? "bg-akcent-svetle ring-akcent/40" : "bg-povrch ring-linka"
+        } ${novy ? "novy-radek" : ""}`}
+      >
+        <span className={`text-4xl leading-none transition-[filter,opacity] ${vKosiku ? "opacity-50 grayscale" : ""}`}>
+          <EmojiPolozky nazev={p.nazev} kategorie={p.kategorie} />
+        </span>
+        <span className={`mt-1.5 line-clamp-2 w-full text-sm leading-tight font-bold ${vKosiku ? "text-tlumena line-through" : ""}`}>
+          {p.nazev}
+        </span>
+        {(p.mnozstvi || p.poznamka) && (
+          <span className={`w-full truncate text-xs ${vKosiku ? "text-tlumena" : "font-semibold text-akcent"}`}>
+            {[p.mnozstvi, p.poznamka && `✎ ${p.poznamka}`].filter(Boolean).join(" · ")}
+          </span>
+        )}
+      </button>
+      {vKosiku && (
+        <span className="tlacitko pointer-events-none absolute top-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-akcent text-[11px] font-bold text-na-akcentu">
+          ✓
+        </span>
+      )}
+      {ukazAutora && kdo && (
+        <Postavicka id={kdo.postavicka} iniciala={kdo.iniciala} className="pointer-events-none absolute bottom-1.5 left-1.5 h-5 w-5 text-[9px]" />
+      )}
+      <button
+        type="button"
+        onClick={onDetail}
+        aria-label={`Upravit ${p.nazev}`}
+        className="absolute top-1 right-1 flex h-7 w-7 items-center justify-center rounded-full text-base leading-none text-tlumena active:bg-povrch-2"
+      >
+        ⋯
+      </button>
     </li>
   );
 }

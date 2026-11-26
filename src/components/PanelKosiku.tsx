@@ -15,7 +15,7 @@ import { Potvrzeni, Rozbalit } from "./ui";
 import { useOdchod } from "@/lib/pohyb";
 import VyberTematu from "./VyberTematu";
 import { useTema } from "@/lib/tema";
-import { MOZNOSTI_ZOBRAZENI, type Zobrazeni } from "@/lib/zobrazeni";
+import { MOZNOSTI_ZOBRAZENI, VZHLEDY_SEZNAMU, type PrepinacZobrazeni, type VzhledSeznamu, type Zobrazeni } from "@/lib/zobrazeni";
 
 // Panel Košík (⋯): hlavní stránka na jednu obrazovku, podrobnosti na podstránkách se Zpět,
 // jako Nastavení v iPhonu (D26).
@@ -105,6 +105,7 @@ export default function PanelKosiku({
   onPridat,
   onUklid,
   onZobrazeni,
+  onVzhled,
   onUvod,
   onOdpojit,
   onNavod,
@@ -123,7 +124,8 @@ export default function PanelKosiku({
   onClenove: () => void;
   onPridat: (nazev: string) => void;
   onUklid: (hodnota: string) => void;
-  onZobrazeni: (klic: keyof Zobrazeni) => void;
+  onZobrazeni: (klic: PrepinacZobrazeni) => void;
+  onVzhled: (v: VzhledSeznamu) => void;
   onUvod: () => void;
   onOdpojit: () => void;
   onNavod: () => void;
@@ -272,12 +274,12 @@ export default function PanelKosiku({
 
   return (
     <div {...data} className="p-obrazovka fixed inset-0 z-40 overflow-x-hidden overflow-y-auto bg-pozadi">
-      <div className="mx-auto max-w-lg px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),2rem)]">
-        {/* Hlavička: na podstránce Zpět vlevo, Hotovo vždy vpravo */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <div className="mx-auto max-w-lg px-4 pb-[max(env(safe-area-inset-bottom),2rem)]">
+        {/* Hlavička: přilepená nahoře i při posouvání, s rozmazaným podkladem; Zpět vlevo, Hotovo vpravo */}
+        <div className="sticky top-0 z-10 -mx-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-linka/60 bg-pozadi/85 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2 backdrop-blur-md">
           <div>
             {stranka !== "hlavni" && (
-              <button type="button" onClick={() => jdiNa("hlavni")} className="-ml-2 rounded-full px-2 py-2 font-bold text-akcent active:bg-akcent-svetle">
+              <button type="button" onClick={() => jdiNa("hlavni")} className="rounded-full bg-povrch-2 px-3.5 py-1.5 font-bold text-akcent active:bg-linka">
                 ‹ Košík
               </button>
             )}
@@ -285,7 +287,7 @@ export default function PanelKosiku({
           <h2 className={`nadpis-tecka truncate text-center font-extrabold tracking-tight ${stranka === "hlavni" ? "text-2xl" : "text-lg"}`}>
             {stranka === "hlavni" ? "" : NAZVY_STRANEK[stranka]}
           </h2>
-          <button type="button" onClick={zavrit} className="justify-self-end rounded-full px-2 py-2 font-bold text-akcent active:bg-akcent-svetle">
+          <button type="button" onClick={zavrit} className="tlacitko justify-self-end rounded-full bg-akcent px-4 py-1.5 font-bold text-na-akcentu shadow-sm active:bg-akcent-tmave">
             Hotovo
           </button>
         </div>
@@ -294,7 +296,7 @@ export default function PanelKosiku({
         {stranka === "hlavni" && (
           <>
             {/* Košík: obrázek, název, kód a pozvání */}
-            <section className="mt-2 rounded-3xl bg-povrch p-4 ring-1 ring-linka">
+            <section className="mt-3 rounded-3xl bg-povrch p-4 ring-1 ring-linka">
               <div className="flex items-center gap-3">
                 <button type="button" onClick={() => setVyberIkony((v) => !v)} aria-label="Změnit obrázek košíku" className="relative shrink-0">
                   <KosikIkona id={domacnost.ikona} className="h-14 w-14" />
@@ -401,6 +403,25 @@ export default function PanelKosiku({
 
         {stranka === "co-videt" && (
           <>
+            {/* Vzhled seznamu (D29): tři varianty s malým náhledem */}
+            <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">Vzhled seznamu</p>
+            <div className="mt-1.5 grid grid-cols-3 gap-2">
+              {VZHLEDY_SEZNAMU.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={zobrazeni.vzhled === v.id}
+                  onClick={() => onVzhled(v.id)}
+                  className={`rounded-2xl bg-povrch p-2.5 text-left ring-1 transition-colors ${
+                    zobrazeni.vzhled === v.id ? "ring-2 ring-akcent" : "ring-linka"
+                  }`}
+                >
+                  <NahledVzhledu vzhled={v.id} />
+                  <span className="mt-2 block text-sm font-bold">{v.nazev}</span>
+                  <span className="block text-[11px] leading-tight text-tlumena">{v.popis}</span>
+                </button>
+              ))}
+            </div>
             {(["Seznam", "Nákup"] as const).map((kde) => (
               <div key={kde}>
                 <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">
@@ -542,5 +563,41 @@ export default function PanelKosiku({
         />
       )}
     </div>
+  );
+}
+
+// Malý náhled vzhledu seznamu pro výběr v Co vidět.
+function NahledVzhledu({ vzhled }: { vzhled: VzhledSeznamu }) {
+  const cara = "h-1.5 rounded-full bg-linka";
+  if (vzhled === "dlazdice")
+    return (
+      <span className="grid h-12 grid-cols-3 gap-1" aria-hidden>
+        {["🍅", "🥛", "🍞", "🧀", "🍌", "☕"].map((e) => (
+          <span key={e} className="flex items-center justify-center rounded-md bg-povrch-2 text-[11px]">
+            {e}
+          </span>
+        ))}
+      </span>
+    );
+  if (vzhled === "karty")
+    return (
+      <span className="flex h-12 flex-col justify-between" aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="flex items-center gap-1 rounded-md bg-povrch-2 px-1 py-0.5">
+            <span className="h-1.5 w-1.5 rounded-full border border-tlumena" />
+            <span className={`${cara} flex-1`} />
+          </span>
+        ))}
+      </span>
+    );
+  return (
+    <span className="flex h-12 flex-col justify-around rounded-md bg-povrch-2 px-1" aria-hidden>
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i} className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full border border-tlumena" />
+          <span className={`${cara} flex-1`} />
+        </span>
+      ))}
+    </span>
   );
 }

@@ -165,7 +165,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
     ),
   },
   {
-    titulek: "V obchodě: Nakoupit",
+    titulek: "Jsi v obchodě? Ťukni na V obchodě",
     text: "Velké ikony na ťukání za chodu. Co ťukneš, letí do košíku. Na konci Uzavřít nákup, Hotovo tě vrátí do seznamu.",
     ukazka: ({ ikona }) => (
       <Telefon>
