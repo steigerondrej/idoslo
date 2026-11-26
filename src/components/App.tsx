@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { formatKod } from "@/lib/kosik";
 import {
   KLIC_OTEVIRAT_ROVNOU,
   aktualizovatSezeni,
@@ -72,7 +73,14 @@ export default function App() {
     if (k) {
       const chyba = await prepnoutNa(k);
       if (chyba) {
-        setStav({ krok: "vitej", kosiky: nactiKosiky(), kodZOdkazu: null, chyba });
+        // Přihlášení košíku už neplatí: zapomenout ho, ať se dá vrátit kódem a svým jménem.
+        zapomenoutKosik(k.userId);
+        setStav({
+          krok: "vitej",
+          kosiky: nactiKosiky(),
+          kodZOdkazu: null,
+          chyba: `Košík „${k.nazev}“ se na tomhle telefonu odhlásil. Zadej jeho kód (${formatKod(k.kod)}) a vrať se pod svým jménem.`,
+        });
         return;
       }
     }
@@ -128,6 +136,7 @@ export default function App() {
   } else if (stav.krok === "vitej") {
     obsah = (
       <Onboarding
+        key={stav.chyba ?? "uvod"}
         kosiky={stav.kosiky}
         kodZOdkazu={stav.kodZOdkazu}
         chyba={stav.chyba}

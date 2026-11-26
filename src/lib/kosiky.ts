@@ -88,15 +88,18 @@ export async function prepnoutNa(k: KosikNaTelefonu): Promise<string | null> {
 }
 
 // Před založením dalšího košíku nebo vstupem do dalšího: když je současné přihlášení už
-// v nějakém košíku, uložit ho stranou a začít s čistým (jen v telefonu, nic se neruší).
-export async function uvolnitPrihlaseni() {
+// v nějakém košíku, uložit ho stranou a rovnou vytvořit nové. POZOR: žádné signOut, ani
+// „local“ – to přihlášení zruší i na serveru a do původního košíku by se už nešlo vrátit.
+// Nové anonymní přihlášení jen přepíše to aktivní v telefonu, staré zůstane platné.
+export async function uvolnitPrihlaseni(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   const s = data.session;
-  if (!s) return;
+  if (!s) return null;
   const { data: clen } = await supabase.from("clenove").select("user_id").eq("user_id", s.user.id).maybeSingle();
-  if (!clen) return;
+  if (!clen) return null;
   aktualizovatSezeni(s);
-  await supabase.auth.signOut({ scope: "local" });
+  const { error } = await supabase.auth.signInAnonymously();
+  return error ? "Nepodařilo se připojit. Zkus to prosím za chvilku znovu." : null;
 }
 
 export function zapomenoutKosik(userId: string) {
