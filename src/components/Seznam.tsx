@@ -294,9 +294,9 @@ export default function Seznam({
 
     if (uz.length === 1 && nove.length === 0) {
       const p = uz[0];
-      ukaz(`${p.nazev} už na seznamu je (${clen(p.pridal)?.jmeno ?? "někdo"}, ${kdyPridano(p.pridano)}).`);
+      ukaz(`${p.nazev} už na seznamu čeká (${clen(p.pridal)?.jmeno ?? "někdo"}, ${kdyPridano(p.pridano)}).`);
     } else if (uz.length > 0) {
-      ukaz(`${uz.map((p) => p.nazev).join(", ")} už na seznamu ${uz.length === 1 ? "je" : "jsou"}.`);
+      ukaz(`${uz.map((p) => p.nazev).join(", ")} už na seznamu ${uz.length === 1 ? "čeká" : "čekají"}.`);
     }
     if (uz.length > 0) ukazatNove(uz.map((p) => p.id), uz.map((p) => p.kategorie));
     if (nove.length === 0) return;
@@ -470,7 +470,7 @@ export default function Seznam({
       setTimeout(() => setOslava(false), 1600);
       nactiCasto();
       const kolik = `${pocetKoupenych} ${pocetKoupenych === 1 ? "věc" : pocetKoupenych < 5 ? "věci" : "věcí"}`;
-      ukaz(tema === "levandule" ? `Nákup uzavřený, ${kolik} v historii 🎉` : hlaska(tema, "uzavreno", kolik));
+      ukaz(tema === "levandule" ? `Nákup hotový, ${kolik} doma 🎉 Díky!` : hlaska(tema, "uzavreno", kolik));
     }
   }
 
@@ -561,7 +561,13 @@ export default function Seznam({
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-60">
       <header ref={hlavicka} className="sticky top-0 z-10 bg-pozadi px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-3 backdrop-blur-md">
         <div className="flex items-center gap-3">
-          <KosikIkona id={domacnost?.ikona} className="h-12 w-12 shrink-0" />
+          {/* Klepnutí na košík = zpět na všechny košíky (D30) */}
+          <button type="button" onClick={onUvod} aria-label="Všechny košíky" className="relative shrink-0">
+            <KosikIkona id={domacnost?.ikona} className="h-12 w-12" />
+            <span className="absolute -bottom-0.5 -left-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-povrch text-xs font-bold text-tlumena shadow-sm ring-1 ring-linka" aria-hidden>
+              ‹
+            </span>
+          </button>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-2xl leading-tight font-extrabold tracking-tight">
               <span className="nadpis-tecka">{domacnost?.nazev ?? ""}</span>
@@ -573,10 +579,10 @@ export default function Seznam({
                 ))}
               </div>
               {!pripojeno ? (
-                <span className="text-xs font-bold text-tlumena">bez spojení</span>
+                <span className="text-xs font-bold text-tlumena">bez signálu 📵</span>
               ) : (
                 <span className="text-xs font-bold whitespace-nowrap text-akcent">
-                  {pocet === 0 ? "nic nechybí" : `${pocet} ${pocet === 1 ? "věc" : pocet < 5 ? "věci" : "věcí"}`}
+                  {pocet === 0 ? "lednice spokojená" : `${pocet} ${pocet === 1 ? "věc" : pocet < 5 ? "věci" : "věcí"}`}
                 </span>
               )}
             </div>
@@ -613,8 +619,8 @@ export default function Seznam({
         {koupit.length === 0 && (
           <div className="flex flex-col items-center py-16 text-center">
             <span className="text-5xl" aria-hidden>🧺</span>
-            <p className="mt-3 font-bold">Nic nedošlo</p>
-            <p className="mt-1 text-sm text-tlumena">Co dojde, napiš dolů. Ostatní to hned uvidí.</p>
+            <p className="mt-3 font-bold">Lednice je spokojená 😌</p>
+            <p className="mt-1 text-sm text-tlumena">Až něco dojde, napiš to dolů. Ostatní to uvidí hned.</p>
           </div>
         )}
 
@@ -837,7 +843,7 @@ export default function Seznam({
             // Pás pod srdíčkem se plynule vysune a zasune (D28)
             <Rozbalit otevreno={oblibeneOtevrene}>
             {(oblibene.length === 0 && castoNavic.length === 0 ? (
-              <p className="px-1 pb-2 text-sm text-tlumena">Zatím žádné oblíbené. Přidáš je v ⋯ → Oblíbené.</p>
+              <p className="px-1 pb-2 text-sm text-tlumena">Srdíčko je zatím prázdné. Oblíbené přidáš v ⋯ → Oblíbené.</p>
             ) : (
               <div className="-mx-4 flex items-start gap-1 overflow-x-auto px-4 pb-2">
                 {oblibene.map((o) => (

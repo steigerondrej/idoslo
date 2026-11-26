@@ -2,9 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import type { UlozenyKosik } from "@/lib/kosik";
+import {
+  KLIC_OTEVIRAT_ROVNOU,
+  aktualizovatSezeni,
+  nactiKosiky,
+  najitPodleKodu,
+  oznacitOtevreny,
+  prepnoutNa,
+  zapamatovatAktualni,
+  zapomenoutKosik,
+  type KosikNaTelefonu,
+} from "@/lib/kosiky";
 import { KLIC_TEMA, TemaKontext, platneTema, pouzitTema, type TemaId } from "@/lib/tema";
-import { KLIC_OTEVIRAT_ROVNOU } from "./KartaKosiku";
 import Onboarding from "./Onboarding";
 import Seznam from "./Seznam";
 
@@ -29,7 +38,7 @@ function kodZOdkazuJednou(): string | null {
 
 type Stav =
   | { krok: "nacitam" }
-  | { krok: "vitej"; ulozeny: UlozenyKosik | null; kodZOdkazu: string | null }
+  | { krok: "vitej"; kosiky: KosikNaTelefonu[]; kodZOdkazu: string | null; chyba?: string }
   | { krok: "seznam"; userId: string; domacnostId: string };
 
 export default function App() {
@@ -51,55 +60,52 @@ export default function App() {
     if (uid) await supabase.from("clenove").update({ tema: t }).eq("user_id", uid);
   }, []);
 
-  // Úvodní obrazovka: má tenhle telefon uložený košík?
-  const nactiUvod = useCallback(async (kodZOdkazu: string | null, ukazatUvod = false) => {
-    const { data } = await supabase.auth.getSession();
-    const userId = data.session?.user.id;
-    if (!userId) {
-      setStav({ krok: "vitej", ulozeny: null, kodZOdkazu });
-      return;
+  // Každé obnovené přihlášení si zapamatovat u jeho košíku (jinak by po přepnutí neplatilo).
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_udalost, sezeni) => aktualizovatSezeni(sezeni));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  // Otevřít košík: přepnout na jeho přihlášení, načíst čerstvé údaje a vzhled člověka.
+  const otevrit = useCallback(async (domacnostId: string) => {
+    const k = nactiKosiky().find((x) => x.domacnostId === domacnostId);
+    if (k) {
+      const chyba = await prepnoutNa(k);
+      if (chyba) {
+        setStav({ krok: "vitej", kosiky: nactiKosiky(), kodZOdkazu: null, chyba });
+        return;
+      }
     }
-    const { data: clen } = await supabase
-      .from("clenove")
-      .select("domacnost_id, tema")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (!clen) {
-      setStav({ krok: "vitej", ulozeny: null, kodZOdkazu });
-      return;
-    }
-    // Téma uložené u člověka (platí i na novém telefonu).
-    if (clen.tema) {
+    const aktualni = await zapamatovatAktualni();
+    if (!aktualni) return;
+    const { data: clen } = await supabase.from("clenove").select("tema").eq("user_id", aktualni.userId).maybeSingle();
+    if (clen?.tema) {
       const t = platneTema(clen.tema);
       setTema(t);
       pouzitTema(t);
     }
-    const [{ data: dom }, { data: clenove }] = await Promise.all([
-      supabase.from("domacnosti").select("nazev, kod_pozvanky, ikona").eq("id", clen.domacnost_id).single(),
-      supabase.from("clenove").select("user_id, jmeno, iniciala, postavicka").eq("domacnost_id", clen.domacnost_id).order("vytvoreno"),
-    ]);
-    // Výchozí je rovnou otevřít seznam (D27). Úvodní kartu ukáže jen vypnutí v ⋯ → Co vidět,
-    // cizí pozvánka nebo ⋯ → Úvodní obrazovka.
-    let rovnou = true;
-    try {
-      rovnou = localStorage.getItem(KLIC_OTEVIRAT_ROVNOU) !== "0";
-    } catch {}
-    if (rovnou && !kodZOdkazu && !ukazatUvod) {
-      setStav({ krok: "seznam", userId, domacnostId: clen.domacnost_id });
-      return;
-    }
-    setStav({
-      krok: "vitej",
-      kodZOdkazu,
-      ulozeny: {
-        domacnostId: clen.domacnost_id,
-        nazev: dom?.nazev ?? "Košík",
-        kod: dom?.kod_pozvanky ?? "",
-        ikona: dom?.ikona ?? null,
-        clenove: clenove ?? [],
-      },
-    });
+    oznacitOtevreny(aktualni.userId);
+    setStav({ krok: "seznam", userId: aktualni.userId, domacnostId: aktualni.domacnostId });
   }, []);
+
+  // Úvodní obrazovka se všemi košíky na telefonu (D30). Rovnou do košíku jen když si to člověk zapne.
+  const nactiUvod = useCallback(
+    async (kodZOdkazu: string | null, ukazatUvod = false) => {
+      // Košík aktuálního přihlášení (i ten z doby před víc košíky) si zapamatovat.
+      await zapamatovatAktualni();
+      const kosiky = nactiKosiky();
+      // Odkaz na košík, který už na telefonu je: rovnou ho otevřít.
+      const znamy = kodZOdkazu ? najitPodleKodu(kodZOdkazu) : undefined;
+      if (znamy) return otevrit(znamy.domacnostId);
+      let rovnou = false;
+      try {
+        rovnou = localStorage.getItem(KLIC_OTEVIRAT_ROVNOU) === "1";
+      } catch {}
+      if (rovnou && !kodZOdkazu && !ukazatUvod && kosiky.length > 0) return otevrit(kosiky[0].domacnostId);
+      setStav({ krok: "vitej", kosiky, kodZOdkazu });
+    },
+    [otevrit],
+  );
 
   useEffect(() => {
     const kod = kodZOdkazuJednou();
@@ -108,39 +114,39 @@ export default function App() {
     return () => clearTimeout(t);
   }, [nactiUvod]);
 
-  const otevrit = useCallback(async (domacnostId: string) => {
-    const { data } = await supabase.auth.getSession();
-    if (data.session) setStav({ krok: "seznam", userId: data.session.user.id, domacnostId });
-  }, []);
-
+  // Odpojit košík z telefonu: zrušit jeho přihlášení a zapomenout ho, ostatní košíky zůstanou.
   const odpojit = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    const uid = data.session?.user.id;
     await supabase.auth.signOut();
+    if (uid) zapomenoutKosik(uid);
   }, []);
 
   let obsah: React.ReactNode;
   if (stav.krok === "nacitam") {
-    obsah = <main className="flex flex-1 items-center justify-center text-tlumena">Načítám…</main>;
+    obsah = <main className="flex flex-1 items-center justify-center text-tlumena">Chystám košík…</main>;
   } else if (stav.krok === "vitej") {
     obsah = (
       <Onboarding
-        ulozeny={stav.ulozeny}
+        kosiky={stav.kosiky}
         kodZOdkazu={stav.kodZOdkazu}
+        chyba={stav.chyba}
         onOtevrit={otevrit}
-        onOdpojit={odpojit}
       />
     );
   } else {
     obsah = (
-    <Seznam
-      userId={stav.userId}
-      domacnostId={stav.domacnostId}
-      onOdpojit={async () => {
-        await odpojit();
-        await nactiUvod(null);
-      }}
-      onUvod={() => nactiUvod(null, true)}
-    />
-  );
+      <Seznam
+        key={stav.domacnostId}
+        userId={stav.userId}
+        domacnostId={stav.domacnostId}
+        onOdpojit={async () => {
+          await odpojit();
+          await nactiUvod(null, true);
+        }}
+        onUvod={() => nactiUvod(null, true)}
+      />
+    );
   }
 
   return <TemaKontext.Provider value={{ tema, nastavit: nastavitTema }}>{obsah}</TemaKontext.Provider>;

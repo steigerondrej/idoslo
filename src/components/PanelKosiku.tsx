@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { formatKod, inicialaZJmena, sdiletPozvanku } from "@/lib/kosik";
 import { normalizuj } from "@/lib/text";
 import type { Clen, Domacnost } from "@/lib/typy";
-import { KLIC_OTEVIRAT_ROVNOU } from "./KartaKosiku";
+import { KLIC_OTEVIRAT_ROVNOU } from "@/lib/kosiky";
 import KosikIkona, { IKONY_KOSIKU } from "./KosikIkona";
 import Postavicka, { VyberPostavicky } from "./Postavicka";
 import { KodKosiku, QrPozvanka } from "./Pozvanka";
@@ -153,9 +153,9 @@ export default function PanelKosiku({
   const [novaOblibena, setNovaOblibena] = useState("");
   const [rovnou, setRovnou] = useState(() => {
     try {
-      return localStorage.getItem(KLIC_OTEVIRAT_ROVNOU) !== "0";
+      return localStorage.getItem(KLIC_OTEVIRAT_ROVNOU) === "1";
     } catch {
-      return true;
+      return false;
     }
   });
 
@@ -355,7 +355,7 @@ export default function PanelKosiku({
 
             <Skupina>
               <Radek popis="Pustit návod" onClick={onNavod} sipka={false} />
-              <Radek popis="Úvodní obrazovka" onClick={onUvod} sipka={false} />
+              <Radek popis="Všechny košíky" onClick={onUvod} sipka={false} />
               <Radek popis="Vyměnit kód košíku" onClick={() => setNovyKod(true)} sipka={false} />
             </Skupina>
 
@@ -436,7 +436,7 @@ export default function PanelKosiku({
             ))}
             <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">Po spuštění</p>
             <div className="mt-1.5 rounded-2xl bg-povrch px-4 py-1.5 ring-1 ring-linka">
-              <Prepinac zapnuto={rovnou} onZmena={prepnoutRovnou} popis="Rovnou otevřít seznam" />
+              <Prepinac zapnuto={rovnou} onZmena={prepnoutRovnou} popis="Rovnou otevřít poslední košík" />
             </div>
             <p className="mt-1.5 px-4 text-xs text-tlumena">Všechno jen na tomhle telefonu.</p>
           </>

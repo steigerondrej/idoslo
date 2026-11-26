@@ -47,6 +47,9 @@ export function hlaska(tema: TemaId, co: "pridano" | "koupeno" | "smazano" | "uz
     const m = { pridano: "přidáno", koupeno: "koupeno", smazano: "smazáno", uzavreno: "nákup uzavřen" }[co];
     return `${m}: ${nazev.toLowerCase()}.`;
   }
-  const m = { pridano: "Přidáno", koupeno: "Koupeno", smazano: "Smazáno", uzavreno: "Nákup uzavřený" }[co];
-  return `${m}: ${nazev}`;
+  // Výchozí hlas appky (D31): roztomilý, ale jasný.
+  if (co === "pridano") return `Hurá, ${nazev} je na seznamu`;
+  if (co === "koupeno") return `Hop do košíku: ${nazev} 🧺`;
+  if (co === "smazano") return `Pápá, ${nazev} 👋`;
+  return `Nákup hotový, ${nazev} doma 🎉`;
 }

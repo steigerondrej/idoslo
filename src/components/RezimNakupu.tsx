@@ -148,7 +148,7 @@ export default function RezimNakupu({
           <div className="relative flex h-full flex-col items-center justify-center text-center">
             {vKosiku.length > 0 && <Konfety />}
             <p className="text-5xl">🎉</p>
-            <p className="mt-3 text-2xl font-extrabold">{vKosiku.length > 0 ? "Všechno je v košíku!" : "Seznam je prázdný"}</p>
+            <p className="mt-3 text-2xl font-extrabold">{vKosiku.length > 0 ? "Máš všechno! Hurá k pokladně" : "Tady není co lovit, seznam je prázdný"}</p>
             {vKosiku.length > 0 && (
               <button
                 type="button"
@@ -258,7 +258,7 @@ export default function RezimNakupu({
             className="max-h-[70dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-povrch p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)]"
           >
             <p className="text-xl font-extrabold">V košíku ({vKosiku.length})</p>
-            <p className="mt-1 text-sm text-tlumena">Ťukni na věc, kterou chceš vrátit na seznam.</p>
+            <p className="mt-1 text-sm text-tlumena">Něco navíc? Ťukni a vrátí se na seznam.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {vKosiku.map((p) => (
                 <button
@@ -271,7 +271,7 @@ export default function RezimNakupu({
                   {p.nazev} ↩
                 </button>
               ))}
-              {vKosiku.length === 0 && <p className="text-tlumena">Zatím nic.</p>}
+              {vKosiku.length === 0 && <p className="text-tlumena">Košík zatím zívá prázdnotou.</p>}
             </div>
             <button type="button" onClick={zavritKosik} className="mt-5 w-full rounded-2xl bg-povrch-2 py-3 font-bold">
               Zavřít

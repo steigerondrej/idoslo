@@ -1,0 +1,112 @@
+"use client";
+
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
+import { normalizujKod } from "./kosik";
+
+// Víc košíků na jednom telefonu (D30). Databáze počítá s jedním košíkem na přihlášení,
+// proto má každý košík na telefonu vlastní anonymní přihlášení a appka mezi nimi přepíná.
+// Tady se drží seznam košíků i s jejich přihlášením (stejně jako Supabase drží to aktivní).
+
+export type KosikNaTelefonu = {
+  userId: string;
+  domacnostId: string;
+  nazev: string;
+  ikona: string | null;
+  kod: string;
+  clenove: { user_id: string; jmeno: string; iniciala: string; postavicka?: string | null }[];
+  otevreno: string; // kdy naposledy otevřený (řazení, „rovnou otevřít“)
+  sezeni: { access_token: string; refresh_token: string } | null;
+};
+
+const KLIC = "idoslo-kosiky";
+export const KLIC_OTEVIRAT_ROVNOU = "idoslo-otevirat-rovnou";
+
+export function nactiKosiky(): KosikNaTelefonu[] {
+  try {
+    const k = JSON.parse(localStorage.getItem(KLIC) ?? "[]") as KosikNaTelefonu[];
+    return k.sort((a, b) => b.otevreno.localeCompare(a.otevreno));
+  } catch {
+    return [];
+  }
+}
+
+function ulozit(k: KosikNaTelefonu[]) {
+  try {
+    localStorage.setItem(KLIC, JSON.stringify(k));
+  } catch {}
+}
+
+export function najitPodleKodu(kod: string): KosikNaTelefonu | undefined {
+  return nactiKosiky().find((k) => normalizujKod(k.kod) === normalizujKod(kod));
+}
+
+// Přihlášení se průběžně obnovuje: u košíku, ke kterému patří, vždy držet to nejnovější.
+export function aktualizovatSezeni(s: Session | null) {
+  if (!s) return;
+  const vse = nactiKosiky();
+  const k = vse.find((x) => x.userId === s.user.id);
+  if (!k) return;
+  k.sezeni = { access_token: s.access_token, refresh_token: s.refresh_token };
+  ulozit(vse);
+}
+
+// Načte košík aktuálního přihlášení z databáze a zapamatuje si ho (nový i existující).
+export async function zapamatovatAktualni(): Promise<KosikNaTelefonu | null> {
+  const { data } = await supabase.auth.getSession();
+  const s = data.session;
+  if (!s) return null;
+  const { data: clen } = await supabase.from("clenove").select("domacnost_id").eq("user_id", s.user.id).maybeSingle();
+  if (!clen) return null;
+  const [{ data: dom }, { data: clenove }] = await Promise.all([
+    supabase.from("domacnosti").select("nazev, kod_pozvanky, ikona").eq("id", clen.domacnost_id).single(),
+    supabase.from("clenove").select("user_id, jmeno, iniciala, postavicka").eq("domacnost_id", clen.domacnost_id).order("vytvoreno"),
+  ]);
+  const vse = nactiKosiky().filter((x) => x.userId !== s.user.id);
+  const k: KosikNaTelefonu = {
+    userId: s.user.id,
+    domacnostId: clen.domacnost_id,
+    nazev: dom?.nazev ?? "Košík",
+    ikona: dom?.ikona ?? null,
+    kod: dom?.kod_pozvanky ?? "",
+    clenove: clenove ?? [],
+    otevreno: new Date().toISOString(),
+    sezeni: { access_token: s.access_token, refresh_token: s.refresh_token },
+  };
+  ulozit([k, ...vse]);
+  return k;
+}
+
+// Přepne přihlášení na daný košík. Vrací chybu, když se uložené přihlášení nepodaří obnovit.
+export async function prepnoutNa(k: KosikNaTelefonu): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  if (data.session?.user.id === k.userId) return null;
+  if (data.session) aktualizovatSezeni(data.session);
+  if (!k.sezeni) return "Košík se nepodařilo otevřít.";
+  const { error } = await supabase.auth.setSession(k.sezeni);
+  return error ? "Košík se nepodařilo otevřít. Zkus zadat jeho kód znovu." : null;
+}
+
+// Před založením dalšího košíku nebo vstupem do dalšího: když je současné přihlášení už
+// v nějakém košíku, uložit ho stranou a začít s čistým (jen v telefonu, nic se neruší).
+export async function uvolnitPrihlaseni() {
+  const { data } = await supabase.auth.getSession();
+  const s = data.session;
+  if (!s) return;
+  const { data: clen } = await supabase.from("clenove").select("user_id").eq("user_id", s.user.id).maybeSingle();
+  if (!clen) return;
+  aktualizovatSezeni(s);
+  await supabase.auth.signOut({ scope: "local" });
+}
+
+export function zapomenoutKosik(userId: string) {
+  ulozit(nactiKosiky().filter((x) => x.userId !== userId));
+}
+
+export function oznacitOtevreny(userId: string) {
+  const vse = nactiKosiky();
+  const k = vse.find((x) => x.userId === userId);
+  if (!k) return;
+  k.otevreno = new Date().toISOString();
+  ulozit(vse);
+}

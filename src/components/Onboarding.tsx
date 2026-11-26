@@ -7,9 +7,8 @@ import {
   normalizujKod,
   sdiletPozvanku,
   zajistitPrihlaseni,
-  type UlozenyKosik,
 } from "@/lib/kosik";
-import KartaKosiku from "./KartaKosiku";
+import { najitPodleKodu, uvolnitPrihlaseni, type KosikNaTelefonu } from "@/lib/kosiky";
 import KosikIkona, { IKONY_KOSIKU, VYCHOZI_IKONA } from "./KosikIkona";
 import Postavicky from "./Postavicky";
 import { KodKosiku, Konfety, QrPozvanka } from "./Pozvanka";
@@ -37,7 +36,7 @@ const NAVRHY_NAZVU = [
   "U Hladových",
 ];
 
-type Clen = UlozenyKosik["clenove"][number];
+type Clen = KosikNaTelefonu["clenove"][number];
 type Krok =
   | { k: "start" }
   | { k: "kod" }
@@ -46,24 +45,18 @@ type Krok =
   | { k: "hotovo"; domacnostId: string; nazev: string; kod: string; ikona: string };
 
 export default function Onboarding({
-  ulozeny: ulozenyPuvodni,
+  kosiky,
   kodZOdkazu,
+  chyba: chybaZvenku,
   onOtevrit,
-  onOdpojit,
 }: {
-  ulozeny: UlozenyKosik | null;
+  kosiky: KosikNaTelefonu[];
   kodZOdkazu: string | null;
+  chyba?: string;
   onOtevrit: (domacnostId: string) => void;
-  onOdpojit: () => Promise<void>;
 }) {
-  // Po odpojení košíku z telefonu už se uložený košík nenabízí.
-  const [odpojeno, setOdpojeno] = useState(false);
-  const ulozeny = odpojeno ? null : ulozenyPuvodni;
-  const pozvankaJinam =
-    !!ulozeny && !!kodZOdkazu && normalizujKod(kodZOdkazu) !== normalizujKod(ulozeny.kod);
-  const [krok, setKrok] = useState<Krok>(() =>
-    !ulozeny && kodZOdkazu ? { k: "kod" } : { k: "start" },
-  );
+  const maKosiky = kosiky.length > 0;
+  const [krok, setKrok] = useState<Krok>(() => (kodZOdkazu ? { k: "kod" } : { k: "start" }));
   const [kod, setKod] = useState(kodZOdkazu ? formatKod(kodZOdkazu) : "");
   const [jmeno, setJmeno] = useState("");
   const [nazevKosiku, setNazevKosiku] = useState("");
@@ -78,9 +71,8 @@ export default function Onboarding({
   // Potvrzení návratu pod existujícím jménem; duplicitni = napsal(a) jméno, které už v košíku je.
   const [navrat, setNavrat] = useState<{ clen: Clen; duplicitni: boolean } | null>(null);
   const [rada, setRada] = useState<string | null>(null);
-  const [potvrditJiny, setPotvrditJiny] = useState(false);
   const { tema, nastavit: nastavitTema } = useTema();
-  const [chyba, setChyba] = useState<string | null>(null);
+  const [chyba, setChyba] = useState<string | null>(chybaZvenku ?? null);
   const [pracuji, setPracuji] = useState(false);
   // Zakládání (5 kroků) a vstup kódem (3 kroky) jdou po jedné věci, s ukazatelem „Krok 2 z 5“ (D27).
   const [cast, setCast] = useState(0);
@@ -107,21 +99,21 @@ export default function Onboarding({
     else naCast(1);
   }
 
-  async function jinyKosik() {
-    setPotvrditJiny(false);
-    if (ulozeny) {
-      await onOdpojit();
-      setOdpojeno(true);
-    }
-    jdi({ k: "kod" });
-  }
-
   // Ověří kód košíku. Tiše = při psaní: když kód nesedí, nic nehlásí (člověk možná ještě píše).
   const overit = useCallback(async (zadany: string, tiche = false) => {
     if (overuji.current) return;
     overuji.current = true;
+    // Kód košíku, který už na telefonu je: rovnou ho otevřít.
+    const znamy = najitPodleKodu(zadany);
+    if (znamy) {
+      overuji.current = false;
+      onOtevrit(znamy.domacnostId);
+      return;
+    }
     setPracuji(true);
     setChybaKodu(null);
+    // Další košík potřebuje vlastní přihlášení; to stávající zůstane uložené (D30).
+    await uvolnitPrihlaseni();
     const chybaPrihlaseni = await zajistitPrihlaseni();
     if (chybaPrihlaseni) {
       overuji.current = false;
@@ -146,7 +138,7 @@ export default function Onboarding({
     setCast(0);
     setSmer("vpred");
     setKrok({ k: "kdo", kod: zadany, nazev: k.nazev, ikona: k.ikona ?? null, clenove: k.clenove });
-  }, []);
+  }, [onOtevrit]);
 
   function overitKod(e: React.FormEvent) {
     e.preventDefault();
@@ -172,10 +164,10 @@ export default function Onboarding({
 
   // Odkaz nebo QR s kódem: rovnou ověřit a přeskočit zadávání.
   useEffect(() => {
-    if (ulozenyPuvodni || !kodZOdkazu) return;
+    if (!kodZOdkazu) return;
     const t = setTimeout(() => overit(kodZOdkazu), 0);
     return () => clearTimeout(t);
-  }, [ulozenyPuvodni, kodZOdkazu, overit]);
+  }, [kodZOdkazu, overit]);
 
   async function vstoupit(e: React.FormEvent | null, puvodni?: Clen) {
     e?.preventDefault();
@@ -208,6 +200,8 @@ export default function Onboarding({
     e.preventDefault();
     setPracuji(true);
     setChyba(null);
+    // Další košík potřebuje vlastní přihlášení; to stávající zůstane uložené (D30).
+    await uvolnitPrihlaseni();
     const chybaPrihlaseni = await zajistitPrihlaseni();
     if (chybaPrihlaseni) {
       setPracuji(false);
@@ -245,14 +239,14 @@ export default function Onboarding({
     >
       {krok.k === "start" ? (
         <div className="relative z-[1] flex w-full max-w-sm flex-col items-center">
-          <Postavicky className={`w-full ${ulozeny ? "max-w-[260px]" : "max-w-[400px]"}`} />
+          <Postavicky className={`w-full ${maKosiky ? "max-w-[320px]" : "max-w-[400px]"}`} />
           <div className="mt-3 flex flex-col items-center text-center">
-            <Logo velke={!ulozeny} />
-            {!ulozeny && (
-              <p className="mt-3 max-w-[19rem] text-[1.05rem] leading-snug text-tlumena">
-                Aby se z obchodu nosilo všechno, pro co se šlo. Ne jen to, na co si kdo vzpomene.
-              </p>
-            )}
+            <Logo velke={!maKosiky} />
+            <p className="mt-3 max-w-[19rem] text-[1.05rem] leading-snug text-tlumena">
+              {maKosiky
+                ? "Potraviny už se těší. Do kterého košíku dneska?"
+                : "Aby se z obchodu nosilo všechno, pro co se šlo. Ne jen to, na co si kdo vzpomene."}
+            </p>
           </div>
         </div>
       ) : (
@@ -265,22 +259,46 @@ export default function Onboarding({
 
       <div
         key={`${krok.k}-${cast}`}
-        className={`relative z-[1] w-full max-w-sm ${krok.k === "start" ? (ulozeny ? "mt-5" : "mt-8") : "mt-4"} ${
+        className={`relative z-[1] w-full max-w-sm ${krok.k === "start" ? (maKosiky ? "mt-5" : "mt-8") : "mt-4"} ${
           smer === "vpred" ? "p-vpred" : smer === "zpet" ? "p-zpet" : ""
         }`}
       >
         {krok.k === "start" && (
           <div className="flex flex-col gap-3">
-            {ulozeny && <KartaKosiku kosik={ulozeny} onOtevrit={() => onOtevrit(ulozeny.domacnostId)} />}
-            {pozvankaJinam && (
-              <p className="rounded-2xl bg-akcent-svetle px-4 py-3 text-sm text-inkoust">
-                Máš pozvánku do jiného košíku (kód {formatKod(kodZOdkazu!)}).
-              </p>
-            )}
-            {ulozeny ? (
-              <button type="button" onClick={() => setPotvrditJiny(true)} className="py-2 text-sm font-semibold text-tlumena underline">
-                Připojit se k jinému košíku
+            {/* Košíky na tomhle telefonu (D30): klepnutí = otevřít */}
+            {kosiky.map((k) => (
+              <button
+                key={k.userId}
+                type="button"
+                onClick={() => onOtevrit(k.domacnostId)}
+                className="flex w-full items-center gap-3 rounded-3xl bg-povrch p-3.5 text-left shadow-vznos ring-1 ring-linka active:bg-povrch-2"
+              >
+                <KosikIkona id={k.ikona} className="h-14 w-14 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="nadpis-tecka block truncate text-xl font-extrabold tracking-tight">{k.nazev}</span>
+                  <span className="mt-1 flex items-center gap-1.5">
+                    <span className="flex -space-x-1.5">
+                      {k.clenove.slice(0, 5).map((c) => (
+                        <Postavicka key={c.user_id} id={c.postavicka} iniciala={c.iniciala} className="h-6 w-6 text-[10px] ring-2 ring-povrch" />
+                      ))}
+                    </span>
+                    <span className="truncate text-sm text-tlumena">{k.clenove.map((c) => c.jmeno).join(", ")}</span>
+                  </span>
+                </span>
+                <span className="text-2xl leading-none text-tlumena/60" aria-hidden>
+                  ›
+                </span>
               </button>
+            ))}
+            {maKosiky ? (
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                <Tlacitko varianta="vedlejsi" onClick={() => jdi({ k: "novy" })}>
+                  + Nový košík
+                </Tlacitko>
+                <Tlacitko varianta="vedlejsi" onClick={() => jdi({ k: "kod" })}>
+                  Mám kód
+                </Tlacitko>
+              </div>
             ) : (
               <>
                 <Tlacitko className="py-4 text-lg" onClick={() => jdi({ k: "novy" })}>
@@ -324,7 +342,7 @@ export default function Onboarding({
                 <p className="mt-2 text-sm text-tlumena">Kód ti pošle kdokoli z košíku. Najde ho v ⋯ nahoře v seznamu.</p>
               )}
               <Tlacitko type="submit" className="mt-4" disabled={pracuji || normalizujKod(kod).length < 6}>
-                {pracuji ? "Hledám košík…" : "Pokračovat"}
+                {pracuji ? "Hledám tvůj košík…" : "Pokračovat"}
               </Tlacitko>
               <div className="my-4 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-tlumena">
                 <span className="h-px flex-1 bg-linka" />
@@ -435,7 +453,7 @@ export default function Onboarding({
                 <p className="mt-1 text-sm text-tlumena">Jen pro tebe, ostatní v košíku můžou mít jiný. Změníš ho kdykoli v ⋯.</p>
                 <VyberTematu bezNadpisu vybrane={tema} onVyber={nastavitTema} />
                 <Tlacitko className="mt-6 py-4 text-lg" disabled={pracuji} onClick={() => vstoupit(null)}>
-                  {pracuji ? "Chvilku…" : "Vstoupit do košíku"}
+                  {pracuji ? "Otevírám košík…" : "Hurá do košíku"}
                 </Tlacitko>
               </>
             )}
@@ -559,7 +577,7 @@ export default function Onboarding({
               )}
 
               <Tlacitko type="submit" className="mt-6 py-4 text-lg" disabled={pracuji || !jmeno.trim()}>
-                {cast < 4 ? "Další" : pracuji ? "Zakládám…" : "Založit košík"}
+                {cast < 4 ? "Další" : pracuji ? "Pletu košík…" : "Uplést košík"}
               </Tlacitko>
             </form>
           </Karta>
@@ -571,7 +589,7 @@ export default function Onboarding({
               <Konfety />
               <KosikIkona id={krok.ikona} className="oslava mx-auto h-24 w-24" />
             </div>
-            <p className="mt-2 text-center text-2xl font-extrabold tracking-tight">Košík je připravený 🎉</p>
+            <p className="mt-2 text-center text-2xl font-extrabold tracking-tight">Košík je upletený 🎉</p>
             <p className="mt-2 text-center text-tlumena">
               Pošli ostatním odkaz. Otevřou ho, napíšou jméno a jsou v košíku s tebou.
             </p>
@@ -587,28 +605,11 @@ export default function Onboarding({
               </Tlacitko>
             </div>
             <Tlacitko className="mt-3 w-full py-4 text-lg" onClick={() => onOtevrit(krok.domacnostId)}>
-              Otevřít košík
+              Jdeme na to
             </Tlacitko>
             <p className="mt-3 text-center text-sm text-tlumena">Kód a pozvánku najdeš kdykoli v ⋯ nahoře v seznamu.</p>
             {qr && <QrPozvanka nazev={krok.nazev} kod={krok.kod} onZavrit={() => setQr(false)} />}
           </Karta>
-        )}
-
-        {potvrditJiny && ulozeny && (
-          <Potvrzeni
-            titulek="Připojit se k jinému košíku?"
-            text={
-              <>
-                Košík „{ulozeny.nazev}“ z tohoto telefonu odpojíme. Kdykoli se do něj vrátíš kódem{" "}
-                <strong className="text-inkoust">{formatKod(ulozeny.kod)}</strong>.
-              </>
-            }
-            potvrdit="Odpojit a zadat nový kód"
-            onPotvrdit={jinyKosik}
-            onZrusit={() => setPotvrditJiny(false)}
-          >
-            <KosikIkona id={ulozeny.ikona} className="mb-2 h-14 w-14" />
-          </Potvrzeni>
         )}
 
         {chyba && <p className="mt-3 text-center text-sm text-chyba">{chyba}</p>}
