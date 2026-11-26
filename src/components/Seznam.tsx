@@ -19,6 +19,7 @@ import { hledatVKatalogu, najdiVKatalogu } from "@/lib/katalog";
 import { normalizuj, sVelkym } from "@/lib/text";
 import { formatKod, sdiletPozvanku } from "@/lib/kosik";
 import { kdyPridano } from "@/lib/cas";
+import { nactiZobrazeni, ulozZobrazeni, type Zobrazeni } from "@/lib/zobrazeni";
 
 export default function Seznam({
   userId,
@@ -70,13 +71,10 @@ export default function Seznam({
   const [pripojeno, setPripojeno] = useState(true);
   const [potvrditOdpojeni, setPotvrditOdpojeni] = useState(false);
   const [oblibene, setOblibene] = useState<{ id: string; nazev: string }[]>([]);
-  const [ukazOblibene, setUkazOblibene] = useState(() => {
-    try {
-      return localStorage.getItem("idoslo-oblibene-v-seznamu") !== "0";
-    } catch {
-      return true;
-    }
-  });
+  // Co člověk chce v seznamu vidět (D23): výchozí minimum, zbytek si zapne v ⋯.
+  const [zobrazeni, setZobrazeni] = useState<Zobrazeni>(nactiZobrazeni);
+  // Oblíbené vyjedou po klepnutí na srdíčko (nebo jsou pořád, když si to člověk zapne).
+  const [oblibeneOtevrene, setOblibeneOtevrene] = useState(() => nactiZobrazeni().oblibene);
   const klavesnice = useKlavesnice();
   const vstup = useRef<HTMLInputElement>(null);
 
@@ -271,12 +269,11 @@ export default function Seznam({
     }
   }
 
-  function prepnoutOblibene() {
-    const nove = !ukazOblibene;
-    setUkazOblibene(nove);
-    try {
-      localStorage.setItem("idoslo-oblibene-v-seznamu", nove ? "1" : "0");
-    } catch {}
+  function prepnoutZobrazeni(klic: keyof Zobrazeni) {
+    const nove = { ...zobrazeni, [klic]: !zobrazeni[klic] };
+    setZobrazeni(nove);
+    ulozZobrazeni(nove);
+    if (klic === "oblibene") setOblibeneOtevrene(nove.oblibene);
   }
 
   async function nastavitStav(p: Polozka, doKosiku: boolean) {
@@ -477,6 +474,8 @@ export default function Seznam({
                       key={p.id}
                       p={p}
                       kdo={clen(p.pridal)}
+                      ukazAutora={zobrazeni.autor}
+                      ukazObrazek={zobrazeni.obrazky}
                       onPrepnout={() => prepnout(p)}
                       onSmazat={() => smazat(p)}
                       onDetail={() => setDetail(p)}
@@ -490,20 +489,29 @@ export default function Seznam({
 
         {vKosiku.length > 0 && (
           <div className="mt-8">
-            <button
-              type="button"
-              onClick={prepnoutKoupeno}
-              aria-expanded={koupenoRozbalene}
-              className="mb-2 flex w-full items-center gap-2 px-1 text-xs font-extrabold uppercase tracking-wider text-tlumena"
-            >
-              ✓ Koupeno ({vKosiku.length})
-              {uklid && uklid !== "rucne" && (
-                <span className="font-semibold normal-case tracking-normal text-tlumena/70">· zmizí {POPIS_UKLIDU[uklid]}</span>
-              )}
-              <span className={`ml-auto text-base transition-transform ${koupenoRozbalene ? "" : "-rotate-90"}`} aria-hidden>
-                ▾
-              </span>
-            </button>
+            <div className="mb-2 flex items-center gap-2 px-1">
+              <button
+                type="button"
+                onClick={prepnoutKoupeno}
+                aria-expanded={koupenoRozbalene}
+                className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-xs font-extrabold uppercase tracking-wider text-tlumena"
+              >
+                <span className={`text-base transition-transform ${koupenoRozbalene ? "" : "-rotate-90"}`} aria-hidden>
+                  ▾
+                </span>
+                <span className="shrink-0">Koupeno ({vKosiku.length})</span>
+                {uklid && uklid !== "rucne" && (
+                  <span className="truncate font-semibold normal-case tracking-normal text-tlumena/70">· zmizí {POPIS_UKLIDU[uklid]}</span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={nakoupeno}
+                className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-akcent active:bg-akcent-svetle"
+              >
+                Uzavřít nákup
+              </button>
+            </div>
             {koupenoRozbalene && (
               <ul className="divide-y divide-linka overflow-hidden rounded-2xl bg-povrch/60 ring-1 ring-linka">
                 {vKosiku.map((p) => (
@@ -511,6 +519,8 @@ export default function Seznam({
                     key={p.id}
                     p={p}
                     kdo={clen(p.odskrtl)}
+                    ukazAutora={zobrazeni.autor}
+                    ukazObrazek={zobrazeni.obrazky}
                     onPrepnout={() => prepnout(p)}
                     onSmazat={() => smazat(p)}
                     onDetail={() => setDetail(p)}
@@ -550,12 +560,12 @@ export default function Seznam({
           userId={userId}
           naSeznamu={koupit.map((p) => p.nazev)}
           uklid={uklid}
-          ukazOblibene={ukazOblibene}
+          zobrazeni={zobrazeni}
           onDomacnost={(z) => setDomacnost((d) => (d ? { ...d, ...z } : d))}
           onClenove={nactiClenove}
           onPridat={(n) => pridatNazev(n)}
           onUklid={nastavitUklid}
-          onPrepnoutOblibene={prepnoutOblibene}
+          onZobrazeni={prepnoutZobrazeni}
           onUvod={() => {
             setPanel(false);
             onUvod();
@@ -637,7 +647,7 @@ export default function Seznam({
               )}
             </div>
           )}
-          {vKosiku.length > 0 && !text && (
+          {zobrazeni.lista && vKosiku.length > 0 && !text && (
             <div className="mb-2 flex items-center gap-3 rounded-2xl bg-akcent-svetle py-2 pr-2 pl-4">
               <span className="min-w-0 flex-1 text-sm font-bold text-akcent">
                 ✓ Koupeno {vKosiku.length} z {vKosiku.length + koupit.length}
@@ -673,8 +683,12 @@ export default function Seznam({
               })}
             </div>
           ) : (
-            ukazOblibene &&
-            oblibene.length > 0 && (
+            oblibeneOtevrene &&
+            (oblibene.length === 0 ? (
+              <p className="px-1 pb-2 text-sm text-tlumena">
+                Zatím žádné oblíbené. Přidáš je na úvodní obrazovce košíku (⋯ → Úvodní obrazovka).
+              </p>
+            ) : (
               <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2">
                 {oblibene.map((o) => {
                   const uz = naSeznamu(o.nazev);
@@ -700,23 +714,24 @@ export default function Seznam({
                   );
                 })}
               </div>
-            )
+            ))
           )}
           <form
             onSubmit={pridat}
             className="flex items-center gap-2 rounded-2xl bg-povrch p-1.5 shadow-vznos ring-1 ring-linka focus-within:ring-2 focus-within:ring-akcent/40"
           >
-            {oblibene.length > 0 && (
-              <button
-                type="button"
-                onClick={prepnoutOblibene}
-                aria-label={ukazOblibene ? "Skrýt oblíbené" : "Ukázat oblíbené"}
-                aria-pressed={ukazOblibene}
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl ${ukazOblibene ? "bg-akcent-svetle" : "bg-povrch-2 grayscale"}`}
-              >
-                <span className="ikona-emoji">⭐</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setOblibeneOtevrene((o) => !o)}
+              aria-label={oblibeneOtevrene ? "Skrýt oblíbené" : "Ukázat oblíbené"}
+              aria-pressed={oblibeneOtevrene}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                oblibeneOtevrene ? "bg-akcent-svetle text-akcent" : "text-tlumena active:bg-povrch-2"
+              }`}
+            >
+              <Srdicko plne={oblibeneOtevrene} />
+            </button>
             <input
               ref={vstup}
               value={text}
@@ -757,4 +772,19 @@ function useKlavesnice(): number {
     };
   }, []);
   return vyska;
+}
+
+// Srdíčko u pole: obrys = oblíbené schované, plné = vyjeté.
+function Srdicko({ plne }: { plne: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
+      <path
+        d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"
+        fill={plne ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }

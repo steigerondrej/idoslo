@@ -74,7 +74,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
   },
   {
     titulek: "Oblíbené jedním ťuknutím",
-    text: "Co kupuješ pořád, máš nad polem v oblíbených. Ťukneš a je to na seznamu.",
+    text: "Co kupuješ pořád, máš pod srdíčkem vedle pole. Ťukneš na srdíčko, pak na věc a je to na seznamu.",
     ukazka: () => (
       <Telefon>
         <div className="flex h-full flex-col justify-center">

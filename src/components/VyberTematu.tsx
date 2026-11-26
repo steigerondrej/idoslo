@@ -22,11 +22,11 @@ export default function VyberTematu({ vybrane, onVyber }: { vybrane: TemaId; onV
           >
             <span className="flex items-center gap-1.5 rounded-xl bg-povrch px-2 py-1.5 ring-1 ring-linka">
               <span className="ikona-emoji text-base leading-none">🥛</span>
-              <span className="truncate text-xs font-semibold">Mléko</span>
+              <span className="h-1.5 flex-1 rounded-full bg-linka" />
               <span className="ml-auto h-3.5 w-3.5 shrink-0 rounded-full bg-akcent" />
             </span>
             <span className="nadpis-tecka mt-2 block truncate text-sm font-extrabold">{t.nazev}</span>
-            <span className="block truncate text-[11px] text-tlumena">{t.popis}</span>
+            <span className="block text-[11px] leading-tight text-tlumena">{t.popis}</span>
             {vybrane === t.id && (
               <span className="tlacitko absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-akcent text-[10px] font-bold text-na-akcentu">
                 ✓

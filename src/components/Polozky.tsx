@@ -15,12 +15,16 @@ const PRAH = 90; // kolik pixelů táhnout, než se akce provede
 export function Radek({
   p,
   kdo,
+  ukazAutora = false,
+  ukazObrazek = true,
   onPrepnout,
   onSmazat,
   onDetail,
 }: {
   p: Polozka;
   kdo: Clen | undefined;
+  ukazAutora?: boolean;
+  ukazObrazek?: boolean;
   onPrepnout: () => void;
   onSmazat: () => void;
   onDetail: () => void;
@@ -114,17 +118,20 @@ export function Radek({
         >
           {vKosiku && "✓"}
         </button>
-        <button
-          type="button"
-          onClick={klik(onDetail)}
-          aria-label={`Upravit ${p.nazev}`}
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-povrch-2 text-2xl leading-none active:scale-95 ${
-            vKosiku ? "opacity-40 grayscale" : ""
-          }`}
-        >
-          <EmojiPolozky nazev={p.nazev} kategorie={p.kategorie} />
-        </button>
-        <button type="button" onClick={klik(onPrepnout)} className="min-w-0 flex-1 py-1 text-left">
+        {ukazObrazek && (
+          <button
+            type="button"
+            onClick={klik(onDetail)}
+            aria-label={`Upravit ${p.nazev}`}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-povrch-2 text-2xl leading-none active:scale-95 ${
+              vKosiku ? "opacity-40 grayscale" : ""
+            }`}
+          >
+            <EmojiPolozky nazev={p.nazev} kategorie={p.kategorie} />
+          </button>
+        )}
+        {/* Bez obrázku otevírá detail klepnutí na název (jako v Připomínkách), jinak název odškrtává. */}
+        <button type="button" onClick={klik(ukazObrazek ? onPrepnout : onDetail)} className="min-w-0 flex-1 py-1 text-left">
           <span className={`block truncate text-base font-semibold ${vKosiku ? "font-normal text-tlumena line-through" : ""}`}>
             {p.nazev}
           </span>
@@ -136,7 +143,7 @@ export function Radek({
             </span>
           )}
         </button>
-        {kdo && <Postavicka id={kdo.postavicka} iniciala={kdo.iniciala} className="h-8 w-8 shrink-0 text-xs" />}
+        {ukazAutora && kdo && <Postavicka id={kdo.postavicka} iniciala={kdo.iniciala} className="h-8 w-8 shrink-0 text-xs" />}
       </div>
     </li>
   );

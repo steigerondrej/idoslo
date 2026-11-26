@@ -13,6 +13,7 @@ import { KodKosiku, QrPozvanka } from "./Pozvanka";
 import { Potvrzeni } from "./ui";
 import VyberTematu from "./VyberTematu";
 import { useTema } from "@/lib/tema";
+import { MOZNOSTI_ZOBRAZENI, type Zobrazeni } from "@/lib/zobrazeni";
 
 // Panel Košík: všechno o košíku na jednom místě (místo malého menu).
 
@@ -53,12 +54,12 @@ export default function PanelKosiku({
   userId,
   naSeznamu,
   uklid,
-  ukazOblibene,
+  zobrazeni,
   onDomacnost,
   onClenove,
   onPridat,
   onUklid,
-  onPrepnoutOblibene,
+  onZobrazeni,
   onUvod,
   onOdpojit,
   onNavod,
@@ -70,12 +71,12 @@ export default function PanelKosiku({
   userId: string;
   naSeznamu: string[];
   uklid: string | null;
-  ukazOblibene: boolean;
+  zobrazeni: Zobrazeni;
   onDomacnost: (zmena: Partial<Domacnost>) => void;
   onClenove: () => void;
   onPridat: (nazev: string) => void;
   onUklid: (hodnota: string) => void;
-  onPrepnoutOblibene: () => void;
+  onZobrazeni: (klic: keyof Zobrazeni) => void;
   onUvod: () => void;
   onOdpojit: () => void;
   onNavod: () => void;
@@ -295,6 +296,14 @@ export default function PanelKosiku({
           <VyberTematu vybrane={tema} onVyber={nastavitTema} />
         </Sekce>
 
+        {/* Co vidět v seznamu (D23): výchozí minimum, jen pro tenhle telefon */}
+        <Sekce nadpis="Co vidět v seznamu">
+          <p className="mb-1 text-xs text-tlumena">Jen na tomhle telefonu.</p>
+          {MOZNOSTI_ZOBRAZENI.map((m) => (
+            <Prepinac key={m.klic} zapnuto={zobrazeni[m.klic]} onZmena={() => onZobrazeni(m.klic)} popis={m.popis} />
+          ))}
+        </Sekce>
+
         {/* Často kupujete a historie */}
         <Sekce nadpis="Co kupujeme">
           {historie === null ? (
@@ -369,7 +378,6 @@ export default function PanelKosiku({
             </>
           )}
           <Prepinac zapnuto={rovnou} onZmena={prepnoutRovnou} popis="Po spuštění rovnou otevřít seznam" />
-          <Prepinac zapnuto={ukazOblibene} onZmena={onPrepnoutOblibene} popis="Oblíbené nad polem Co došlo?" />
           <button type="button" onClick={() => setNovyKod(true)} className="mt-3 w-full rounded-2xl bg-povrch-2 py-3 text-sm font-bold active:bg-linka">
             Vyměnit kód košíku
           </button>
