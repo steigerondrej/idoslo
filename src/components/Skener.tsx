@@ -84,7 +84,7 @@ export default function Skener({ onKod, onZavrit }: { onKod: (kod: string) => vo
   }, [onKod]);
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-black">
+    <div className="p-obrazovka fixed inset-0 z-30 flex flex-col bg-black">
       <video ref={video} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
       {/* rámeček, kam namířit */}
       <div className="relative flex flex-1 items-center justify-center">

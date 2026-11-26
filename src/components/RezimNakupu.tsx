@@ -8,6 +8,8 @@ import type { Polozka } from "@/lib/typy";
 import type { Zobrazeni } from "@/lib/zobrazeni";
 import KosikIkona from "./KosikIkona";
 import { Konfety } from "./Pozvanka";
+import { SpodniOkno } from "./ui";
+import { useOdchod } from "@/lib/pohyb";
 
 // Režim nákupu: celá obrazovka velkých ikon. Ťuknutí = věc odletí do košíku dole.
 // Velikost ikon se přizpůsobí počtu věcí, aby se ideálně vešly na obrazovku bez posouvání.
@@ -69,6 +71,10 @@ export default function RezimNakupu({
   const [lety, setLety] = useState<Let[]>([]);
   const [houpani, setHoupani] = useState(0);
   const [ukazKosik, setUkazKosik] = useState(false);
+  // Celá obrazovka vyjede zespodu a při Hotovo/Uzavřít zajede dolů (D28).
+  const { odejit, data } = useOdchod(260);
+  const kosikOkno = useOdchod();
+  const zavritKosik = () => kosikOkno.odejit(() => setUkazKosik(false));
 
   useLayoutEffect(() => {
     const el = plocha.current;
@@ -112,7 +118,7 @@ export default function RezimNakupu({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-pozadi pt-[max(env(safe-area-inset-top),0.75rem)]">
+    <div {...data} className="p-obrazovka fixed inset-0 z-40 flex flex-col bg-pozadi pt-[max(env(safe-area-inset-top),0.75rem)]">
       {/* horní lišta */}
       {/* Název uprostřed, Hotovo vpravo (počítadlo vlevo jen když si ho člověk zapne) */}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 pb-2">
@@ -126,7 +132,7 @@ export default function RezimNakupu({
         <p className="nadpis-tecka max-w-[50vw] truncate text-center text-lg font-extrabold">{nazev}</p>
         <button
           type="button"
-          onClick={onZavrit}
+          onClick={() => odejit(onZavrit)}
           className="justify-self-end rounded-full px-2 py-2 text-base font-bold text-akcent active:bg-akcent-svetle"
         >
           Hotovo
@@ -146,7 +152,7 @@ export default function RezimNakupu({
             {vKosiku.length > 0 && (
               <button
                 type="button"
-                onClick={onUzavrit}
+                onClick={() => odejit(onUzavrit)}
                 className="tlacitko mt-6 rounded-2xl bg-akcent px-8 py-4 text-lg font-bold text-na-akcentu shadow-vznos active:bg-akcent-tmave"
               >
                 Uzavřít nákup
@@ -215,7 +221,7 @@ export default function RezimNakupu({
           )}
         </button>
         {vKosiku.length > 0 && koupit.length > 0 && (
-          <button type="button" onClick={onUzavrit} className="rounded-2xl bg-povrch-2 px-4 py-3 text-sm font-bold active:bg-linka">
+          <button type="button" onClick={() => odejit(onUzavrit)} className="rounded-2xl bg-povrch-2 px-4 py-3 text-sm font-bold active:bg-linka">
             Uzavřít nákup
           </button>
         )}
@@ -247,9 +253,8 @@ export default function RezimNakupu({
 
       {/* co je v košíku: ťuknutím vrátit */}
       {ukazKosik && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-inkoust/40" onClick={() => setUkazKosik(false)}>
+        <SpodniOkno odchazi={kosikOkno.odchazi} onPozadi={zavritKosik} z="z-50">
           <div
-            onClick={(e) => e.stopPropagation()}
             className="max-h-[70dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-povrch p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)]"
           >
             <p className="text-xl font-extrabold">V košíku ({vKosiku.length})</p>
@@ -268,11 +273,11 @@ export default function RezimNakupu({
               ))}
               {vKosiku.length === 0 && <p className="text-tlumena">Zatím nic.</p>}
             </div>
-            <button type="button" onClick={() => setUkazKosik(false)} className="mt-5 w-full rounded-2xl bg-povrch-2 py-3 font-bold">
+            <button type="button" onClick={zavritKosik} className="mt-5 w-full rounded-2xl bg-povrch-2 py-3 font-bold">
               Zavřít
             </button>
           </div>
-        </div>
+        </SpodniOkno>
       )}
     </div>
   );

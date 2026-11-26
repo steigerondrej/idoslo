@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTema } from "@/lib/tema";
 
 // Kreslené potraviny jako postavičky na úvodní obrazovce. Čisté SVG, žádné obrázky ke stažení.
@@ -75,46 +75,64 @@ function Oblicej({
   );
 }
 
+// Postavičky naskočí jen při prvním zobrazení na stránce; při dalším (třeba další krok úvodu)
+// už stojí na místě a jen se pohupují. Nic nemizí a neobjevuje se znovu (D28).
+let naskoceno = false;
+
+// Střed nohou každé postavičky (v jednotkách obrázku 360 × 200): odtud se odrážejí a pohupují.
+const STRED_X = [44, 110, 180, 252, 322];
+
 function Hup({
   children,
   i,
-  skace,
+  skoku,
+  naskok,
+  vyska,
   onTuk,
 }: {
   children: React.ReactNode;
   i: number;
-  skace: boolean;
+  skoku: number;
+  naskok: boolean;
+  vyska: number;
   onTuk: () => void;
 }) {
-  // Naskočení postupně zleva, pak nekonečné pohupování posunuté pro každou postavičku.
-  const naskok = 0.15 + i * 0.13;
+  // Tři vrstvy nad sebou: naskočení (jednou) → pohupování (pořád) → skok po ťuknutí.
+  // Každá postavička je vlastní vrstva, telefon ji posouvá grafickým čipem, takže pohyb je plynulý.
+  const puvod = `${((STRED_X[i] / 360) * 100).toFixed(1)}% ${((176 / vyska) * 100).toFixed(1)}%`;
+  const vrstva = "pointer-events-none absolute inset-0 will-change-transform";
   return (
-    <g
-      className={skace ? "postavicka-skok" : "postavicka"}
-      style={skace ? undefined : { animationDelay: `${naskok}s, ${naskok + 0.8 + i * 0.35}s` }}
-      onPointerDown={onTuk}
-      cursor="pointer"
-    >
-      {children}
-    </g>
+    <div className={`${vrstva} ${naskok ? "postava-naskok" : ""}`} style={{ transformOrigin: puvod, animationDelay: `${0.15 + i * 0.13}s` }}>
+      <div className={`${vrstva} postava-hup`} style={{ transformOrigin: puvod, animationDelay: `${-i * 0.55}s` }}>
+        <div key={skoku} className={`${vrstva} ${skoku ? "postava-skok" : ""}`} style={{ transformOrigin: puvod }}>
+          <svg viewBox={`0 0 360 ${vyska}`} className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+            <g onPointerDown={onTuk} style={{ pointerEvents: "visiblePainted", cursor: "pointer" }}>
+              {children}
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
   );
 }
 
 export default function Postavicky({ className = "" }: { className?: string }) {
-  const [skace, setSkace] = useState<number | null>(null);
-  const tuk = (i: number) => () => {
-    setSkace(i);
-    setTimeout(() => setSkace((s) => (s === i ? null : s)), 650);
-  };
-  const h = (i: number) => ({ i, skace: skace === i, onTuk: tuk(i) });
+  const [skoky, setSkoky] = useState([0, 0, 0, 0, 0]);
+  const [naskok] = useState(() => !naskoceno);
+  useEffect(() => {
+    naskoceno = true;
+  }, []);
+  const tuk = (i: number) => () => setSkoky((s) => s.map((n, j) => (j === i ? n + 1 : n)));
   const { tema } = useTema();
   const hrdina = tema === "hrdina";
+  const vyska = hrdina ? 222 : 200;
+  const h = (i: number) => ({ i, skoku: skoky[i], naskok, vyska, onTuk: tuk(i) });
   const O = { stroke: "#111", strokeWidth: 2, strokeLinejoin: "round" as const };
 
   return (
-    <svg
-      viewBox={hrdina ? "0 0 360 222" : "0 0 360 200"}
-      className={`kresba ${className}`}
+    <div
+      className={`kresba relative select-none ${className}`}
+      style={{ aspectRatio: `360 / ${vyska}` }}
       role="img"
       aria-label={
         hrdina
@@ -122,13 +140,15 @@ export default function Postavicky({ className = "" }: { className?: string }) {
           : "Kreslené potraviny: mrkev, rajče, mléko, chleba a avokádo"
       }
     >
+      {/* podklad, stíny a jména hrdinů: jeden nehybný obrázek pod postavičkami */}
+      <svg viewBox={`0 0 360 ${vyska}`} className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
       {/* podklad: obláček, u hrdinů komiksový výbuch */}
       {hrdina ? (
-        <polygon points={VYBUCH} className="fill-akcent-svetle podklad-vstup" stroke="#111" strokeWidth="3" strokeLinejoin="round" />
+        <polygon points={VYBUCH} className={`fill-akcent-svetle ${naskok ? "podklad-vstup" : ""}`} stroke="#111" strokeWidth="3" strokeLinejoin="round" />
       ) : (
         <path
           d="M20 150 C10 95 60 40 130 48 C175 20 250 25 290 55 C345 70 360 120 340 160 C320 196 60 200 20 150Z"
-          className="fill-akcent-svetle podklad-vstup"
+          className={`fill-akcent-svetle ${naskok ? "podklad-vstup" : ""}`}
         />
       )}
       {/* stíny */}
@@ -139,6 +159,26 @@ export default function Postavicky({ className = "" }: { className?: string }) {
         <ellipse cx="252" cy="178" rx="31" ry="5" />
         <ellipse cx="322" cy="178" rx="24" ry="5" />
       </g>
+      {/* jména hrdinů */}
+      {hrdina && (
+        <g
+          fontFamily="var(--font-bangers)"
+          fontSize="10"
+          textAnchor="middle"
+          fill="#111"
+          stroke="#fff3d1"
+          strokeWidth="3"
+          paintOrder="stroke"
+          letterSpacing="0.3"
+        >
+          <text x="40" y="216">KPT. MRKEV</text>
+          <text x="110" y="216">SILNÉ RAJČE</text>
+          <text x="180" y="216">MLÉKO ROBOT</text>
+          <text x="252" y="216">CHLEBA BLESK</text>
+          <text x="324" y="216">STRÁŽKYNĚ</text>
+        </g>
+      )}
+      </svg>
 
       {/* mrkev */}
       <Hup {...h(0)}>
@@ -224,26 +264,7 @@ export default function Postavicky({ className = "" }: { className?: string }) {
         )}
       </Hup>
 
-      {/* jména hrdinů */}
-      {hrdina && (
-        <g
-          fontFamily="var(--font-bangers)"
-          fontSize="10"
-          textAnchor="middle"
-          fill="#111"
-          stroke="#fff3d1"
-          strokeWidth="3"
-          paintOrder="stroke"
-          letterSpacing="0.3"
-        >
-          <text x="40" y="216">KPT. MRKEV</text>
-          <text x="110" y="216">SILNÉ RAJČE</text>
-          <text x="180" y="216">MLÉKO ROBOT</text>
-          <text x="252" y="216">CHLEBA BLESK</text>
-          <text x="324" y="216">STRÁŽKYNĚ</text>
-        </g>
-      )}
-    </svg>
+    </div>
   );
 }
 

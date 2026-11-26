@@ -11,7 +11,8 @@ import { KLIC_OTEVIRAT_ROVNOU } from "./KartaKosiku";
 import KosikIkona, { IKONY_KOSIKU } from "./KosikIkona";
 import Postavicka, { VyberPostavicky } from "./Postavicka";
 import { KodKosiku, QrPozvanka } from "./Pozvanka";
-import { Potvrzeni } from "./ui";
+import { Potvrzeni, Rozbalit } from "./ui";
+import { useOdchod } from "@/lib/pohyb";
 import VyberTematu from "./VyberTematu";
 import { useTema } from "@/lib/tema";
 import { MOZNOSTI_ZOBRAZENI, type Zobrazeni } from "@/lib/zobrazeni";
@@ -78,7 +79,7 @@ function Radek({
   sipka?: boolean;
 }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-povrch-2">
+    <button type="button" onClick={onClick} className="bez-stisku flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-povrch-2">
       <span className={`min-w-0 flex-1 truncate font-semibold ${cervene ? "text-chyba" : ""}`}>{popis}</span>
       {hodnota && <span className="max-w-[45%] truncate text-tlumena">{hodnota}</span>}
       {sipka && (
@@ -132,6 +133,14 @@ export default function PanelKosiku({
   const ja = clenove.find((c) => c.user_id === userId);
   const { tema, nastavit: nastavitTema } = useTema();
   const [stranka, setStranka] = useState<Stranka>("hlavni");
+  // Podstránka přijede zprava, Zpět vrací zleva; celý panel vyjede zespodu a zajede dolů (D28).
+  const [smer, setSmer] = useState<"vpred" | "zpet" | null>(null);
+  const { odejit, data } = useOdchod(260);
+  const jdiNa = (s: Stranka) => {
+    setSmer(s === "hlavni" ? "zpet" : "vpred");
+    setStranka(s);
+  };
+  const zavrit = () => odejit(onZavrit);
   const [jmeno, setJmeno] = useState(ja?.jmeno ?? "");
   const [nazev, setNazev] = useState(domacnost.nazev);
   const [vyberIkony, setVyberIkony] = useState(false);
@@ -262,13 +271,13 @@ export default function PanelKosiku({
   const nazevTematu = { levandule: "Levandule", klid: "Klid", hrdina: "Superhrdina" }[tema];
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-pozadi">
+    <div {...data} className="p-obrazovka fixed inset-0 z-40 overflow-x-hidden overflow-y-auto bg-pozadi">
       <div className="mx-auto max-w-lg px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),2rem)]">
         {/* Hlavička: na podstránce Zpět vlevo, Hotovo vždy vpravo */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <div>
             {stranka !== "hlavni" && (
-              <button type="button" onClick={() => setStranka("hlavni")} className="-ml-2 rounded-full px-2 py-2 font-bold text-akcent active:bg-akcent-svetle">
+              <button type="button" onClick={() => jdiNa("hlavni")} className="-ml-2 rounded-full px-2 py-2 font-bold text-akcent active:bg-akcent-svetle">
                 ‹ Košík
               </button>
             )}
@@ -276,11 +285,12 @@ export default function PanelKosiku({
           <h2 className={`nadpis-tecka truncate text-center font-extrabold tracking-tight ${stranka === "hlavni" ? "text-2xl" : "text-lg"}`}>
             {stranka === "hlavni" ? "" : NAZVY_STRANEK[stranka]}
           </h2>
-          <button type="button" onClick={onZavrit} className="justify-self-end rounded-full px-2 py-2 font-bold text-akcent active:bg-akcent-svetle">
+          <button type="button" onClick={zavrit} className="justify-self-end rounded-full px-2 py-2 font-bold text-akcent active:bg-akcent-svetle">
             Hotovo
           </button>
         </div>
 
+        <div key={stranka} className={smer === "vpred" ? "p-vpred" : smer === "zpet" ? "p-zpet" : ""}>
         {stranka === "hlavni" && (
           <>
             {/* Košík: obrázek, název, kód a pozvání */}
@@ -300,7 +310,7 @@ export default function PanelKosiku({
                   className="min-w-0 flex-1 rounded-xl bg-transparent px-2 py-1.5 text-2xl font-extrabold outline-none focus:bg-povrch-2"
                 />
               </div>
-              {vyberIkony && (
+              <Rozbalit otevreno={vyberIkony}>
                 <div className="mt-3 grid grid-cols-5 gap-2">
                   {IKONY_KOSIKU.map((i) => (
                     <button
@@ -314,7 +324,7 @@ export default function PanelKosiku({
                     </button>
                   ))}
                 </div>
-              )}
+              </Rozbalit>
               <div className="mt-3">
                 <KodKosiku kod={domacnost.kod_pozvanky} />
               </div>
@@ -333,12 +343,12 @@ export default function PanelKosiku({
             </section>
 
             <Skupina>
-              <Radek popis="Lidé" hodnota={String(clenove.length)} onClick={() => setStranka("lide")} />
-              <Radek popis="Já a vzhled" hodnota={`${ja?.jmeno ?? ""} · ${nazevTematu}`} onClick={() => setStranka("ja")} />
-              <Radek popis="Co vidět" onClick={() => setStranka("co-videt")} />
-              <Radek popis="Oblíbené" hodnota={String(oblibene.length)} onClick={() => setStranka("oblibene")} />
-              <Radek popis="Historie nákupů" onClick={() => setStranka("historie")} />
-              {uklid && <Radek popis="Koupené mazat" hodnota={POPIS_UKLIDU[uklid]} onClick={() => setStranka("mazani")} />}
+              <Radek popis="Lidé" hodnota={String(clenove.length)} onClick={() => jdiNa("lide")} />
+              <Radek popis="Já a vzhled" hodnota={`${ja?.jmeno ?? ""} · ${nazevTematu}`} onClick={() => jdiNa("ja")} />
+              <Radek popis="Co vidět" onClick={() => jdiNa("co-videt")} />
+              <Radek popis="Oblíbené" hodnota={String(oblibene.length)} onClick={() => jdiNa("oblibene")} />
+              <Radek popis="Historie nákupů" onClick={() => jdiNa("historie")} />
+              {uklid && <Radek popis="Koupené mazat" hodnota={POPIS_UKLIDU[uklid]} onClick={() => jdiNa("mazani")} />}
             </Skupina>
 
             <Skupina>
@@ -506,6 +516,7 @@ export default function PanelKosiku({
             ))}
           </Skupina>
         )}
+        </div>
       </div>
 
       {qr && <QrPozvanka nazev={domacnost.nazev} kod={domacnost.kod_pozvanky} onZavrit={() => setQr(false)} />}

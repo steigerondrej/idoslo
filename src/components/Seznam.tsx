@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { barvaKategorie, nazevKategorie, poradiKategorie } from "@/lib/kategorie";
 import type { Clen, Domacnost, Polozka } from "@/lib/typy";
-import { Potvrzeni } from "./ui";
+import { Potvrzeni, Rozbalit } from "./ui";
 import KosikIkona from "./KosikIkona";
 import { DetailPolozky, Radek } from "./Polozky";
 import RezimNakupu from "./RezimNakupu";
@@ -38,7 +38,10 @@ export default function Seznam({
   const [seznamId, setSeznamId] = useState<string | null>(null);
   const [polozky, setPolozky] = useState<Polozka[]>([]);
   const [text, setText] = useState("");
-  const [zprava, setZprava] = useState<{ text: string; akce?: { popis: string; fn: () => void } } | null>(null);
+  const [zprava, setZprava] = useState<{ id: number; text: string; akce?: { popis: string; fn: () => void }; pryc?: boolean } | null>(null);
+  const zpravaId = useRef(0);
+  // Řádky, které právě odcházejí ze seznamu (odškrtnuté nebo smazané) a plynule se sbalují (D28).
+  const [odchody, setOdchody] = useState<Record<string, "fajfka" | "sbaleni" | "maze">>({});
   const [detail, setDetail] = useState<Polozka | null>(null);
   const [sbalene, setSbalene] = useState<string[]>(() => {
     try {
@@ -222,11 +225,15 @@ export default function Seznam({
     return [...mapa.entries()].sort((a, b) => poradiKategorie(a[0]) - poradiKategorie(b[0]));
   }, [koupit]);
 
+  // Hláška dole: vyjede, chvíli zůstane a plynule zmizí.
   function ukaz(text: string, akce?: { popis: string; fn: () => void }) {
-    const z = { text, akce };
-    setZprava(z);
-    setTimeout(() => setZprava((s) => (s === z ? null : s)), akce ? 5000 : 3500);
+    const id = ++zpravaId.current;
+    const doba = akce ? 5000 : 3500;
+    setZprava({ id, text, akce });
+    setTimeout(() => setZprava((s) => (s?.id === id ? { ...s, pryc: true } : s)), doba);
+    setTimeout(() => setZprava((s) => (s?.id === id ? null : s)), doba + 200);
   }
+
 
   // Výška hlavičky, aby se nadpisy kategorií lepily těsně pod ni.
   useEffect(() => {
@@ -353,14 +360,14 @@ export default function Seznam({
     if (klic === "oblibene") setOblibeneOtevrene(nove.oblibene);
   }
 
-  async function nastavitStav(p: Polozka, doKosiku: boolean) {
+  async function nastavitStav(p: Polozka, doKosiku: boolean, vybuch = true) {
     const zmena = {
       stav: doKosiku ? ("v_kosiku" as const) : ("koupit" as const),
       odskrtl: doKosiku ? userId : null,
       odskrtnuto: doKosiku ? new Date().toISOString() : null,
     };
     setPolozky((vse) => vse.map((x) => (x.id === p.id ? { ...x, ...zmena } : x)));
-    if (doKosiku && tema === "hrdina") vybuchnout();
+    if (vybuch && doKosiku && tema === "hrdina") vybuchnout();
     const { error } = await supabase.from("polozky").update(zmena).eq("id", p.id);
     if (error && seznamId) {
       ukaz("Změnu se nepodařilo uložit.");
@@ -368,11 +375,40 @@ export default function Seznam({
     }
   }
 
-  function prepnout(p: Polozka) {
+  // Odškrtnutí jako v Připomínkách: kolečko se hned přepne, řádek se po chvilce plynule sbalí
+  // a teprve pak se věc přesune. Po tahu prstem je řádek už venku, sbalí se rovnou.
+  function prepnout(p: Polozka, zTahu = false) {
+    if (odchody[p.id]) return;
     const doKosiku = p.stav === "koupit";
-    nastavitStav(p, doKosiku);
-    if (doKosiku) ukaz(hlaska(tema, "koupeno", p.nazev), { popis: "Vrátit", fn: () => nastavitStav(p, false) });
+    if (doKosiku && tema === "hrdina") vybuchnout();
+    const pauza = zTahu ? 0 : 280;
+    setOdchody((o) => ({ ...o, [p.id]: zTahu ? "sbaleni" : "fajfka" }));
+    setTimeout(() => setOdchody((o) => ({ ...o, [p.id]: "sbaleni" })), pauza);
+    setTimeout(() => {
+      nastavitStav(p, doKosiku, false);
+      setOdchody((o) => {
+        const n = { ...o };
+        delete n[p.id];
+        return n;
+      });
+      if (doKosiku) ukaz(hlaska(tema, "koupeno", p.nazev), { popis: "Vrátit", fn: () => nastavitStav(p, false) });
+    }, pauza + 260);
   }
+
+  // Smazání: řádek se nejdřív sbalí, pak zmizí.
+  function smazatPlynule(p: Polozka) {
+    if (odchody[p.id]) return;
+    setOdchody((o) => ({ ...o, [p.id]: "maze" }));
+    setTimeout(() => {
+      smazat(p);
+      setOdchody((o) => {
+        const n = { ...o };
+        delete n[p.id];
+        return n;
+      });
+    }, 260);
+  }
+
 
   async function smazat(p: Polozka) {
     setDetail(null);
@@ -542,7 +578,7 @@ export default function Seznam({
               <button
                 type="button"
                 onClick={() => prepnoutSbaleni(kat)}
-                className="sticky z-[5] -mx-1 mb-1.5 flex w-[calc(100%+0.5rem)] items-center gap-2 bg-pozadi/95 px-2 py-1.5 text-xs font-extrabold uppercase tracking-wider text-tlumena backdrop-blur"
+                className="bez-stisku sticky z-[5] -mx-1 mb-1.5 flex w-[calc(100%+0.5rem)] items-center gap-2 bg-pozadi/95 px-2 py-1.5 text-xs font-extrabold uppercase tracking-wider text-tlumena backdrop-blur"
                 style={{ top: vyskaHlavicky }}
                 aria-expanded={!sbaleno}
               >
@@ -553,7 +589,7 @@ export default function Seznam({
                   ▾
                 </span>
               </button>
-              {!sbaleno && (
+              <Rozbalit otevreno={!sbaleno}>
                 <ul className="divide-y divide-linka overflow-hidden rounded-2xl bg-povrch shadow-karta ring-1 ring-linka">
                   {polozkyKat.map((p) => (
                     <Radek
@@ -563,13 +599,14 @@ export default function Seznam({
                       novy={noveIds.includes(p.id)}
                       ukazAutora={zobrazeni.autor}
                       ukazObrazek={zobrazeni.obrazky}
-                      onPrepnout={() => prepnout(p)}
-                      onSmazat={() => smazat(p)}
+                      odchod={odchody[p.id]}
+                      onPrepnout={(zTahu) => prepnout(p, zTahu)}
+                      onSmazat={() => smazatPlynule(p)}
                       onDetail={() => setDetail(p)}
                     />
                   ))}
                 </ul>
-              )}
+              </Rozbalit>
             </div>
           );
         })}
@@ -581,7 +618,7 @@ export default function Seznam({
                 type="button"
                 onClick={prepnoutKoupeno}
                 aria-expanded={koupenoRozbalene}
-                className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-xs font-extrabold uppercase tracking-wider text-tlumena"
+                className="bez-stisku flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-xs font-extrabold uppercase tracking-wider text-tlumena"
               >
                 <span className={`text-base transition-transform ${koupenoRozbalene ? "" : "-rotate-90"}`} aria-hidden>
                   ▾
@@ -599,7 +636,7 @@ export default function Seznam({
                 Uzavřít nákup
               </button>
             </div>
-            {koupenoRozbalene && (
+            <Rozbalit otevreno={koupenoRozbalene}>
               <ul className="divide-y divide-linka overflow-hidden rounded-2xl bg-povrch/60 ring-1 ring-linka">
                 {vKosiku.map((p) => (
                   <Radek
@@ -608,13 +645,14 @@ export default function Seznam({
                     kdo={clen(p.odskrtl)}
                     ukazAutora={zobrazeni.autor}
                     ukazObrazek={zobrazeni.obrazky}
-                    onPrepnout={() => prepnout(p)}
-                    onSmazat={() => smazat(p)}
+                    odchod={odchody[p.id]}
+                    onPrepnout={(zTahu) => prepnout(p, zTahu)}
+                    onSmazat={() => smazatPlynule(p)}
                     onDetail={() => setDetail(p)}
                   />
                 ))}
               </ul>
-            )}
+            </Rozbalit>
           </div>
         )}
       </section>
@@ -690,7 +728,7 @@ export default function Seznam({
           p={detail}
           kdo={clen(detail.pridal)}
           onUlozit={(z) => ulozitDetail(detail, z)}
-          onSmazat={() => smazat(detail)}
+          onSmazat={() => smazatPlynule(detail)}
           onZavrit={() => setDetail(null)}
         />
       )}
@@ -722,7 +760,10 @@ export default function Seznam({
       >
         <div className="relative mx-auto max-w-lg px-4 pt-2">
           {zprava && (
-            <div className="zprava absolute inset-x-4 bottom-full mb-2 flex items-center gap-3 rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg">
+            <div
+              key={zprava.id}
+              {...(zprava.pryc ? { "data-odchazi": "" } : {})}
+              className="zprava p-objevit absolute inset-x-4 bottom-full mb-2 flex items-center gap-3 rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg">
               <span className="min-w-0 flex-1">{zprava.text}</span>
               {zprava.akce && (
                 <button
@@ -774,8 +815,9 @@ export default function Seznam({
               })}
             </div>
           ) : (
-            oblibeneOtevrene &&
-            (oblibene.length === 0 && castoNavic.length === 0 ? (
+            // Pás pod srdíčkem se plynule vysune a zasune (D28)
+            <Rozbalit otevreno={oblibeneOtevrene}>
+            {(oblibene.length === 0 && castoNavic.length === 0 ? (
               <p className="px-1 pb-2 text-sm text-tlumena">Zatím žádné oblíbené. Přidáš je v ⋯ → Oblíbené.</p>
             ) : (
               <div className="-mx-4 flex items-start gap-1 overflow-x-auto px-4 pb-2">
@@ -796,7 +838,8 @@ export default function Seznam({
                   </>
                 )}
               </div>
-            ))
+            ))}
+            </Rozbalit>
           )}
           <form
             onSubmit={pridat}

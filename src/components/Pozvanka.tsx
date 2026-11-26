@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { formatKod, odkazPozvanky } from "@/lib/kosik";
+import { SpodniOkno } from "./ui";
+import { useOdchod } from "@/lib/pohyb";
 
 // Kód košíku: ťuknutím se zkopíruje.
 export function KodKosiku({ kod }: { kod: string }) {
@@ -41,16 +43,12 @@ export function QrPozvanka({ nazev, kod, onZavrit }: { nazev: string; kod: strin
       color: { dark: "#25203a", light: "#ffffff" },
     }).then(setSvg);
   }, [kod]);
+  const { odchazi, odejit } = useOdchod();
+  const zavrit = () => odejit(onZavrit);
 
   return (
-    <div
-      className="fixed inset-0 z-30 flex items-end justify-center bg-inkoust/40 p-4 pb-[max(env(safe-area-inset-bottom),1rem)] sm:items-center"
-      onClick={onZavrit}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-3xl bg-povrch p-6 text-center shadow-vznos ring-1 ring-linka"
-      >
+    <SpodniOkno odchazi={odchazi} onPozadi={zavrit} z="z-30" obal="p-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
+      <div className="w-full max-w-sm rounded-3xl bg-povrch p-6 text-center shadow-vznos ring-1 ring-linka">
         <p className="text-xl font-extrabold">Naskenuj fotoaparátem</p>
         <p className="mt-1 text-sm text-tlumena">Druhý telefon otevře košík „{nazev}“ a stačí napsat jméno.</p>
         <div className="mx-auto mt-4 aspect-square w-full max-w-[16rem] rounded-2xl bg-white p-3 ring-1 ring-linka">
@@ -61,11 +59,11 @@ export function QrPozvanka({ nazev, kod, onZavrit }: { nazev: string; kod: strin
           )}
         </div>
         <p className="mt-3 text-2xl font-extrabold tracking-[0.15em]">{formatKod(kod)}</p>
-        <button type="button" onClick={onZavrit} className="mt-4 w-full rounded-2xl bg-povrch-2 py-3 font-bold active:bg-linka">
+        <button type="button" onClick={zavrit} className="mt-4 w-full rounded-2xl bg-povrch-2 py-3 font-bold active:bg-linka">
           Hotovo
         </button>
       </div>
-    </div>
+    </SpodniOkno>
   );
 }
 

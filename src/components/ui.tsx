@@ -1,4 +1,7 @@
+"use client";
+
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import { useOdchod } from "@/lib/pohyb";
 
 export function Karta({ children }: { children: ReactNode }) {
   return (
@@ -76,35 +79,64 @@ export function Potvrzeni({
   onZrusit: () => void;
   children?: ReactNode;
 }) {
+  // Obě volby nejdřív nechají okno zajet dolů, pak teprve provedou akci.
+  const { odchazi, odejit } = useOdchod();
   return (
-    <div
-      className="fixed inset-0 z-30 flex items-end justify-center bg-inkoust/40 p-4 pb-[max(env(safe-area-inset-bottom),1rem)] sm:items-center"
-      onClick={onZrusit}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-3xl bg-povrch p-6 shadow-vznos ring-1 ring-linka"
-      >
+    <SpodniOkno odchazi={odchazi} onPozadi={() => odejit(onZrusit)} z="z-30" obal="p-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
+      <div className="w-full max-w-sm rounded-3xl bg-povrch p-6 shadow-vznos ring-1 ring-linka">
         {children}
         <p className="text-xl font-extrabold">{titulek}</p>
         {text && <p className="mt-2 text-tlumena">{text}</p>}
         <div className="mt-5 flex flex-col gap-2">
           <button
             type="button"
-            onClick={onPotvrdit}
+            onClick={() => odejit(onPotvrdit)}
             className={`rounded-2xl py-3.5 text-base font-bold text-white ${
               nebezpecne ? "bg-chyba active:opacity-90" : "bg-akcent active:bg-akcent-tmave"
             }`}
           >
             {potvrdit}
           </button>
-          <button type="button" onClick={onZrusit} className="rounded-2xl bg-povrch-2 py-3.5 text-base font-bold active:bg-linka">
+          <button type="button" onClick={() => odejit(onZrusit)} className="rounded-2xl bg-povrch-2 py-3.5 text-base font-bold active:bg-linka">
             {zrusit}
           </button>
         </div>
       </div>
+    </SpodniOkno>
+  );
+}
+
+// Spodní okno (D28): pozadí se plynule ztmaví, obsah vyjede zespodu; při odchodu obráceně.
+// Klepnutí na ztmavené pozadí volá onPozadi (zavřít, případně uložit).
+export function SpodniOkno({
+  odchazi,
+  onPozadi,
+  children,
+  z = "z-40",
+  obal = "",
+}: {
+  odchazi: boolean;
+  onPozadi: () => void;
+  children: ReactNode;
+  z?: string;
+  obal?: string;
+}) {
+  const d = odchazi ? { "data-odchazi": "" } : {};
+  return (
+    <div className={`fixed inset-0 ${z} flex items-end justify-center sm:items-center ${obal}`}>
+      <div {...d} className="p-pozadi absolute inset-0 bg-inkoust/40" onClick={onPozadi} aria-hidden />
+      <div {...d} role="dialog" aria-modal="true" className="p-spodni relative flex w-full justify-center">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Rozbalovací obsah (D28): výška se plynule mění, zavřený obsah se nedá omylem ovládat.
+export function Rozbalit({ otevreno, children }: { otevreno: boolean; children: ReactNode }) {
+  return (
+    <div className="p-rozbalit" data-otevreno={otevreno ? "" : undefined} aria-hidden={!otevreno} inert={!otevreno}>
+      <div>{children}</div>
     </div>
   );
 }

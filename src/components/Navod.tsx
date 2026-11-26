@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import KosikIkona from "./KosikIkona";
 import Postavicky from "./Postavicky";
 import Postavicka from "./Postavicka";
+import { useOdchod } from "@/lib/pohyb";
 
 // Úvodní návod: karty s animovanými ukázkami, posouvání prstem, jde přeskočit.
 
@@ -13,7 +14,8 @@ export const KLIC_NAVOD = "idoslo-navod-videno-2";
 function Telefon({ children }: { children: React.ReactNode }) {
   return (
     <div className="emoji-oblast relative mx-auto h-56 w-full max-w-[300px] overflow-hidden rounded-[2rem] bg-povrch p-3 shadow-vznos ring-1 ring-linka">
-      {children}
+      {/* Celá ukázka se na konci smyčky prolne a začne znovu, jednotlivé věci nevyskakují (D28) */}
+      <div className="navod-scena h-full">{children}</div>
     </div>
   );
 }
@@ -247,6 +249,8 @@ export default function Navod({
   const pas = useRef<HTMLDivElement>(null);
   const [aktivni, setAktivni] = useState(0);
   const posledni = aktivni === KARTY.length - 1;
+  const { odejit, data } = useOdchod(260);
+  const hotovo = () => odejit(onHotovo);
 
   function jdiNa(i: number) {
     const el = pas.current;
@@ -254,12 +258,12 @@ export default function Navod({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-pozadi pt-[max(env(safe-area-inset-top),0.75rem)] pb-[max(env(safe-area-inset-bottom),1rem)]">
+    <div {...data} className="p-obrazovka fixed inset-0 z-50 flex flex-col bg-pozadi pt-[max(env(safe-area-inset-top),0.75rem)] pb-[max(env(safe-area-inset-bottom),1rem)]">
       <div className="flex items-center justify-between px-5">
         <span className="text-sm font-bold text-tlumena">
           {aktivni + 1} / {KARTY.length}
         </span>
-        <button type="button" onClick={onHotovo} className="rounded-full px-3 py-1.5 text-sm font-bold text-tlumena active:bg-povrch-2">
+        <button type="button" onClick={hotovo} className="rounded-full px-3 py-1.5 text-sm font-bold text-tlumena active:bg-povrch-2">
           Přeskočit
         </button>
       </div>
@@ -298,7 +302,7 @@ export default function Navod({
       <div className="px-5">
         <button
           type="button"
-          onClick={() => (posledni ? onHotovo() : jdiNa(aktivni + 1))}
+          onClick={() => (posledni ? hotovo() : jdiNa(aktivni + 1))}
           className="tlacitko w-full rounded-2xl bg-akcent py-4 text-lg font-bold text-na-akcentu shadow-sm active:bg-akcent-tmave"
         >
           {posledni ? "Jdeme na to" : "Další"}

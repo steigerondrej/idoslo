@@ -84,8 +84,15 @@ export default function Onboarding({
   const [pracuji, setPracuji] = useState(false);
   // Zakládání (5 kroků) a vstup kódem (3 kroky) jdou po jedné věci, s ukazatelem „Krok 2 z 5“ (D27).
   const [cast, setCast] = useState(0);
+  // Směr přechodu (D28): další krok přijede zprava, zpět zleva.
+  const [smer, setSmer] = useState<"vpred" | "zpet" | null>(null);
+  const naCast = (n: number) => {
+    setSmer(n > cast ? "vpred" : "zpet");
+    setCast(n);
+  };
 
   function jdi(k: Krok) {
+    setSmer(k.k === "start" ? "zpet" : "vpred");
     setChyba(null);
     setCast(0);
     setKrok(k);
@@ -97,7 +104,7 @@ export default function Onboarding({
     // Napsané jméno už v košíku je: nejdřív se zeptat, jestli je to on(a).
     const shoda = krok.clenove.find((c) => normalizuj(c.jmeno) === normalizuj(jmeno));
     if (shoda) setNavrat({ clen: shoda, duplicitni: true });
-    else setCast(1);
+    else naCast(1);
   }
 
   async function jinyKosik() {
@@ -137,6 +144,7 @@ export default function Onboarding({
     setChyba(null);
     setPostavicka(volnaPostavicka(k.clenove.map((c) => c.postavicka)));
     setCast(0);
+    setSmer("vpred");
     setKrok({ k: "kdo", kod: zadany, nazev: k.nazev, ikona: k.ikona ?? null, clenove: k.clenove });
   }, []);
 
@@ -231,7 +239,7 @@ export default function Onboarding({
 
   return (
     <main
-      className={`flex flex-1 flex-col items-center px-5 pt-[max(env(safe-area-inset-top),1.5rem)] pb-[max(env(safe-area-inset-bottom),2rem)] ${
+      className={`flex flex-1 flex-col items-center overflow-x-hidden px-5 pt-[max(env(safe-area-inset-top),1.5rem)] pb-[max(env(safe-area-inset-bottom),2rem)] ${
         krok.k === "start" ? "justify-center" : ""
       }`}
     >
@@ -255,7 +263,12 @@ export default function Onboarding({
         </div>
       )}
 
-      <div className={`relative z-[1] w-full max-w-sm ${krok.k === "start" ? (ulozeny ? "mt-5" : "mt-8") : "mt-4"}`}>
+      <div
+        key={`${krok.k}-${cast}`}
+        className={`relative z-[1] w-full max-w-sm ${krok.k === "start" ? (ulozeny ? "mt-5" : "mt-8") : "mt-4"} ${
+          smer === "vpred" ? "p-vpred" : smer === "zpet" ? "p-zpet" : ""
+        }`}
+      >
         {krok.k === "start" && (
           <div className="flex flex-col gap-3">
             {ulozeny && <KartaKosiku kosik={ulozeny} onOtevrit={() => onOtevrit(ulozeny.domacnostId)} />}
@@ -328,7 +341,7 @@ export default function Onboarding({
 
         {krok.k === "kdo" && (
           <Karta>
-            <HlavaKroku cislo={cast + 1} celkem={3} onZpet={() => (cast === 0 ? jdi({ k: "start" }) : setCast((c) => c - 1))} />
+            <HlavaKroku cislo={cast + 1} celkem={3} onZpet={() => (cast === 0 ? jdi({ k: "start" }) : naCast(cast - 1))} />
 
             {cast === 0 && (
               <>
@@ -410,7 +423,7 @@ export default function Onboarding({
                 <p className="text-lg font-extrabold">Vyber si postavičku</p>
                 <p className="mt-1 text-sm text-tlumena">Bude u tebe v košíku, ať ostatní hned vidí, kdo co přidal.</p>
                 <VyberPostavicky velke vybrana={postavicka} onVyber={setPostavicka} />
-                <Tlacitko className="mt-6 py-4 text-lg" onClick={() => setCast(2)}>
+                <Tlacitko className="mt-6 py-4 text-lg" onClick={() => naCast(2)}>
                   Další
                 </Tlacitko>
               </>
@@ -447,12 +460,12 @@ export default function Onboarding({
 
         {krok.k === "novy" && (
           <Karta>
-            <HlavaKroku cislo={cast + 1} celkem={5} onZpet={() => (cast === 0 ? jdi({ k: "start" }) : setCast((c) => c - 1))} />
+            <HlavaKroku cislo={cast + 1} celkem={5} onZpet={() => (cast === 0 ? jdi({ k: "start" }) : naCast(cast - 1))} />
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!jmeno.trim()) return;
-                if (cast < 4) setCast((c) => c + 1);
+                if (cast < 4) naCast(cast + 1);
                 else zalozit(e);
               }}
               className="flex flex-col"

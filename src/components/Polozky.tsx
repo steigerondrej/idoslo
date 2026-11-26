@@ -6,6 +6,8 @@ import { kdyPridano } from "@/lib/cas";
 import { KATEGORIE, barvaKategorie, nazevKategorie } from "@/lib/kategorie";
 import type { Clen, Polozka } from "@/lib/typy";
 import Postavicka from "./Postavicka";
+import { Rozbalit, SpodniOkno } from "./ui";
+import { useOdchod } from "@/lib/pohyb";
 
 // Řádek položky: ťuknutí = do košíku (a zpět), ťuknutí na ikonu = detail,
 // táhnutí doprava = koupeno, doleva = smazat.
@@ -16,6 +18,7 @@ export function Radek({
   p,
   kdo,
   novy = false,
+  odchod,
   ukazAutora = false,
   ukazObrazek = true,
   onPrepnout,
@@ -25,13 +28,18 @@ export function Radek({
   p: Polozka;
   kdo: Clen | undefined;
   novy?: boolean;
+  // Odchod z listu (D28): „fajfka“ = kolečko se přepne, „sbaleni“ = řádek se plynule sbalí
+  // (s přepnutým kolečkem), „maze“ = sbalí se bez přepnutí.
+  odchod?: "fajfka" | "sbaleni" | "maze";
   ukazAutora?: boolean;
   ukazObrazek?: boolean;
-  onPrepnout: () => void;
+  onPrepnout: (zTahu?: boolean) => void;
   onSmazat: () => void;
   onDetail: () => void;
 }) {
-  const vKosiku = p.stav === "v_kosiku";
+  const prepina = odchod === "fajfka" || odchod === "sbaleni";
+  const vKosiku = prepina ? p.stav !== "v_kosiku" : p.stav === "v_kosiku";
+  const mizi = odchod === "sbaleni" || odchod === "maze";
   const [posun, setPosun] = useState(0);
   const [tahne, setTahne] = useState(false);
   const start = useRef<{ x: number; y: number; vodorovne: boolean | null } | null>(null);
@@ -72,14 +80,16 @@ export function Radek({
     setTahne(false);
     const posun = posunRef.current;
     posunRef.current = 0;
+    // Za prahem řádek dojede až ven a pak se sbalí (jako v Mailu na iPhonu), jinak se vrátí.
     if (posun > PRAH) {
       navigator.vibrate?.(20);
-      onPrepnout();
+      setPosun(window.innerWidth);
+      onPrepnout(true);
     } else if (posun < -PRAH) {
       navigator.vibrate?.(30);
+      setPosun(-window.innerWidth);
       onSmazat();
-    }
-    setPosun(0);
+    } else setPosun(0);
   }
   function klik(akce: () => void) {
     return () => {
@@ -93,7 +103,16 @@ export function Radek({
 
 
   return (
-    <li className="relative overflow-hidden" data-polozka={p.id}>
+    <li
+      data-polozka={p.id}
+      className="grid"
+      style={{
+        gridTemplateRows: mizi ? "0fr" : "1fr",
+        opacity: mizi ? 0 : 1,
+        transition: "grid-template-rows var(--pohyb) var(--krivka-prichod), opacity var(--pohyb) var(--krivka-odchod)",
+      }}
+    >
+      <div className="relative min-h-0 overflow-hidden">
       {/* co se odkrývá při táhnutí */}
       <div className="absolute inset-0 flex items-center justify-between text-sm font-bold text-white">
         <span className={`flex h-full items-center bg-akcent pl-5 ${posun > 0 ? "w-full" : "w-0"}`}>
@@ -103,7 +122,7 @@ export function Radek({
       </div>
 
       <div
-        className={`relative flex touch-pan-y items-center gap-3 bg-povrch px-3 py-2.5 select-none ${tahne ? "" : "transition-transform duration-200"} ${novy ? "novy-radek" : ""}`}
+        className={`relative flex touch-pan-y items-center gap-3 bg-povrch px-3 py-2.5 select-none ${tahne ? "" : "transition-transform duration-[260ms] ease-[var(--krivka-prichod)]"} ${novy ? "novy-radek" : ""}`}
         style={{ transform: posun ? `translateX(${posun}px)` : undefined }}
         onPointerDown={dolu}
         onPointerMove={pohyb}
@@ -133,7 +152,7 @@ export function Radek({
           </button>
         )}
         {/* Bez obrázku otevírá detail klepnutí na název (jako v Připomínkách), jinak název odškrtává. */}
-        <button type="button" onClick={klik(ukazObrazek ? onPrepnout : onDetail)} className="min-w-0 flex-1 py-1 text-left">
+        <button type="button" onClick={klik(ukazObrazek ? () => onPrepnout() : onDetail)} className="bez-stisku min-w-0 flex-1 py-1 text-left">
           <span className={`block truncate text-base font-semibold ${vKosiku ? "font-normal text-tlumena line-through" : ""}`}>
             {p.nazev}
           </span>
@@ -146,6 +165,7 @@ export function Radek({
           )}
         </button>
         {ukazAutora && kdo && <Postavicka id={kdo.postavicka} iniciala={kdo.iniciala} className="h-8 w-8 shrink-0 text-xs" />}
+      </div>
       </div>
     </li>
   );
@@ -181,6 +201,7 @@ export function DetailPolozky({
   const [poznamka, setPoznamka] = useState(p.poznamka ?? "");
   const [kategorie, setKategorie] = useState(p.kategorie);
   const [vyberKategorie, setVyberKategorie] = useState(false);
+  const { odchazi, odejit } = useOdchod();
 
   function krok(o: number) {
     const n = parseFloat(cislo.replace(",", ".")) || 0;
@@ -198,16 +219,12 @@ export function DetailPolozky({
       kategorie,
     };
     const beze = zmeny.nazev === p.nazev && zmeny.mnozstvi === p.mnozstvi && zmeny.poznamka === p.poznamka && zmeny.kategorie === p.kategorie;
-    if (beze) onZavrit();
-    else onUlozit(zmeny);
+    odejit(() => (beze ? onZavrit() : onUlozit(zmeny)));
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-inkoust/40 sm:items-center" onClick={ulozit}>
+    <SpodniOkno odchazi={odchazi} onPozadi={ulozit}>
       <div
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
         className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-povrch p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] shadow-vznos sm:rounded-3xl"
       >
         <div className="flex items-center gap-3">
@@ -284,7 +301,7 @@ export function DetailPolozky({
             </span>
           </span>
         </button>
-        {vyberKategorie && (
+        <Rozbalit otevreno={vyberKategorie}>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {KATEGORIE.map((k) => (
               <button
@@ -303,10 +320,10 @@ export function DetailPolozky({
               </button>
             ))}
           </div>
-        )}
+        </Rozbalit>
 
         <div className="mt-6 flex gap-2">
-          <button type="button" onClick={onSmazat} className="rounded-2xl bg-povrch-2 px-5 py-3.5 font-bold text-chyba active:bg-linka">
+          <button type="button" onClick={() => odejit(onSmazat)} className="rounded-2xl bg-povrch-2 px-5 py-3.5 font-bold text-chyba active:bg-linka">
             Smazat
           </button>
           <button
@@ -318,6 +335,6 @@ export function DetailPolozky({
           </button>
         </div>
       </div>
-    </div>
+    </SpodniOkno>
   );
 }
