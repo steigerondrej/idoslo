@@ -8,6 +8,7 @@ import type { Clen, Polozka } from "@/lib/typy";
 import Postavicka from "./Postavicka";
 import { Rozbalit, SpodniOkno } from "./ui";
 import { useOdchod } from "@/lib/pohyb";
+import { aktualniJazyk, t } from "@/lib/preklad";
 
 // Řádek položky: ťuknutí = do košíku (a zpět), ťuknutí na ikonu = detail,
 // táhnutí doprava = koupeno, doleva = smazat.
@@ -118,9 +119,9 @@ export function Radek({
       {/* co se odkrývá při táhnutí */}
       <div className="absolute inset-0 flex items-center justify-between text-sm font-bold text-white">
         <span className={`flex h-full items-center bg-akcent pl-5 ${posun > 0 ? "w-full" : "w-0"}`}>
-          {vKosiku ? "↩ Zpět na seznam" : "✓ Koupeno"}
+          {vKosiku ? t("↩ Zpět na seznam") : t("✓ Koupeno")}
         </span>
-        <span className={`flex h-full items-center justify-end bg-chyba pr-5 ${posun < 0 ? "w-full" : "w-0"}`}>Smazat</span>
+        <span className={`flex h-full items-center justify-end bg-chyba pr-5 ${posun < 0 ? "w-full" : "w-0"}`}>{t("Smazat")}</span>
       </div>
 
       <div
@@ -134,7 +135,7 @@ export function Radek({
         <button
           type="button"
           onClick={klik(onPrepnout)}
-          aria-label={vKosiku ? "Vrátit na seznam" : "Do košíku"}
+          aria-label={vKosiku ? t("Vrátit na seznam") : t("Do košíku")}
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
             vKosiku ? "border-akcent bg-akcent text-na-akcentu" : "border-linka active:border-akcent"
           }`}
@@ -145,7 +146,7 @@ export function Radek({
           <button
             type="button"
             onClick={klik(onDetail)}
-            aria-label={`Upravit ${p.nazev}`}
+            aria-label={t("Upravit {nazev}", { nazev: p.nazev })}
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-povrch-2 text-2xl leading-none active:scale-95 ${
               vKosiku ? "opacity-40 grayscale" : ""
             }`}
@@ -236,7 +237,7 @@ export function Dlazdice({
           if (podrzeno.current) return;
           onPrepnout();
         }}
-        aria-label={vKosiku ? `Vrátit ${p.nazev} na seznam` : `${p.nazev} do košíku`}
+        aria-label={vKosiku ? t("Vrátit {nazev} na seznam", { nazev: p.nazev }) : t("{nazev} do košíku", { nazev: p.nazev })}
         className={`flex aspect-square w-full flex-col items-center justify-center rounded-2xl p-1.5 text-center shadow-karta ring-1 transition-colors select-none [-webkit-touch-callout:none] ${
           vKosiku ? "bg-akcent-svetle ring-akcent/40" : "bg-povrch ring-linka"
         } ${novy ? "novy-radek" : ""}`}
@@ -264,7 +265,7 @@ export function Dlazdice({
       <button
         type="button"
         onClick={onDetail}
-        aria-label={`Upravit ${p.nazev}`}
+        aria-label={t("Upravit {nazev}", { nazev: p.nazev })}
         className="absolute top-1 right-1 flex h-7 w-7 items-center justify-center rounded-full text-base leading-none text-tlumena active:bg-povrch-2"
       >
         ⋯
@@ -275,7 +276,8 @@ export function Dlazdice({
 
 // Detail položky: název, množství, poznámka, kategorie, kdo a kdy přidal, smazat.
 
-const JEDNOTKY = ["ks", "kg", "g", "l", "bal."];
+// Jednotky podle jazyka (v angličtině i libry a unce).
+const jednotky = () => (aktualniJazyk() === "en" ? ["pcs", "lb", "oz", "kg", "pack"] : ["ks", "kg", "g", "l", "bal."]);
 
 function rozlozMnozstvi(m: string | null): { cislo: string; jednotka: string } {
   const shoda = (m ?? "").trim().match(/^([\d.,]+)\s*(.*)$/);
@@ -336,21 +338,21 @@ export function DetailPolozky({
           <input
             value={nazev}
             onChange={(e) => setNazev(e.target.value)}
-            aria-label="Název"
+            aria-label={t("Název")}
             className="min-w-0 flex-1 rounded-xl bg-transparent px-2 py-1 text-2xl font-extrabold tracking-tight outline-none focus:bg-povrch-2"
           />
         </div>
         {kdo && (
           <p className="mt-2 flex items-center gap-2 text-sm text-tlumena">
             <Postavicka id={kdo.postavicka} iniciala={kdo.iniciala} className="h-6 w-6 text-[10px]" />
-            Přidáno: {kdo.jmeno}, {kdyPridano(p.pridano)}
+            {t("Přidáno: {kdo}, {kdy}", { kdo: kdo.jmeno, kdy: kdyPridano(p.pridano) })}
           </p>
         )}
 
-        <p className="mt-5 text-sm font-bold">Kolik</p>
+        <p className="mt-5 text-sm font-bold">{t("Kolik")}</p>
         {/* Množství vždy na jednom řádku: − číslo + a jednotky jako přepínač */}
         <div className="mt-2 flex items-center gap-1.5">
-          <button type="button" onClick={() => krok(-1)} aria-label="Méně" className="h-10 w-10 shrink-0 rounded-xl bg-povrch-2 text-2xl font-bold active:bg-linka">
+          <button type="button" onClick={() => krok(-1)} aria-label={t("Méně")} className="h-10 w-10 shrink-0 rounded-xl bg-povrch-2 text-2xl font-bold active:bg-linka">
             −
           </button>
           <input
@@ -358,14 +360,14 @@ export function DetailPolozky({
             onChange={(e) => setCislo(e.target.value.replace(/[^\d,.]/g, ""))}
             inputMode="decimal"
             placeholder="–"
-            aria-label="Množství"
+            aria-label={t("Množství")}
             className="h-10 w-14 shrink-0 rounded-xl border border-linka bg-povrch text-center text-lg font-bold outline-none focus:border-akcent"
           />
-          <button type="button" onClick={() => krok(1)} aria-label="Více" className="h-10 w-10 shrink-0 rounded-xl bg-povrch-2 text-2xl font-bold active:bg-linka">
+          <button type="button" onClick={() => krok(1)} aria-label={t("Více")} className="h-10 w-10 shrink-0 rounded-xl bg-povrch-2 text-2xl font-bold active:bg-linka">
             +
           </button>
           <div className="ml-auto flex shrink-0 rounded-full bg-povrch-2 p-0.5">
-            {JEDNOTKY.map((j) => (
+            {jednotky().map((j) => (
               <button
                 key={j}
                 type="button"
@@ -379,11 +381,11 @@ export function DetailPolozky({
           </div>
         </div>
 
-        <p className="mt-5 text-sm font-bold">Poznámka</p>
+        <p className="mt-5 text-sm font-bold">{t("Poznámka")}</p>
         <input
           value={poznamka}
           onChange={(e) => setPoznamka(e.target.value)}
-          placeholder="Třeba bez laktózy, ta modrá…"
+          placeholder={t("Třeba bez laktózy, ta modrá…")}
           className="mt-2 w-full rounded-xl border border-linka bg-povrch px-3 py-2.5 text-base outline-none focus:border-akcent"
         />
 
@@ -394,7 +396,7 @@ export function DetailPolozky({
           aria-expanded={vyberKategorie}
           className="mt-5 flex w-full items-center gap-2 rounded-xl py-1 text-left"
         >
-          <span className="text-sm font-bold">Kategorie</span>
+          <span className="text-sm font-bold">{t("Kategorie")}</span>
           <span className="ml-auto flex min-w-0 items-center gap-1.5 text-sm text-tlumena">
             <span className="tecka-kategorie h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: barvaKategorie(kategorie) }} />
             <span className="truncate">{nazevKategorie(kategorie)}</span>
@@ -418,7 +420,7 @@ export function DetailPolozky({
                 }`}
               >
                 <span className="tecka-kategorie h-2 w-2 rounded-full" style={{ backgroundColor: barvaKategorie(k.id) }} />
-                {k.nazev}
+                {t(k.nazev)}
               </button>
             ))}
           </div>
@@ -426,14 +428,14 @@ export function DetailPolozky({
 
         <div className="mt-6 flex gap-2">
           <button type="button" onClick={() => odejit(onSmazat)} className="rounded-2xl bg-povrch-2 px-5 py-3.5 font-bold text-chyba active:bg-linka">
-            Smazat
+            {t("Smazat")}
           </button>
           <button
             type="button"
             onClick={ulozit}
             className="tlacitko flex-1 rounded-2xl bg-akcent py-3.5 text-base font-bold text-na-akcentu active:bg-akcent-tmave"
           >
-            Hotovo
+            {t("Hotovo")}
           </button>
         </div>
       </div>

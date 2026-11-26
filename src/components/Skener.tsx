@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 import { normalizujKod } from "@/lib/kosik";
+import { t } from "@/lib/preklad";
 
 // Čtení QR kódu pozvánky fotoaparátem přímo v appce. Systémový fotoaparát by odkaz
 // otevřel v Safari, ne v appce na ploše, proto vlastní skener.
@@ -24,7 +25,7 @@ export default function Skener({ onKod, onZavrit }: { onKod: (kod: string) => vo
   const video = useRef<HTMLVideoElement>(null);
   const [chyba, setChyba] = useState<string | null>(() =>
     typeof navigator !== "undefined" && !navigator.mediaDevices
-      ? "Tenhle prohlížeč fotoaparát nepustí. Kód prosím opiš ručně."
+      ? t("Tenhle prohlížeč fotoaparát nepustí. Kód prosím opiš ručně.")
       : null,
   );
 
@@ -74,7 +75,7 @@ export default function Skener({ onKod, onZavrit }: { onKod: (kod: string) => vo
         requestAnimationFrame(snimek);
       })
       .catch(() =>
-        setChyba("Fotoaparát není povolený. Povol ho v Nastavení iPhonu, nebo kód opiš ručně."),
+        setChyba(t("Fotoaparát není povolený. Povol ho v Nastavení iPhonu, nebo kód opiš ručně.")),
       );
 
     return () => {
@@ -91,14 +92,14 @@ export default function Skener({ onKod, onZavrit }: { onKod: (kod: string) => vo
         <div className="h-64 w-64 rounded-3xl border-4 border-white/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
       </div>
       <div className="relative px-5 pb-[max(env(safe-area-inset-bottom),1.5rem)] text-center text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.7)]">
-        <p className="text-lg font-extrabold">{chyba ?? "Namiř na QR kód košíku"}</p>
-        {!chyba && <p className="mt-1 text-sm text-white/75">Najdeš ho u druhého v menu košíku → Pozvat.</p>}
+        <p className="text-lg font-extrabold">{chyba ?? t("Namiř na QR kód košíku")}</p>
+        {!chyba && <p className="mt-1 text-sm text-white/75">{t("Najdeš ho u druhého v ⋯ nahoře v seznamu.")}</p>}
         <button
           type="button"
           onClick={onZavrit}
           className="mt-4 w-full rounded-2xl bg-white/15 py-3 font-bold backdrop-blur active:bg-white/25"
         >
-          Zavřít
+          {t("Zavřít")}
         </button>
       </div>
     </div>

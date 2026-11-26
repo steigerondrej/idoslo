@@ -5,6 +5,7 @@ import KosikIkona from "./KosikIkona";
 import Postavicky from "./Postavicky";
 import Postavicka from "./Postavicka";
 import { useOdchod } from "@/lib/pohyb";
+import { t } from "@/lib/preklad";
 
 // Úvodní návod: karty s animovanými ukázkami, posouvání prstem, jde přeskočit.
 
@@ -58,11 +59,11 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
     ukazka: () => (
       <Telefon>
         <div className="navod-novy-radek">
-          <RadekUkazka emoji="🥛" nazev="Kefír" />
+          <RadekUkazka emoji="🥛" nazev={t("Kefír")} />
         </div>
         <div className="absolute inset-x-3 bottom-3">
           <div className="navod-napoveda mb-2 inline-flex items-center gap-1.5 rounded-full bg-povrch py-1 pr-3 pl-2 text-sm font-semibold ring-1 ring-linka">
-            <span className="text-lg leading-none">🥛</span> Kefír
+            <span className="text-lg leading-none">🥛</span> {t("Kefír")}
           </div>
           <div className="flex items-center gap-2 rounded-2xl bg-povrch p-1.5 ring-2 ring-akcent/40">
             <span className="min-w-0 flex-1 px-2 py-1.5 text-sm">
@@ -82,7 +83,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
     ukazka: () => (
       <Telefon>
         <div className="navod-novy-radek">
-          <RadekUkazka emoji="🥖" nazev="Rohlíky" />
+          <RadekUkazka emoji="🥖" nazev={t("Rohlíky")} />
         </div>
         <div className="absolute inset-x-3 bottom-3">
           <div className="navod-vyjeti mb-2 flex justify-center gap-1.5">
@@ -112,7 +113,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
                 </svg>
               </span>
             </span>
-            <span className="flex-1 text-sm text-tlumena">Co došlo?</span>
+            <span className="flex-1 text-sm text-tlumena">{t("Co došlo?")}</span>
           </div>
         </div>
         <Prst className="navod-prst-srdce bottom-0 left-6" />
@@ -128,15 +129,15 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
         <div className="flex h-full flex-col justify-center gap-3">
           <div className="relative overflow-hidden rounded-2xl">
             <div className="absolute inset-0 flex items-center justify-between text-xs font-bold text-white">
-              <span className="flex h-full w-1/2 items-center bg-akcent pl-3">✓ Koupeno</span>
-              <span className="flex h-full w-1/2 items-center justify-end bg-chyba pr-3">Smazat</span>
+              <span className="flex h-full w-1/2 items-center bg-akcent pl-3">{t("✓ Koupeno")}</span>
+              <span className="flex h-full w-1/2 items-center justify-end bg-chyba pr-3">{t("Smazat")}</span>
             </div>
             <div className="navod-tah relative">
-              <RadekUkazka emoji="🍌" nazev="Banány" />
+              <RadekUkazka emoji="🍌" nazev={t("Banány")} />
             </div>
           </div>
           <div className="navod-vratit flex items-center justify-between rounded-2xl bg-inkoust px-3 py-2 text-xs font-semibold text-pozadi">
-            Smazáno: Banány <span className="rounded-md bg-pozadi/15 px-2 py-0.5 font-bold">Vrátit</span>
+            {t("Pápá, {nazev} 👋", { nazev: t("Banány") })} <span className="rounded-md bg-pozadi/15 px-2 py-0.5 font-bold">{t("Vrátit")}</span>
           </div>
         </div>
       </Telefon>
@@ -147,19 +148,19 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
     text: "Otevře se detail: kolik koupit a poznámka („bez laktózy“). Ukládá se samo, stačí ťuknout vedle. Poznámku pak vidí všichni hned v seznamu.",
     ukazka: () => (
       <Telefon>
-        <RadekUkazka emoji="🥣" nazev="Jogurt" druhy="2 ks · ✎ bez laktózy" />
+        <RadekUkazka emoji="🥣" nazev={t("Jogurt")} druhy={`2 ${t("ks")} · ✎ ${t("bez laktózy")}`} />
         <Prst className="navod-prst-ikona top-6 left-14" />
         <div className="navod-panel absolute inset-x-0 bottom-0 rounded-t-3xl bg-povrch p-4 shadow-vznos ring-1 ring-linka">
-          <p className="text-sm font-bold">Kolik</p>
+          <p className="text-sm font-bold">{t("Kolik")}</p>
           <div className="mt-1.5 flex items-center gap-1.5">
             <span className="rounded-lg bg-povrch-2 px-2.5 py-1 font-bold">−</span>
             <span className="rounded-lg px-2 py-1 font-bold ring-1 ring-linka">2</span>
             <span className="rounded-lg bg-povrch-2 px-2.5 py-1 font-bold">+</span>
-            <span className="tlacitko rounded-full bg-akcent px-2.5 py-1 text-xs font-semibold text-na-akcentu">ks</span>
+            <span className="tlacitko rounded-full bg-akcent px-2.5 py-1 text-xs font-semibold text-na-akcentu">{t("ks")}</span>
             <span className="rounded-full bg-povrch-2 px-2.5 py-1 text-xs font-semibold">kg</span>
           </div>
-          <p className="mt-2 text-sm font-bold">Poznámka</p>
-          <p className="mt-1 rounded-lg px-2 py-1 text-sm ring-1 ring-linka">bez laktózy</p>
+          <p className="mt-2 text-sm font-bold">{t("Poznámka")}</p>
+          <p className="mt-1 rounded-lg px-2 py-1 text-sm ring-1 ring-linka">{t("bez laktózy")}</p>
         </div>
       </Telefon>
     ),
@@ -196,11 +197,11 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
           <span className="navod-tuk rounded-full bg-povrch-2 px-2.5 py-1 text-lg leading-none">⋯</span>
         </div>
         <div className="navod-panel absolute inset-x-0 bottom-0 rounded-t-3xl bg-povrch p-4 shadow-vznos ring-1 ring-linka">
-          <p className="text-center text-xs font-extrabold tracking-wider text-akcent uppercase">Kód košíku</p>
+          <p className="text-center text-xs font-extrabold tracking-wider text-akcent uppercase">{t("Kód košíku")}</p>
           <p className="text-center text-2xl font-extrabold tracking-[0.15em]">ABCD-EFGH</p>
           <div className="mt-2 grid grid-cols-2 gap-2 text-center text-sm font-bold">
-            <span className="tlacitko rounded-xl bg-akcent py-2 text-na-akcentu">Poslat odkaz</span>
-            <span className="rounded-xl bg-povrch-2 py-2">Ukázat QR</span>
+            <span className="tlacitko rounded-xl bg-akcent py-2 text-na-akcentu">{t("Poslat odkaz")}</span>
+            <span className="rounded-xl bg-povrch-2 py-2">{t("Ukázat QR")}</span>
           </div>
         </div>
       </Telefon>
@@ -215,7 +216,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
           <div className="flex items-center gap-2.5 rounded-2xl bg-povrch px-2.5 py-2 ring-1 ring-linka">
             <span className="h-5 w-5 shrink-0 rounded-full border-2 border-linka" />
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-povrch-2 text-xl">🥛</span>
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold">Mléko</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t("Mléko")}</span>
             <span className="navod-objeveni">
               <Postavicka id="jahoda" className="h-7 w-7 text-xs" />
             </span>
@@ -224,7 +225,7 @@ const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string; ikona
         <div className="mt-3 divide-y divide-linka rounded-2xl bg-povrch-2/60 px-3 text-sm font-semibold">
           {["Obrázky u věcí", "Kdo věc přidal", "Oblíbené pořád nad polem"].map((popis, i) => (
             <div key={popis} className="flex items-center justify-between py-2">
-              <span>{popis}</span>
+              <span>{t(popis)}</span>
               <span className={`relative h-5 w-9 shrink-0 rounded-full ${i === 0 ? "bg-akcent" : i === 1 ? "navod-prepinac bg-linka" : "bg-linka"}`}>
                 <span className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow ${i === 0 ? "translate-x-4" : i === 1 ? "navod-knofik" : ""}`} />
               </span>
@@ -264,7 +265,7 @@ export default function Navod({
           {aktivni + 1} / {KARTY.length}
         </span>
         <button type="button" onClick={hotovo} className="rounded-full px-3 py-1.5 text-sm font-bold text-tlumena active:bg-povrch-2">
-          Přeskočit
+          {t("Přeskočit")}
         </button>
       </div>
 
@@ -281,9 +282,9 @@ export default function Navod({
             {/* animace běží jen na viditelné kartě, ať se pokaždé přehraje od začátku */}
             <div key={aktivni === i ? "aktivni" : "skryta"}>{aktivni === i ? k.ukazka({ nazev, ikona }) : <div className="h-56" />}</div>
             <h2 className="nadpis-tecka mt-8 text-center text-2xl font-extrabold tracking-tight">
-              {i === 0 ? `${k.titulek} ${nazev}` : k.titulek}
+              {i === 0 ? `${t(k.titulek)} ${nazev}` : t(k.titulek)}
             </h2>
-            <p className="mx-auto mt-2 max-w-xs text-center text-tlumena">{k.text}</p>
+            <p className="mx-auto mt-2 max-w-xs text-center text-tlumena">{t(k.text)}</p>
           </section>
         ))}
       </div>
@@ -293,7 +294,7 @@ export default function Navod({
           <button
             key={i}
             type="button"
-            aria-label={`Karta ${i + 1}`}
+            aria-label={t("Karta {n}", { n: i + 1 })}
             onClick={() => jdiNa(i)}
             className={`h-2 rounded-full transition-all ${i === aktivni ? "w-6 bg-akcent" : "w-2 bg-linka"}`}
           />
@@ -305,7 +306,7 @@ export default function Navod({
           onClick={() => (posledni ? hotovo() : jdiNa(aktivni + 1))}
           className="tlacitko w-full rounded-2xl bg-akcent py-4 text-lg font-bold text-na-akcentu shadow-sm active:bg-akcent-tmave"
         >
-          {posledni ? "Jdeme na to" : "Další"}
+          {posledni ? t("Jdeme na to") : t("Další")}
         </button>
       </div>
     </div>

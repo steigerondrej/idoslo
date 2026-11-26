@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { formatKod, odkazPozvanky } from "@/lib/kosik";
 import { SpodniOkno } from "./ui";
 import { useOdchod } from "@/lib/pohyb";
+import { t } from "@/lib/preklad";
 
 // Kód košíku: ťuknutím se zkopíruje.
 export function KodKosiku({ kod }: { kod: string }) {
@@ -25,7 +26,7 @@ export function KodKosiku({ kod }: { kod: string }) {
       className="w-full rounded-2xl bg-akcent-svetle py-4 text-center transition-transform active:scale-[0.98]"
     >
       <span className="block text-xs font-extrabold uppercase tracking-wider text-akcent">
-        {zkopirovano ? "Zkopírováno ✓" : "Kód košíku · ťukni a zkopíruj"}
+        {zkopirovano ? t("Zkopírováno ✓") : t("Kód košíku · ťukni a zkopíruj")}
       </span>
       <span className="mt-1 block text-3xl font-extrabold tracking-[0.15em] text-inkoust">{formatKod(kod)}</span>
     </button>
@@ -49,8 +50,8 @@ export function QrPozvanka({ nazev, kod, onZavrit }: { nazev: string; kod: strin
   return (
     <SpodniOkno odchazi={odchazi} onPozadi={zavrit} z="z-30" obal="p-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
       <div className="w-full max-w-sm rounded-3xl bg-povrch p-6 text-center shadow-vznos ring-1 ring-linka">
-        <p className="text-xl font-extrabold">Naskenuj fotoaparátem</p>
-        <p className="mt-1 text-sm text-tlumena">Druhý telefon otevře košík „{nazev}“ a stačí napsat jméno.</p>
+        <p className="text-xl font-extrabold">{t("Naskenuj fotoaparátem")}</p>
+        <p className="mt-1 text-sm text-tlumena">{t("Druhý telefon otevře košík „{nazev}“ a stačí napsat jméno.", { nazev })}</p>
         <div className="mx-auto mt-4 aspect-square w-full max-w-[16rem] rounded-2xl bg-white p-3 ring-1 ring-linka">
           {svg ? (
             <div className="h-full w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
@@ -60,7 +61,7 @@ export function QrPozvanka({ nazev, kod, onZavrit }: { nazev: string; kod: strin
         </div>
         <p className="mt-3 text-2xl font-extrabold tracking-[0.15em]">{formatKod(kod)}</p>
         <button type="button" onClick={zavrit} className="mt-4 w-full rounded-2xl bg-povrch-2 py-3 font-bold active:bg-linka">
-          Hotovo
+          {t("Hotovo")}
         </button>
       </div>
     </SpodniOkno>

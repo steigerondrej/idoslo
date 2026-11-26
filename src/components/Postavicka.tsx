@@ -1,4 +1,5 @@
 import { POTRAVINY, type Potravina } from "./KosikIkona";
+import { t } from "@/lib/preklad";
 
 // Osobní postavička člena košíku (místo písmene). Stejné kreslené potraviny jako v košících.
 
@@ -41,7 +42,7 @@ export default function Postavicka({
   }
   return (
     <span className={`flex items-center justify-center rounded-full bg-akcent-svetle ${className}`}>
-      <svg viewBox="-17 2 34 34" className="kresba h-[88%] w-[88%]" role="img" aria-label={p.nazev}>
+      <svg viewBox="-17 2 34 34" className="kresba h-[88%] w-[88%]" role="img" aria-label={t(p.nazev)}>
         {POTRAVINY[p.id]}
       </svg>
     </span>
@@ -64,7 +65,7 @@ export function VyberPostavicky({
           <button
             key={p.id}
             type="button"
-            aria-label={p.nazev}
+            aria-label={t(p.nazev)}
             aria-pressed={vybrana === p.id}
             onClick={() => onVyber(p.id)}
             className={`flex aspect-square items-center justify-center rounded-2xl transition-all ${vybrana === p.id ? "bg-akcent-svetle ring-2 ring-akcent" : "bg-povrch-2 active:scale-95"}`}
@@ -76,13 +77,13 @@ export function VyberPostavicky({
     );
   return (
     <div className="mt-4">
-      <p className="text-sm font-bold">Vyber si postavičku</p>
+      <p className="text-sm font-bold">{t("Vyber si postavičku")}</p>
       <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
         {POSTAVICKY.map((p) => (
           <button
             key={p.id}
             type="button"
-            aria-label={p.nazev}
+            aria-label={t(p.nazev)}
             aria-pressed={vybrana === p.id}
             onClick={() => onVyber(p.id)}
             className={`shrink-0 rounded-full p-0.5 transition-all ${vybrana === p.id ? "ring-2 ring-akcent" : "active:scale-95"}`}

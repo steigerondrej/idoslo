@@ -10,6 +10,7 @@ import KosikIkona from "./KosikIkona";
 import { Konfety } from "./Pozvanka";
 import { SpodniOkno } from "./ui";
 import { useOdchod } from "@/lib/pohyb";
+import { t } from "@/lib/preklad";
 
 // Režim nákupu: celá obrazovka velkých ikon. Ťuknutí = věc odletí do košíku dole.
 // Velikost ikon se přizpůsobí počtu věcí, aby se ideálně vešly na obrazovku bez posouvání.
@@ -135,7 +136,7 @@ export default function RezimNakupu({
           onClick={() => odejit(onZavrit)}
           className="justify-self-end rounded-full px-2 py-2 text-base font-bold text-akcent active:bg-akcent-svetle"
         >
-          Hotovo
+          {t("Hotovo")}
         </button>
       </div>
       <div className="mx-4 h-1.5 overflow-hidden rounded-full bg-povrch-2">
@@ -148,14 +149,14 @@ export default function RezimNakupu({
           <div className="relative flex h-full flex-col items-center justify-center text-center">
             {vKosiku.length > 0 && <Konfety />}
             <p className="text-5xl">🎉</p>
-            <p className="mt-3 text-2xl font-extrabold">{vKosiku.length > 0 ? "Máš všechno! Hurá k pokladně" : "Tady není co lovit, seznam je prázdný"}</p>
+            <p className="mt-3 text-2xl font-extrabold">{vKosiku.length > 0 ? t("Máš všechno! Hurá k pokladně") : t("Tady není co lovit, seznam je prázdný")}</p>
             {vKosiku.length > 0 && (
               <button
                 type="button"
                 onClick={() => odejit(onUzavrit)}
                 className="tlacitko mt-6 rounded-2xl bg-akcent px-8 py-4 text-lg font-bold text-na-akcentu shadow-vznos active:bg-akcent-tmave"
               >
-                Uzavřít nákup
+                {t("Uzavřít nákup")}
               </button>
             )}
           </div>
@@ -210,7 +211,7 @@ export default function RezimNakupu({
           ref={kosik}
           type="button"
           onClick={() => setUkazKosik(true)}
-          aria-label={`V košíku ${vKosiku.length}, ukázat`}
+          aria-label={t("V košíku {n}, ukázat", { n: vKosiku.length })}
           className="relative"
         >
           <KosikIkona key={houpani} id={ikona} className={`h-20 w-20 ${houpani ? "houpnuti" : ""}`} />
@@ -222,7 +223,7 @@ export default function RezimNakupu({
         </button>
         {vKosiku.length > 0 && koupit.length > 0 && (
           <button type="button" onClick={() => odejit(onUzavrit)} className="rounded-2xl bg-povrch-2 px-4 py-3 text-sm font-bold active:bg-linka">
-            Uzavřít nákup
+            {t("Uzavřít nákup")}
           </button>
         )}
       </div>
@@ -257,8 +258,8 @@ export default function RezimNakupu({
           <div
             className="max-h-[70dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-povrch p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)]"
           >
-            <p className="text-xl font-extrabold">V košíku ({vKosiku.length})</p>
-            <p className="mt-1 text-sm text-tlumena">Něco navíc? Ťukni a vrátí se na seznam.</p>
+            <p className="text-xl font-extrabold">{t("V košíku ({n})", { n: vKosiku.length })}</p>
+            <p className="mt-1 text-sm text-tlumena">{t("Něco navíc? Ťukni a vrátí se na seznam.")}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {vKosiku.map((p) => (
                 <button
@@ -271,10 +272,10 @@ export default function RezimNakupu({
                   {p.nazev} ↩
                 </button>
               ))}
-              {vKosiku.length === 0 && <p className="text-tlumena">Košík zatím zívá prázdnotou.</p>}
+              {vKosiku.length === 0 && <p className="text-tlumena">{t("Košík zatím zívá prázdnotou.")}</p>}
             </div>
             <button type="button" onClick={zavritKosik} className="mt-5 w-full rounded-2xl bg-povrch-2 py-3 font-bold">
-              Zavřít
+              {t("Zavřít")}
             </button>
           </div>
         </SpodniOkno>

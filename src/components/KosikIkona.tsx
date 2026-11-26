@@ -1,6 +1,7 @@
 "use client";
 
 import { useTema } from "@/lib/tema";
+import { t } from "@/lib/preklad";
 
 // Obrázek košíku: proutěný košík a v něm veselé potraviny. Každý košík si jeden vybere při založení.
 
@@ -152,7 +153,7 @@ export default function KosikIkona({ id, className = "" }: { id: string | null |
   const pozice = ikona.obsah.length === 3 ? [19, 32, 45] : [24, 40];
   const meritko = ikona.obsah.length === 3 ? 0.82 : 1;
   return (
-    <svg viewBox="0 0 64 64" className={`kresba ${className}`} role="img" aria-label={`Košík: ${ikona.nazev}`}>
+    <svg viewBox="0 0 64 64" className={`kresba ${className}`} role="img" aria-label={t("Košík: {nazev}", { nazev: t(ikona.nazev) })}>
       {/* ucho košíku */}
       <path d="M14 31 C14 4 50 4 50 31" stroke="#b5763b" strokeWidth="3.2" fill="none" strokeLinecap="round" />
       {ikona.obsah.map((p, i) => (

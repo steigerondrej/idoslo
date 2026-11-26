@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTema } from "@/lib/tema";
+import { t } from "@/lib/preklad";
 
 // Kreslené potraviny jako postavičky na úvodní obrazovce. Čisté SVG, žádné obrázky ke stažení.
 // Při zobrazení postupně naskočí, pak se pohupují a mrkají; na ťuknutí poskočí.
@@ -136,8 +137,8 @@ export default function Postavicky({ className = "" }: { className?: string }) {
       role="img"
       aria-label={
         hrdina
-          ? "Komiksoví hrdinové: Kapitán Mrkev, Silné Rajče, Mléko Robot, Chleba Blesk a Avokádová Strážkyně"
-          : "Kreslené potraviny: mrkev, rajče, mléko, chleba a avokádo"
+          ? t("Komiksoví hrdinové: Kapitán Mrkev, Silné Rajče, Mléko Robot, Chleba Blesk a Avokádová Strážkyně")
+          : t("Kreslené potraviny: mrkev, rajče, mléko, chleba a avokádo")
       }
     >
       {/* podklad, stíny a jména hrdinů: jeden nehybný obrázek pod postavičkami */}
@@ -171,11 +172,11 @@ export default function Postavicky({ className = "" }: { className?: string }) {
           paintOrder="stroke"
           letterSpacing="0.3"
         >
-          <text x="40" y="216">KPT. MRKEV</text>
-          <text x="110" y="216">SILNÉ RAJČE</text>
-          <text x="180" y="216">MLÉKO ROBOT</text>
-          <text x="252" y="216">CHLEBA BLESK</text>
-          <text x="324" y="216">STRÁŽKYNĚ</text>
+          <text x="40" y="216">{t("KPT. MRKEV")}</text>
+          <text x="110" y="216">{t("SILNÉ RAJČE")}</text>
+          <text x="180" y="216">{t("MLÉKO ROBOT")}</text>
+          <text x="252" y="216">{t("CHLEBA BLESK")}</text>
+          <text x="324" y="216">{t("STRÁŽKYNĚ")}</text>
         </g>
       )}
       </svg>

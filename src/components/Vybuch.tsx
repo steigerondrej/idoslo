@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { aktualniJazyk } from "@/lib/preklad";
 
 // Komiksový výbuch „KAPOW!“ přes obrazovku (téma Superhrdina). Spouští se událostí idoslo-vybuch.
-const SLOVA = ["KAPOW!", "BUM!", "PRÁSK!", "ZÁSAH!", "WHAM!", "BAF!"];
+const SLOVA = () =>
+  aktualniJazyk() === "en" ? ["KAPOW!", "BOOM!", "POW!", "BAM!", "WHAM!", "ZAP!"] : ["KAPOW!", "BUM!", "PRÁSK!", "ZÁSAH!", "WHAM!", "BAF!"];
 
 const CIPY = Array.from({ length: 24 }, (_, i) => {
   const uhel = (i / 24) * Math.PI * 2;
@@ -23,7 +25,7 @@ export default function Vybuch() {
     function novy() {
       const v = {
         id: ++id,
-        slovo: SLOVA[Math.floor(Math.random() * SLOVA.length)],
+        slovo: (() => { const s = SLOVA(); return s[Math.floor(Math.random() * s.length)]; })(),
         x: 35 + Math.random() * 30,
         y: 32 + Math.random() * 20,
       };

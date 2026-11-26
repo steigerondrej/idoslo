@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { t } from "./preklad";
 
 // Kód košíku: zobrazit jako „ABCD-EFGH“, porovnávat bez pomlček a velikosti písmen.
 export function normalizujKod(k: string): string {
@@ -16,7 +17,11 @@ export function odkazPozvanky(kod: string): string {
 
 // Sdílení pozvánky: odkaz i kód (appka na ploše odkaz z Safari nevidí, kód opíše).
 export async function sdiletPozvanku(nazev: string, kod: string): Promise<"sdileno" | "zkopirovano" | "zruseno"> {
-  const text = `Přidej se do našeho košíku „${nazev}“ v iDošlo: ${odkazPozvanky(kod)}\n\nKód košíku: ${formatKod(kod)}`;
+  const text = t("Přidej se do našeho košíku „{nazev}“ v iDošlo: {odkaz}\n\nKód košíku: {kod}", {
+    nazev,
+    odkaz: odkazPozvanky(kod),
+    kod: formatKod(kod),
+  });
   try {
     if (navigator.share) {
       await navigator.share({ title: "iDošlo", text });
@@ -34,7 +39,7 @@ export async function zajistitPrihlaseni(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   if (data.session) return null;
   const { error } = await supabase.auth.signInAnonymously();
-  return error ? "Nepodařilo se připojit. Zkus to prosím za chvilku znovu." : null;
+  return error ? t("Nepodařilo se připojit. Zkus to prosím za chvilku znovu.") : null;
 }
 
 export type UlozenyKosik = {

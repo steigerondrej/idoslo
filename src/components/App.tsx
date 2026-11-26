@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { formatKod } from "@/lib/kosik";
+import { pouzitJazyk, t, zjistitJazyk, type Jazyk } from "@/lib/preklad";
+import { JazykKontext } from "@/lib/jazyk-kontext";
 import {
   KLIC_OTEVIRAT_ROVNOU,
   aktualizovatSezeni,
@@ -44,6 +46,12 @@ type Stav =
 
 export default function App() {
   const [stav, setStav] = useState<Stav>({ krok: "nacitam" });
+  // Jazyk se zjistí až v telefonu (server neví, jaký jazyk telefon má), do té doby jen košík bez textu.
+  const [jazyk, setJazyk] = useState<Jazyk>("cs");
+  const nastavitJazyk = useCallback((j: Jazyk) => {
+    pouzitJazyk(j, true);
+    setJazyk(j);
+  }, []);
   const [tema, setTema] = useState<TemaId>(() => {
     try {
       return platneTema(localStorage.getItem(KLIC_TEMA));
@@ -53,12 +61,12 @@ export default function App() {
   });
 
   // Změna vzhledu: hned na celé appce, a když už je člověk v košíku, i k jeho jménu.
-  const nastavitTema = useCallback(async (t: TemaId) => {
-    setTema(t);
-    pouzitTema(t);
+  const nastavitTema = useCallback(async (novy: TemaId) => {
+    setTema(novy);
+    pouzitTema(novy);
     const { data } = await supabase.auth.getSession();
     const uid = data.session?.user.id;
-    if (uid) await supabase.from("clenove").update({ tema: t }).eq("user_id", uid);
+    if (uid) await supabase.from("clenove").update({ tema: novy }).eq("user_id", uid);
   }, []);
 
   // Každé obnovené přihlášení si zapamatovat u jeho košíku (jinak by po přepnutí neplatilo).
@@ -79,7 +87,10 @@ export default function App() {
           krok: "vitej",
           kosiky: nactiKosiky(),
           kodZOdkazu: null,
-          chyba: `Košík „${k.nazev}“ se na tomhle telefonu odhlásil. Zadej jeho kód (${formatKod(k.kod)}) a vrať se pod svým jménem.`,
+          chyba: t("Košík „{nazev}“ se na tomhle telefonu odhlásil. Zadej jeho kód ({kod}) a vrať se pod svým jménem.", {
+            nazev: k.nazev,
+            kod: formatKod(k.kod),
+          }),
         });
         return;
       }
@@ -88,9 +99,9 @@ export default function App() {
     if (!aktualni) return;
     const { data: clen } = await supabase.from("clenove").select("tema").eq("user_id", aktualni.userId).maybeSingle();
     if (clen?.tema) {
-      const t = platneTema(clen.tema);
-      setTema(t);
-      pouzitTema(t);
+      const vzhled = platneTema(clen.tema);
+      setTema(vzhled);
+      pouzitTema(vzhled);
     }
     oznacitOtevreny(aktualni.userId);
     setStav({ krok: "seznam", userId: aktualni.userId, domacnostId: aktualni.domacnostId });
@@ -118,8 +129,13 @@ export default function App() {
   useEffect(() => {
     const kod = kodZOdkazuJednou();
     // Mimo tělo efektu, ať se stav nenastavuje synchronně.
-    const t = setTimeout(() => nactiUvod(kod), 0);
-    return () => clearTimeout(t);
+    const casovac = setTimeout(() => {
+      const j = zjistitJazyk();
+      pouzitJazyk(j);
+      setJazyk(j);
+      nactiUvod(kod);
+    }, 0);
+    return () => clearTimeout(casovac);
   }, [nactiUvod]);
 
   // Odpojit košík z telefonu: zrušit jeho přihlášení a zapomenout ho, ostatní košíky zůstanou.
@@ -132,7 +148,13 @@ export default function App() {
 
   let obsah: React.ReactNode;
   if (stav.krok === "nacitam") {
-    obsah = <main className="flex flex-1 items-center justify-center text-tlumena">Chystám košík…</main>;
+    obsah = (
+      <main className="flex flex-1 items-center justify-center" aria-busy>
+        <span className="animate-pulse text-4xl" aria-hidden>
+          🧺
+        </span>
+      </main>
+    );
   } else if (stav.krok === "vitej") {
     obsah = (
       <Onboarding
@@ -158,5 +180,9 @@ export default function App() {
     );
   }
 
-  return <TemaKontext.Provider value={{ tema, nastavit: nastavitTema }}>{obsah}</TemaKontext.Provider>;
+  return (
+    <JazykKontext.Provider value={{ jazyk, nastavit: nastavitJazyk }}>
+      <TemaKontext.Provider value={{ tema, nastavit: nastavitTema }}>{obsah}</TemaKontext.Provider>
+    </JazykKontext.Provider>
+  );
 }

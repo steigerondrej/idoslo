@@ -19,6 +19,7 @@ import { hledatVKatalogu, najdiVKatalogu } from "@/lib/katalog";
 import { normalizuj } from "@/lib/text";
 import { formatKod, sdiletPozvanku } from "@/lib/kosik";
 import { kdyPridano } from "@/lib/cas";
+import { t, tn } from "@/lib/preklad";
 import { nactiZobrazeni, ulozZobrazeni, type PrepinacZobrazeni, type VzhledSeznamu, type Zobrazeni } from "@/lib/zobrazeni";
 import { rozdelitVstup, rozpoznatPolozku } from "@/lib/vstup";
 
@@ -294,9 +295,9 @@ export default function Seznam({
 
     if (uz.length === 1 && nove.length === 0) {
       const p = uz[0];
-      ukaz(`${p.nazev} už na seznamu čeká (${clen(p.pridal)?.jmeno ?? "někdo"}, ${kdyPridano(p.pridano)}).`);
+      ukaz(t("{nazev} už na seznamu čeká ({kdo}, {kdy}).", { nazev: p.nazev, kdo: clen(p.pridal)?.jmeno ?? t("někdo"), kdy: kdyPridano(p.pridano) }));
     } else if (uz.length > 0) {
-      ukaz(`${uz.map((p) => p.nazev).join(", ")} už na seznamu ${uz.length === 1 ? "čeká" : "čekají"}.`);
+      ukaz(t(uz.length === 1 ? "{nazvy} už na seznamu čeká." : "{nazvy} už na seznamu čekají.", { nazvy: uz.map((p) => p.nazev).join(", ") }));
     }
     if (uz.length > 0) ukazatNove(uz.map((p) => p.id), uz.map((p) => p.kategorie));
     if (nove.length === 0) return;
@@ -312,7 +313,7 @@ export default function Seznam({
       const ids = new Set(nove.map((n) => n.id));
       setPolozky((p) => p.filter((x) => !ids.has(x.id)));
       setText(vstupText);
-      ukaz("Nepodařilo se přidat. Zkontroluj připojení a zkus to znovu.");
+      ukaz(t("Nepodařilo se přidat. Zkontroluj připojení a zkus to znovu."));
     }
   }
 
@@ -376,7 +377,7 @@ export default function Seznam({
     if (vybuch && doKosiku && tema === "hrdina") vybuchnout();
     const { error } = await supabase.from("polozky").update(zmena).eq("id", p.id);
     if (error && seznamId) {
-      ukaz("Změnu se nepodařilo uložit.");
+      ukaz(t("Změnu se nepodařilo uložit."));
       nactiPolozky(seznamId);
     }
   }
@@ -397,7 +398,7 @@ export default function Seznam({
         delete n[p.id];
         return n;
       });
-      if (doKosiku) ukaz(hlaska(tema, "koupeno", p.nazev), { popis: "Vrátit", fn: () => nastavitStav(p, false) });
+      if (doKosiku) ukaz(hlaska(tema, "koupeno", p.nazev), { popis: t("Vrátit"), fn: () => nastavitStav(p, false) });
     }, pauza + 260);
   }
 
@@ -421,12 +422,12 @@ export default function Seznam({
     setPolozky((vse) => vse.filter((x) => x.id !== p.id));
     const { error } = await supabase.from("polozky").delete().eq("id", p.id);
     if (error && seznamId) {
-      ukaz("Smazání se nepovedlo.");
+      ukaz(t("Smazání se nepovedlo."));
       nactiPolozky(seznamId);
       return;
     }
     ukaz(hlaska(tema, "smazano", p.nazev), {
-      popis: "Vrátit",
+      popis: t("Vrátit"),
       fn: async () => {
         setPolozky((vse) => [...vse, p]);
         await supabase.from("polozky").insert({
@@ -451,7 +452,7 @@ export default function Seznam({
     setPolozky((vse) => vse.map((x) => (x.id === p.id ? { ...x, ...zmeny } : x)));
     const { error } = await supabase.from("polozky").update(zmeny).eq("id", p.id);
     if (error && seznamId) {
-      ukaz("Změnu se nepodařilo uložit.");
+      ukaz(t("Změnu se nepodařilo uložit."));
       nactiPolozky(seznamId);
     }
   }
@@ -463,14 +464,14 @@ export default function Seznam({
     setRezim(false);
     const { error } = await supabase.rpc("nakoupeno", { p_seznam: seznamId });
     if (error) {
-      ukaz("Nepovedlo se uložit nákup.");
+      ukaz(t("Nepovedlo se uložit nákup."));
       nactiPolozky(seznamId);
     } else {
       setOslava(true);
       setTimeout(() => setOslava(false), 1600);
       nactiCasto();
-      const kolik = `${pocetKoupenych} ${pocetKoupenych === 1 ? "věc" : pocetKoupenych < 5 ? "věci" : "věcí"}`;
-      ukaz(tema === "levandule" ? `Nákup hotový, ${kolik} doma 🎉 Díky!` : hlaska(tema, "uzavreno", kolik));
+      const kolik = `${pocetKoupenych} ${tn(pocetKoupenych, "věc|věci|věcí")}`;
+      ukaz(tema === "levandule" ? t("Nákup hotový, {kolik} doma 🎉 Díky!", { kolik }) : hlaska(tema, "uzavreno", kolik));
     }
   }
 
@@ -480,7 +481,7 @@ export default function Seznam({
     const { error } = await supabase.from("domacnosti").update({ uklid: hodnota }).eq("id", domacnostId);
     if (error) {
       setUklid(puvodni);
-      ukaz("Nastavení se nepodařilo uložit.");
+      ukaz(t("Nastavení se nepodařilo uložit."));
     }
   }
 
@@ -496,7 +497,7 @@ export default function Seznam({
   async function pozvat() {
     if (!domacnost) return;
     const vysledek = await sdiletPozvanku(domacnost.nazev, domacnost.kod_pozvanky);
-    if (vysledek === "zkopirovano") ukaz("Pozvánka je zkopírovaná, vlož ji do zprávy.");
+    if (vysledek === "zkopirovano") ukaz(t("Pozvánka je zkopírovaná, vlož ji do zprávy."));
   }
 
   function odpojit() {
@@ -562,7 +563,7 @@ export default function Seznam({
       <header ref={hlavicka} className="sticky top-0 z-10 bg-pozadi px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-3 backdrop-blur-md">
         <div className="flex items-center gap-3">
           {/* Klepnutí na košík = zpět na všechny košíky (D30) */}
-          <button type="button" onClick={onUvod} aria-label="Všechny košíky" className="relative shrink-0">
+          <button type="button" onClick={onUvod} aria-label={t("Všechny košíky")} className="relative shrink-0">
             <KosikIkona id={domacnost?.ikona} className="h-12 w-12" />
             <span className="absolute -bottom-0.5 -left-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-povrch text-xs font-bold text-tlumena shadow-sm ring-1 ring-linka" aria-hidden>
               ‹
@@ -579,10 +580,10 @@ export default function Seznam({
                 ))}
               </div>
               {!pripojeno ? (
-                <span className="text-xs font-bold text-tlumena">bez signálu 📵</span>
+                <span className="text-xs font-bold text-tlumena">{t("bez signálu 📵")}</span>
               ) : (
                 <span className="text-xs font-bold whitespace-nowrap text-akcent">
-                  {pocet === 0 ? "lednice spokojená" : `${pocet} ${pocet === 1 ? "věc" : pocet < 5 ? "věci" : "věcí"}`}
+                  {pocet === 0 ? t("lednice spokojená") : `${pocet} ${tn(pocet, "věc|věci|věcí")}`}
                 </span>
               )}
             </div>
@@ -593,13 +594,13 @@ export default function Seznam({
               onClick={() => setRezim(true)}
               className="tlacitko shrink-0 rounded-full bg-akcent px-3 py-2 text-sm font-bold whitespace-nowrap text-na-akcentu shadow-sm active:bg-akcent-tmave"
             >
-              <span className="ikona-emoji">🛒</span> V obchodě
+              <span className="ikona-emoji">🛒</span> {t("V obchodě")}
             </button>
           )}
           <div className="relative">
             <button
               type="button"
-              aria-label="Menu"
+              aria-label={t("Menu")}
               onClick={() => setPanel(true)}
               className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-tlumena active:bg-povrch-2"
             >
@@ -610,7 +611,7 @@ export default function Seznam({
 
         {clenove.length === 1 && (
           <button type="button" onClick={pozvat} className="mt-2 text-sm font-semibold text-akcent underline">
-            Pozvi ostatní do košíku
+            {t("Pozvi ostatní do košíku")}
           </button>
         )}
       </header>
@@ -619,8 +620,8 @@ export default function Seznam({
         {koupit.length === 0 && (
           <div className="flex flex-col items-center py-16 text-center">
             <span className="text-5xl" aria-hidden>🧺</span>
-            <p className="mt-3 font-bold">Lednice je spokojená 😌</p>
-            <p className="mt-1 text-sm text-tlumena">Až něco dojde, napiš to dolů. Ostatní to uvidí hned.</p>
+            <p className="mt-3 font-bold">{t("Lednice je spokojená 😌")}</p>
+            <p className="mt-1 text-sm text-tlumena">{t("Až něco dojde, napiš to dolů. Ostatní to uvidí hned.")}</p>
           </div>
         )}
 
@@ -661,9 +662,9 @@ export default function Seznam({
                 <span className={`text-base transition-transform ${koupenoRozbalene ? "" : "-rotate-90"}`} aria-hidden>
                   ▾
                 </span>
-                <span className="shrink-0">Koupeno ({vKosiku.length})</span>
+                <span className="shrink-0">{t("Koupeno ({n})", { n: vKosiku.length })}</span>
                 {uklid && uklid !== "rucne" && (
-                  <span className="truncate font-semibold normal-case tracking-normal text-tlumena/70">· zmizí {POPIS_UKLIDU[uklid]}</span>
+                  <span className="truncate font-semibold normal-case tracking-normal text-tlumena/70">· {t("zmizí {kdy}", { kdy: t(POPIS_UKLIDU[uklid]) })}</span>
                 )}
               </button>
               <button
@@ -671,7 +672,7 @@ export default function Seznam({
                 onClick={nakoupeno}
                 className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-akcent active:bg-akcent-svetle"
               >
-                Uzavřít nákup
+                {t("Uzavřít nákup")}
               </button>
             </div>
             <Rozbalit otevreno={koupenoRozbalene}>
@@ -760,14 +761,14 @@ export default function Seznam({
 
       {potvrditOdpojeni && (
         <Potvrzeni
-          titulek="Odpojit košík z tohoto telefonu?"
+          titulek={t("Odpojit košík z tohoto telefonu?")}
           text={
             <>
-              Vrátíš se do něj kdykoli kódem{" "}
+              {t("Vrátíš se do něj kdykoli kódem")}{" "}
               <strong className="text-inkoust">{domacnost ? formatKod(domacnost.kod_pozvanky) : ""}</strong>.
             </>
           }
-          potvrdit="Odpojit"
+          potvrdit={t("Odpojit")}
           nebezpecne
           onPotvrdit={() => {
             setPotvrditOdpojeni(false);
@@ -807,14 +808,14 @@ export default function Seznam({
           {zobrazeni.lista && vKosiku.length > 0 && !text && (
             <div className="mb-2 flex items-center gap-3 rounded-2xl bg-akcent-svetle py-2 pr-2 pl-4">
               <span className="min-w-0 flex-1 text-sm font-bold text-akcent">
-                ✓ Koupeno {vKosiku.length} z {vKosiku.length + koupit.length}
+                ✓ {t("Koupeno {a} z {b}", { a: vKosiku.length, b: vKosiku.length + koupit.length })}
               </span>
               <button
                 type="button"
                 onClick={nakoupeno}
                 className="tlacitko shrink-0 rounded-xl bg-akcent px-4 py-2 text-sm font-bold text-na-akcentu active:bg-akcent-tmave"
               >
-                Uzavřít nákup
+                {t("Uzavřít nákup")}
               </button>
             </div>
           )}
@@ -843,7 +844,7 @@ export default function Seznam({
             // Pás pod srdíčkem se plynule vysune a zasune (D28)
             <Rozbalit otevreno={oblibeneOtevrene}>
             {(oblibene.length === 0 && castoNavic.length === 0 ? (
-              <p className="px-1 pb-2 text-sm text-tlumena">Srdíčko je zatím prázdné. Oblíbené přidáš v ⋯ → Oblíbené.</p>
+              <p className="px-1 pb-2 text-sm text-tlumena">{t("Srdíčko je zatím prázdné. Oblíbené přidáš v ⋯ → Oblíbené.")}</p>
             ) : (
               <div className="-mx-4 flex items-start gap-1 overflow-x-auto px-4 pb-2">
                 {oblibene.map((o) => (
@@ -853,9 +854,9 @@ export default function Seznam({
                   <>
                     {oblibene.length > 0 && <span className="mx-1 mt-1 h-9 w-px shrink-0 bg-linka" aria-hidden />}
                     <span className="mt-3 shrink-0 pr-1 text-[10px] leading-tight font-bold text-tlumena uppercase">
-                      často
+                      {t("často")}
                       <br />
-                      kupujete
+                      {t("kupujete")}
                     </span>
                     {castoNavic.map((c) => (
                       <Dlazdicka key={c.nazev} nazev={c.nazev} kategorie={c.kategorie} uz={naSeznamu(c.nazev)} onClick={() => pridatNazev(c.nazev)} />
@@ -874,7 +875,7 @@ export default function Seznam({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setOblibeneOtevrene((o) => !o)}
-              aria-label={oblibeneOtevrene ? "Skrýt oblíbené" : "Ukázat oblíbené"}
+              aria-label={oblibeneOtevrene ? t("Skrýt oblíbené") : t("Ukázat oblíbené")}
               aria-pressed={oblibeneOtevrene}
               className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${
                 oblibeneOtevrene ? "bg-akcent-svetle text-akcent" : "text-tlumena active:bg-povrch-2"
@@ -887,7 +888,7 @@ export default function Seznam({
               value={text}
               onChange={(e) => setText(e.target.value)}
               onPaste={vlozit}
-              placeholder="Co došlo?"
+              placeholder={t("Co došlo?")}
               enterKeyHint="done"
               autoCapitalize="sentences"
               autoComplete="off"
@@ -897,7 +898,7 @@ export default function Seznam({
             {text.trim() ? (
               <button
                 type="submit"
-                aria-label="Přidat"
+                aria-label={t("Přidat")}
                 className="tlacitko vyskoc flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-akcent text-2xl font-bold text-na-akcentu active:bg-akcent-tmave"
               >
                 +

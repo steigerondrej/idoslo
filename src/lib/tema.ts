@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import { t } from "./preklad";
 
 // Témata vzhledu. Každý člověk má své (uložené u člena košíku, D22).
 export type TemaId = "levandule" | "klid" | "hrdina";
@@ -41,15 +42,15 @@ export function useTema() {
 export function hlaska(tema: TemaId, co: "pridano" | "koupeno" | "smazano" | "uzavreno", nazev: string): string {
   if (tema === "hrdina") {
     const m = { pridano: "ZÁSAH!", koupeno: "KAPOW!", smazano: "PUF!", uzavreno: "MISE SPLNĚNA!" }[co];
-    return `${m} ${nazev}`;
+    return `${t(m)} ${nazev}`;
   }
   if (tema === "klid") {
     const m = { pridano: "přidáno", koupeno: "koupeno", smazano: "smazáno", uzavreno: "nákup uzavřen" }[co];
-    return `${m}: ${nazev.toLowerCase()}.`;
+    return `${t(m)}: ${nazev.toLowerCase()}.`;
   }
   // Výchozí hlas appky (D31): roztomilý, ale jasný.
-  if (co === "pridano") return `Hurá, ${nazev} je na seznamu`;
-  if (co === "koupeno") return `Hop do košíku: ${nazev} 🧺`;
-  if (co === "smazano") return `Pápá, ${nazev} 👋`;
-  return `Nákup hotový, ${nazev} doma 🎉`;
+  if (co === "pridano") return t("Hurá, {nazev} je na seznamu", { nazev });
+  if (co === "koupeno") return t("Hop do košíku: {nazev} 🧺", { nazev });
+  if (co === "smazano") return t("Pápá, {nazev} 👋", { nazev });
+  return t("Nákup hotový, {nazev} doma 🎉", { nazev });
 }

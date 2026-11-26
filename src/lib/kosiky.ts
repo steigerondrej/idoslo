@@ -3,6 +3,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { normalizujKod } from "./kosik";
+import { t } from "./preklad";
 
 // Víc košíků na jednom telefonu (D30). Databáze počítá s jedním košíkem na přihlášení,
 // proto má každý košík na telefonu vlastní anonymní přihlášení a appka mezi nimi přepíná.
@@ -66,7 +67,7 @@ export async function zapamatovatAktualni(): Promise<KosikNaTelefonu | null> {
   const k: KosikNaTelefonu = {
     userId: s.user.id,
     domacnostId: clen.domacnost_id,
-    nazev: dom?.nazev ?? "Košík",
+    nazev: dom?.nazev ?? t("Košík"),
     ikona: dom?.ikona ?? null,
     kod: dom?.kod_pozvanky ?? "",
     clenove: clenove ?? [],
@@ -82,9 +83,9 @@ export async function prepnoutNa(k: KosikNaTelefonu): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   if (data.session?.user.id === k.userId) return null;
   if (data.session) aktualizovatSezeni(data.session);
-  if (!k.sezeni) return "Košík se nepodařilo otevřít.";
+  if (!k.sezeni) return t("Košík se nepodařilo otevřít.");
   const { error } = await supabase.auth.setSession(k.sezeni);
-  return error ? "Košík se nepodařilo otevřít. Zkus zadat jeho kód znovu." : null;
+  return error ? t("Košík se nepodařilo otevřít. Zkus zadat jeho kód znovu.") : null;
 }
 
 // Před založením dalšího košíku nebo vstupem do dalšího: když je současné přihlášení už
@@ -99,7 +100,7 @@ export async function uvolnitPrihlaseni(): Promise<string | null> {
   if (!clen) return null;
   aktualizovatSezeni(s);
   const { error } = await supabase.auth.signInAnonymously();
-  return error ? "Nepodařilo se připojit. Zkus to prosím za chvilku znovu." : null;
+  return error ? t("Nepodařilo se připojit. Zkus to prosím za chvilku znovu.") : null;
 }
 
 export function zapomenoutKosik(userId: string) {

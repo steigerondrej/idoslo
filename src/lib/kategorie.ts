@@ -1,3 +1,5 @@
+import { t } from "./preklad";
+
 // Pevné pořadí kategorií, v obchodě se seznam řadí podle něj (PRD 3.2).
 export const KATEGORIE = [
   { id: "ovoce_zelenina", nazev: "Ovoce a zelenina", barva: "#5a9e32" },
@@ -27,5 +29,5 @@ export function barvaKategorie(id: string): string {
 }
 
 export function nazevKategorie(id: string): string {
-  return KATEGORIE.find((k) => k.id === id)?.nazev ?? "Ostatní";
+  return t(KATEGORIE.find((k) => k.id === id)?.nazev ?? "Ostatní");
 }

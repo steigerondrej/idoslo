@@ -2,7 +2,6 @@
 
 import { EmojiPolozky } from "./Emoji";
 import { useEffect, useMemo, useState } from "react";
-import { sVelkym } from "@/lib/text";
 import { supabase } from "@/lib/supabase";
 import { formatKod, inicialaZJmena, sdiletPozvanku } from "@/lib/kosik";
 import { normalizuj } from "@/lib/text";
@@ -13,6 +12,9 @@ import Postavicka, { VyberPostavicky } from "./Postavicka";
 import { KodKosiku, QrPozvanka } from "./Pozvanka";
 import { Potvrzeni, Rozbalit } from "./ui";
 import { useOdchod } from "@/lib/pohyb";
+import { JAZYKY, locale, t } from "@/lib/preklad";
+import { useJazyk } from "@/lib/jazyk-kontext";
+import { sVelkym } from "@/lib/text";
 import VyberTematu from "./VyberTematu";
 import { useTema } from "@/lib/tema";
 import { MOZNOSTI_ZOBRAZENI, VZHLEDY_SEZNAMU, type PrepinacZobrazeni, type VzhledSeznamu, type Zobrazeni } from "@/lib/zobrazeni";
@@ -29,12 +31,12 @@ export const POPIS_UKLIDU: Record<string, string> = {
 
 type Nakup = { nazev: string; kategorie: string; nakoupeno: string };
 
-const den = new Intl.DateTimeFormat("cs-CZ", { weekday: "long", day: "numeric", month: "numeric" });
+const den = () => new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "numeric" });
 
 function Prepinac({ zapnuto, onZmena, popis }: { zapnuto: boolean; onZmena: () => void; popis: string }) {
   return (
     <button type="button" role="switch" aria-checked={zapnuto} onClick={onZmena} className="flex w-full items-center justify-between gap-3 py-1.5 text-left">
-      <span className="font-semibold">{popis}</span>
+      <span className="font-semibold">{t(popis)}</span>
       <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${zapnuto ? "bg-akcent" : "bg-linka"}`}>
         <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${zapnuto ? "left-[1.375rem]" : "left-0.5"}`} />
       </span>
@@ -42,7 +44,7 @@ function Prepinac({ zapnuto, onZmena, popis }: { zapnuto: boolean; onZmena: () =
   );
 }
 
-type Stranka = "hlavni" | "lide" | "ja" | "co-videt" | "oblibene" | "historie" | "mazani";
+type Stranka = "hlavni" | "lide" | "ja" | "co-videt" | "oblibene" | "historie" | "mazani" | "jazyk";
 export type Oblibena = { id: string; nazev: string };
 
 const NAZVY_STRANEK: Record<Stranka, string> = {
@@ -53,6 +55,7 @@ const NAZVY_STRANEK: Record<Stranka, string> = {
   oblibene: "Oblíbené",
   historie: "Historie nákupů",
   mazani: "Koupené věci mazat",
+  jazyk: "Jazyk",
 };
 
 // Skupina řádků jako v Nastavení: bílá karta, řádky oddělené linkou.
@@ -60,7 +63,7 @@ function Skupina({ children, popis }: { children: React.ReactNode; popis?: strin
   return (
     <section className="mt-4">
       <div className="divide-y divide-linka overflow-hidden rounded-2xl bg-povrch ring-1 ring-linka">{children}</div>
-      {popis && <p className="mt-1.5 px-4 text-xs text-tlumena">{popis}</p>}
+      {popis && <p className="mt-1.5 px-4 text-xs text-tlumena">{t(popis)}</p>}
     </section>
   );
 }
@@ -80,7 +83,7 @@ function Radek({
 }) {
   return (
     <button type="button" onClick={onClick} className="bez-stisku flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-povrch-2">
-      <span className={`min-w-0 flex-1 truncate font-semibold ${cervene ? "text-chyba" : ""}`}>{popis}</span>
+      <span className={`min-w-0 flex-1 truncate font-semibold ${cervene ? "text-chyba" : ""}`}>{t(popis)}</span>
       {hodnota && <span className="max-w-[45%] truncate text-tlumena">{hodnota}</span>}
       {sipka && (
         <span className="text-xl leading-none text-tlumena/60" aria-hidden>
@@ -134,6 +137,7 @@ export default function PanelKosiku({
 }) {
   const ja = clenove.find((c) => c.user_id === userId);
   const { tema, nastavit: nastavitTema } = useTema();
+  const { jazyk, nastavit: nastavitJazyk } = useJazyk();
   const [stranka, setStranka] = useState<Stranka>("hlavni");
   // Podstránka přijede zprava, Zpět vrací zleva; celý panel vyjede zespodu a zajede dolů (D28).
   const [smer, setSmer] = useState<"vpred" | "zpet" | null>(null);
@@ -176,7 +180,7 @@ export default function PanelKosiku({
   const poDnech = useMemo(() => {
     const dny = new Map<string, Nakup[]>();
     for (const h of historie ?? []) {
-      const d = den.format(new Date(h.nakoupeno));
+      const d = den().format(new Date(h.nakoupeno));
       dny.set(d, [...(dny.get(d) ?? []), h]);
     }
     return [...dny.entries()].slice(0, 8);
@@ -186,13 +190,13 @@ export default function PanelKosiku({
     const j = jmeno.trim();
     if (!j || j === ja?.jmeno) return;
     const { error } = await supabase.from("clenove").update({ jmeno: j, iniciala: inicialaZJmena(j) }).eq("user_id", userId);
-    if (error) ukaz("Jméno se nepodařilo uložit.");
+    if (error) ukaz(t("Jméno se nepodařilo uložit."));
     else onClenove();
   }
 
   async function ulozitPostavicku(id: string) {
     const { error } = await supabase.from("clenove").update({ postavicka: id }).eq("user_id", userId);
-    if (error) ukaz("Postavičku se nepodařilo uložit.");
+    if (error) ukaz(t("Postavičku se nepodařilo uložit."));
     else onClenove();
   }
 
@@ -201,37 +205,37 @@ export default function PanelKosiku({
     if (!n || n === domacnost.nazev) return;
     onDomacnost({ nazev: n });
     const { error } = await supabase.from("domacnosti").update({ nazev: n }).eq("id", domacnost.id);
-    if (error) ukaz("Název se nepodařilo uložit.");
+    if (error) ukaz(t("Název se nepodařilo uložit."));
   }
 
   async function ulozitIkonu(id: string) {
     setVyberIkony(false);
     onDomacnost({ ikona: id });
     const { error } = await supabase.from("domacnosti").update({ ikona: id }).eq("id", domacnost.id);
-    if (error) ukaz("Obrázek se nepodařilo uložit.");
+    if (error) ukaz(t("Obrázek se nepodařilo uložit."));
   }
 
   async function vymenitKod() {
     setNovyKod(false);
     const { data: kod } = await supabase.rpc("novy_kod");
     if (!kod) {
-      ukaz("Nový kód se nepodařilo vytvořit.");
+      ukaz(t("Nový kód se nepodařilo vytvořit."));
       return;
     }
     const { error } = await supabase.from("domacnosti").update({ kod_pozvanky: kod }).eq("id", domacnost.id);
-    if (error) ukaz("Nový kód se nepodařilo uložit.");
+    if (error) ukaz(t("Nový kód se nepodařilo uložit."));
     else {
       onDomacnost({ kod_pozvanky: kod as string });
-      ukaz(`Nový kód košíku: ${formatKod(kod as string)}`);
+      ukaz(t("Nový kód košíku: {kod}", { kod: formatKod(kod as string) }));
     }
   }
 
   async function odebratClena(c: Clen) {
     setOdebrat(null);
     const { error } = await supabase.rpc("odebrat_clena", { p_clen: c.user_id });
-    if (error) ukaz("Odebrání zatím nejde, chybí úprava databáze.");
+    if (error) ukaz(t("Odebrání zatím nejde, chybí úprava databáze."));
     else {
-      ukaz(`${c.jmeno} už v košíku není.`);
+      ukaz(t("{jmeno} už v košíku není.", { jmeno: c.jmeno }));
       onClenove();
     }
   }
@@ -257,7 +261,7 @@ export default function PanelKosiku({
       .insert({ domacnost_id: domacnost.id, nazev: n, poradi: oblibene.length })
       .select("id, nazev")
       .single();
-    if (error || !data) ukaz("Oblíbenou se nepodařilo uložit.");
+    if (error || !data) ukaz(t("Oblíbenou se nepodařilo uložit."));
     else onOblibene([...oblibene, data]);
   }
 
@@ -265,12 +269,12 @@ export default function PanelKosiku({
     onOblibene(oblibene.filter((x) => x.id !== o.id));
     const { error } = await supabase.from("oblibene").delete().eq("id", o.id);
     if (error) {
-      ukaz("Oblíbenou se nepodařilo odebrat.");
+      ukaz(t("Oblíbenou se nepodařilo odebrat."));
       onOblibene(oblibene);
     }
   }
 
-  const nazevTematu = { levandule: "Levandule", klid: "Klid", hrdina: "Superhrdina" }[tema];
+  const nazevTematu = t({ levandule: "Levandule", klid: "Klid", hrdina: "Superhrdina" }[tema]);
 
   return (
     <div {...data} className="p-obrazovka fixed inset-0 z-40 overflow-x-hidden overflow-y-auto bg-pozadi">
@@ -280,15 +284,15 @@ export default function PanelKosiku({
           <div>
             {stranka !== "hlavni" && (
               <button type="button" onClick={() => jdiNa("hlavni")} className="rounded-full bg-povrch-2 px-3.5 py-1.5 font-bold text-akcent active:bg-linka">
-                ‹ Košík
+                ‹ {t("Košík")}
               </button>
             )}
           </div>
           <h2 className={`nadpis-tecka truncate text-center font-extrabold tracking-tight ${stranka === "hlavni" ? "text-2xl" : "text-lg"}`}>
-            {stranka === "hlavni" ? "" : NAZVY_STRANEK[stranka]}
+            {stranka === "hlavni" ? "" : t(NAZVY_STRANEK[stranka])}
           </h2>
           <button type="button" onClick={zavrit} className="tlacitko justify-self-end rounded-full bg-akcent px-4 py-1.5 font-bold text-na-akcentu shadow-sm active:bg-akcent-tmave">
-            Hotovo
+            {t("Hotovo")}
           </button>
         </div>
 
@@ -298,7 +302,7 @@ export default function PanelKosiku({
             {/* Košík: obrázek, název, kód a pozvání */}
             <section className="mt-3 rounded-3xl bg-povrch p-4 ring-1 ring-linka">
               <div className="flex items-center gap-3">
-                <button type="button" onClick={() => setVyberIkony((v) => !v)} aria-label="Změnit obrázek košíku" className="relative shrink-0">
+                <button type="button" onClick={() => setVyberIkony((v) => !v)} aria-label={t("Změnit obrázek košíku")} className="relative shrink-0">
                   <KosikIkona id={domacnost.ikona} className="h-14 w-14" />
                   <span className="tlacitko absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-akcent text-[10px] text-na-akcentu ring-2 ring-povrch">
                     ✎
@@ -308,7 +312,7 @@ export default function PanelKosiku({
                   value={nazev}
                   onChange={(e) => setNazev(e.target.value)}
                   onBlur={ulozitNazev}
-                  aria-label="Název košíku"
+                  aria-label={t("Název košíku")}
                   className="min-w-0 flex-1 rounded-xl bg-transparent px-2 py-1.5 text-2xl font-extrabold outline-none focus:bg-povrch-2"
                 />
               </div>
@@ -318,7 +322,7 @@ export default function PanelKosiku({
                     <button
                       key={i.id}
                       type="button"
-                      aria-label={i.nazev}
+                      aria-label={t(i.nazev)}
                       onClick={() => ulozitIkonu(i.id)}
                       className={`aspect-square rounded-2xl p-1 ${domacnost.ikona === i.id ? "bg-akcent-svetle ring-2 ring-akcent" : "bg-povrch-2"}`}
                     >
@@ -336,7 +340,7 @@ export default function PanelKosiku({
                   onClick={() => sdiletPozvanku(domacnost.nazev, domacnost.kod_pozvanky)}
                   className="tlacitko flex-1 rounded-2xl bg-akcent py-3 font-bold text-na-akcentu active:bg-akcent-tmave"
                 >
-                  Poslat odkaz
+                  {t("Poslat odkaz")}
                 </button>
                 <button type="button" onClick={() => setQr(true)} className="rounded-2xl bg-povrch-2 px-5 py-3 font-bold active:bg-linka">
                   QR
@@ -350,7 +354,8 @@ export default function PanelKosiku({
               <Radek popis="Co vidět" onClick={() => jdiNa("co-videt")} />
               <Radek popis="Oblíbené" hodnota={String(oblibene.length)} onClick={() => jdiNa("oblibene")} />
               <Radek popis="Historie nákupů" onClick={() => jdiNa("historie")} />
-              {uklid && <Radek popis="Koupené mazat" hodnota={POPIS_UKLIDU[uklid]} onClick={() => jdiNa("mazani")} />}
+              <Radek popis="Jazyk" hodnota={JAZYKY.find((j) => j.id === jazyk)?.nazev} onClick={() => jdiNa("jazyk")} />
+              {uklid && <Radek popis="Koupené mazat" hodnota={t(POPIS_UKLIDU[uklid])} onClick={() => jdiNa("mazani")} />}
             </Skupina>
 
             <Skupina>
@@ -376,7 +381,7 @@ export default function PanelKosiku({
                 </span>
                 {c.user_id !== userId && (
                   <button type="button" onClick={() => setOdebrat(c)} className="rounded-full px-3 py-1.5 text-sm font-semibold text-chyba active:bg-povrch-2">
-                    Odebrat
+                    {t("Odebrat")}
                   </button>
                 )}
               </div>
@@ -387,7 +392,7 @@ export default function PanelKosiku({
         {stranka === "ja" && (
           <section className="mt-5 rounded-3xl bg-povrch p-4 ring-1 ring-linka">
             <label className="text-sm font-bold" htmlFor="moje-jmeno">
-              Jak ti říkat
+              {t("Jak ti říkat")}
             </label>
             <input
               id="moje-jmeno"
@@ -404,7 +409,7 @@ export default function PanelKosiku({
         {stranka === "co-videt" && (
           <>
             {/* Vzhled seznamu (D29): tři varianty s malým náhledem */}
-            <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">Vzhled seznamu</p>
+            <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">{t("Vzhled seznamu")}</p>
             <div className="mt-1.5 grid grid-cols-3 gap-2">
               {VZHLEDY_SEZNAMU.map((v) => (
                 <button
@@ -417,15 +422,15 @@ export default function PanelKosiku({
                   }`}
                 >
                   <NahledVzhledu vzhled={v.id} />
-                  <span className="mt-2 block text-sm font-bold">{v.nazev}</span>
-                  <span className="block text-[11px] leading-tight text-tlumena">{v.popis}</span>
+                  <span className="mt-2 block text-sm font-bold">{t(v.nazev)}</span>
+                  <span className="block text-[11px] leading-tight text-tlumena">{t(v.popis)}</span>
                 </button>
               ))}
             </div>
             {(["Seznam", "Nákup"] as const).map((kde) => (
               <div key={kde}>
                 <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">
-                  {kde === "Seznam" ? "V seznamu" : "Při nákupu"}
+                  {kde === "Seznam" ? t("V seznamu") : t("Při nákupu")}
                 </p>
                 <div className="mt-1.5 rounded-2xl bg-povrch px-4 py-1.5 ring-1 ring-linka">
                   {MOZNOSTI_ZOBRAZENI.filter((m) => m.kde === kde).map((m) => (
@@ -434,22 +439,22 @@ export default function PanelKosiku({
                 </div>
               </div>
             ))}
-            <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">Po spuštění</p>
+            <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">{t("Po spuštění")}</p>
             <div className="mt-1.5 rounded-2xl bg-povrch px-4 py-1.5 ring-1 ring-linka">
               <Prepinac zapnuto={rovnou} onZmena={prepnoutRovnou} popis="Rovnou otevřít poslední košík" />
             </div>
-            <p className="mt-1.5 px-4 text-xs text-tlumena">Všechno jen na tomhle telefonu.</p>
+            <p className="mt-1.5 px-4 text-xs text-tlumena">{t("Všechno jen na tomhle telefonu.")}</p>
           </>
         )}
 
         {stranka === "oblibene" && (
           <>
-            <p className="mt-2 px-1 text-sm text-tlumena">Věci, které kupujete pořád. V seznamu je máš pod srdíčkem vedle pole. Společné pro celý košík.</p>
+            <p className="mt-2 px-1 text-sm text-tlumena">{t("Věci, které kupujete pořád. V seznamu je máš pod srdíčkem vedle pole. Společné pro celý košík.")}</p>
             <form onSubmit={pridatOblibenou} className="mt-3 flex gap-2">
               <input
                 value={novaOblibena}
                 onChange={(e) => setNovaOblibena(e.target.value)}
-                placeholder="Přidat oblíbenou…"
+                placeholder={t("Přidat oblíbenou…")}
                 autoCapitalize="sentences"
                 className="min-w-0 flex-1 rounded-xl border border-linka bg-povrch px-3 py-2.5 text-base outline-none focus:border-akcent"
               />
@@ -458,7 +463,7 @@ export default function PanelKosiku({
                 disabled={!novaOblibena.trim()}
                 className="tlacitko rounded-xl bg-akcent px-4 font-bold text-na-akcentu disabled:bg-povrch-2 disabled:text-tlumena"
               >
-                Přidat
+                {t("Přidat")}
               </button>
             </form>
             {oblibene.length > 0 && (
@@ -472,7 +477,7 @@ export default function PanelKosiku({
                     <button
                       type="button"
                       onClick={() => odebratOblibenou(o)}
-                      aria-label={`Odebrat ${o.nazev} z oblíbených`}
+                      aria-label={t("Odebrat {nazev} z oblíbených", { nazev: o.nazev })}
                       className="flex h-8 w-8 items-center justify-center rounded-full text-lg text-tlumena active:bg-povrch-2 active:text-chyba"
                     >
                       ✕
@@ -487,12 +492,12 @@ export default function PanelKosiku({
         {stranka === "historie" && (
           <section className="mt-4">
             {historie === null ? (
-              <p className="px-1 text-sm text-tlumena">Načítám…</p>
+              <p className="px-1 text-sm text-tlumena">{t("Načítám…")}</p>
             ) : historie.length === 0 ? (
-              <p className="px-1 text-sm text-tlumena">Zatím žádný uzavřený nákup.</p>
+              <p className="px-1 text-sm text-tlumena">{t("Zatím žádný uzavřený nákup.")}</p>
             ) : (
               <>
-                <p className="px-1 text-sm text-tlumena">Ťukni na věc a je zpátky na seznamu.</p>
+                <p className="px-1 text-sm text-tlumena">{t("Ťukni na věc a je zpátky na seznamu.")}</p>
                 {poDnech.map(([d, veci]) => (
                   <div key={d} className="mt-4">
                     <p className="px-1 text-xs font-extrabold uppercase tracking-wider text-tlumena">{d}</p>
@@ -522,6 +527,22 @@ export default function PanelKosiku({
           </section>
         )}
 
+        {stranka === "jazyk" && (
+          <Skupina>
+            {JAZYKY.map((j) => (
+              <button
+                key={j.id}
+                type="button"
+                onClick={() => nastavitJazyk(j.id)}
+                className="bez-stisku flex w-full items-center px-4 py-3.5 text-left font-semibold active:bg-povrch-2"
+              >
+                <span className="flex-1">{j.nazev}</span>
+                {jazyk === j.id && <span className="font-bold text-akcent">✓</span>}
+              </button>
+            ))}
+          </Skupina>
+        )}
+
         {stranka === "mazani" && (
           <Skupina popis="Platí pro celý košík. Koupené věci zmizí ze sekce Koupeno, v historii zůstanou.">
             {Object.entries(POPIS_UKLIDU).map(([k, popis]) => (
@@ -531,7 +552,7 @@ export default function PanelKosiku({
                 onClick={() => onUklid(k)}
                 className="flex w-full items-center px-4 py-3.5 text-left font-semibold active:bg-povrch-2"
               >
-                <span className="flex-1">{popis.charAt(0).toUpperCase() + popis.slice(1)}</span>
+                <span className="flex-1">{sVelkym(t(popis))}</span>
                 {uklid === k && <span className="font-bold text-akcent">✓</span>}
               </button>
             ))}
@@ -543,9 +564,9 @@ export default function PanelKosiku({
       {qr && <QrPozvanka nazev={domacnost.nazev} kod={domacnost.kod_pozvanky} onZavrit={() => setQr(false)} />}
       {odebrat && (
         <Potvrzeni
-          titulek={`Odebrat ${odebrat.jmeno} z košíku?`}
-          text={`Na telefonu, kde je ${odebrat.jmeno} přihlášený, košík zmizí. Vrátit se jde jen kódem košíku. Přidané položky zůstanou.`}
-          potvrdit="Odebrat"
+          titulek={t("Odebrat {jmeno} z košíku?", { jmeno: odebrat.jmeno })}
+          text={t("Na telefonu, kde je {jmeno} přihlášený, košík zmizí. Vrátit se jde jen kódem košíku. Přidané položky zůstanou.", { jmeno: odebrat.jmeno })}
+          potvrdit={t("Odebrat")}
           nebezpecne
           onPotvrdit={() => odebratClena(odebrat)}
           onZrusit={() => setOdebrat(null)}
@@ -555,9 +576,9 @@ export default function PanelKosiku({
       )}
       {novyKod && (
         <Potvrzeni
-          titulek="Vyměnit kód košíku?"
-          text="Starý kód a staré odkazy přestanou fungovat. Lidé, kteří už v košíku jsou, zůstanou. Hodí se, když se kód dostal, kam neměl."
-          potvrdit="Vyměnit kód"
+          titulek={t("Vyměnit kód košíku?")}
+          text={t("Starý kód a staré odkazy přestanou fungovat. Lidé, kteří už v košíku jsou, zůstanou. Hodí se, když se kód dostal, kam neměl.")}
+          potvrdit={t("Vyměnit kód")}
           onPotvrdit={vymenitKod}
           onZrusit={() => setNovyKod(false)}
         />

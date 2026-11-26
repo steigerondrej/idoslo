@@ -1,5 +1,7 @@
 import type { KategorieId } from "./kategorie";
 import { normalizuj } from "./text";
+import { DATA_EN } from "./katalog-data-en";
+import { aktualniJazyk, type Jazyk } from "./preklad";
 
 // Katalog běžně kupovaných věcí: obecné názvy bez značek, emoji a kategorie.
 // Struktura podle sortimentu velkých e-shopů s potravinami (Rohlík a spol.), data vlastní.
@@ -388,22 +390,32 @@ export const EMOJI_KATEGORIE: Record<KategorieId, string> = {
 export type ZaznamKatalogu = { nazev: string; emoji: string; kategorie: KategorieId };
 
 type Klic = { slova: string[]; delka: number; z: ZaznamKatalogu };
+type Index = { presne: Map<string, ZaznamKatalogu>; klice: Klic[]; cache: Map<string, ZaznamKatalogu | null> };
 
-const PRESNE = new Map<string, ZaznamKatalogu>();
-const KLICE: Klic[] = [];
+// Katalog pro každý jazyk zvlášť (D33), postaví se až při prvním použití.
+const INDEXY: Partial<Record<Jazyk, Index>> = {};
 
-for (const [kategorie, blok] of Object.entries(DATA) as [KategorieId, string][]) {
-  for (const radek of blok.split("\n")) {
-    if (!radek.trim()) continue;
-    const [nazev, emoji, aliasy = ""] = radek.split("|");
-    const z: ZaznamKatalogu = { nazev: nazev.trim(), emoji: emoji.trim(), kategorie };
-    for (const tvar of [nazev, ...aliasy.split(",")]) {
-      const n = normalizuj(tvar);
-      if (!n) continue;
-      if (!PRESNE.has(n)) PRESNE.set(n, z);
-      KLICE.push({ slova: n.split(" "), delka: n.length, z });
+function index(j: Jazyk = aktualniJazyk()): Index {
+  const hotovy = INDEXY[j];
+  if (hotovy) return hotovy;
+  const presne = new Map<string, ZaznamKatalogu>();
+  const klice: Klic[] = [];
+  for (const [kategorie, blok] of Object.entries(j === "en" ? DATA_EN : DATA) as [KategorieId, string][]) {
+    for (const radek of blok.split("\n")) {
+      if (!radek.trim()) continue;
+      const [nazev, emoji, aliasy = ""] = radek.split("|");
+      const z: ZaznamKatalogu = { nazev: nazev.trim(), emoji: emoji.trim(), kategorie };
+      for (const tvar of [nazev, ...aliasy.split(",")]) {
+        const n = normalizuj(tvar);
+        if (!n) continue;
+        if (!presne.has(n)) presne.set(n, z);
+        klice.push({ slova: n.split(" "), delka: n.length, z });
+      }
     }
   }
+  const novy = { presne, klice, cache: new Map<string, ZaznamKatalogu | null>() };
+  INDEXY[j] = novy;
+  return novy;
 }
 
 // Shoda dvou slov s ohledem na české koncovky: rohlík/rohlíky, jablko/jablka, mrkev/mrkve.
@@ -416,18 +428,17 @@ function shodaSlov(a: string, b: string): boolean {
   return spolecne >= Math.max(3, kratsi - 2) && spolecne >= 0.6 * delsi;
 }
 
-const cache = new Map<string, ZaznamKatalogu | null>();
-
 // Najde položku v katalogu podle názvu, jak ho kdo napsal („rohlíky 10“, „kuřecí prsní řízky“).
-export function najdiVKatalogu(nazev: string): ZaznamKatalogu | null {
+export function najdiVKatalogu(nazev: string, jazyk?: Jazyk): ZaznamKatalogu | null {
+  const { presne, klice, cache } = index(jazyk);
   const n = normalizuj(nazev);
   if (cache.has(n)) return cache.get(n)!;
 
-  let vysledek = PRESNE.get(n) ?? null;
+  let vysledek = presne.get(n) ?? null;
   if (!vysledek) {
     const slova = n.split(" ");
     let nejlepsi: { delka: number; pozice: number } | null = null;
-    for (const k of KLICE) {
+    for (const k of klice) {
       for (let i = 0; i + k.slova.length <= slova.length; i++) {
         if (!k.slova.every((s, j) => shodaSlov(slova[i + j], s))) continue;
         // Delší shoda vyhrává („kuřecí prsa“ před „kuře“), při shodě ta dřív v názvu.
@@ -443,11 +454,15 @@ export function najdiVKatalogu(nazev: string): ZaznamKatalogu | null {
   return vysledek;
 }
 
+// Emoji: nejdřív katalog jazyka appky, pak toho druhého (smíšené košíky, starší položky).
 export function emojiPolozky(nazev: string, kategorie: string): string {
-  return najdiVKatalogu(nazev)?.emoji ?? EMOJI_KATEGORIE[kategorie as KategorieId] ?? "🛒";
+  const druhy: Jazyk = aktualniJazyk() === "en" ? "cs" : "en";
+  return (
+    najdiVKatalogu(nazev)?.emoji ?? najdiVKatalogu(nazev, druhy)?.emoji ?? EMOJI_KATEGORIE[kategorie as KategorieId] ?? "🛒"
+  );
 }
 
-export const POCET_V_KATALOGU = new Set([...PRESNE.values()]).size;
+export const POCET_V_KATALOGU = new Set([...index("cs").presne.values()]).size;
 
 // Našeptávač: položky katalogu, jejichž název nebo tvar začíná napsaným textem
 // (nebo jím začíná některé slovo). Nejdřív shody od začátku názvu, pak kratší názvy.
@@ -455,7 +470,7 @@ export function hledatVKatalogu(text: string, limit = 6): ZaznamKatalogu[] {
   const n = normalizuj(text);
   if (n.length < 2) return [];
   const nalezene = new Map<ZaznamKatalogu, number>();
-  for (const [tvar, z] of PRESNE) {
+  for (const [tvar, z] of index().presne) {
     let skore = -1;
     if (tvar.startsWith(n)) skore = tvar === normalizuj(z.nazev) ? 0 : 1;
     else if (tvar.includes(" " + n)) skore = 2;

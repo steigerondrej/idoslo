@@ -2,6 +2,7 @@
 
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 import { useOdchod } from "@/lib/pohyb";
+import { t } from "@/lib/preklad";
 
 export function Karta({ children }: { children: ReactNode }) {
   return (
@@ -64,7 +65,7 @@ export function Potvrzeni({
   titulek,
   text,
   potvrdit,
-  zrusit = "Zrušit",
+  zrusit = t("Zrušit"),
   nebezpecne = false,
   onPotvrdit,
   onZrusit,

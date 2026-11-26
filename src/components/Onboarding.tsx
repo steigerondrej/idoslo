@@ -18,6 +18,7 @@ import { useTema } from "@/lib/tema";
 import Postavicka, { POSTAVICKY, VyberPostavicky, volnaPostavicka } from "./Postavicka";
 import { Karta, Logo, Pole, Potvrzeni, Tlacitko } from "./ui";
 import { normalizuj } from "@/lib/text";
+import { aktualniJazyk, t } from "@/lib/preklad";
 
 // Úvodní obrazovka a vstup do košíku: uložený košík jedním klepnutím, kód košíku, nebo nový košík.
 // Žádný e-mail ani heslo: telefon dostane anonymní účet, přístup dává kód košíku (D21).
@@ -37,6 +38,9 @@ const NAVRHY_NAZVU = [
 ];
 
 type Clen = KosikNaTelefonu["clenove"][number];
+
+const VYCHOZI_OBLIBENE = ["Mléko", "Rohlíky", "Chléb", "Vejce", "Máslo", "Banány", "Jogurt", "Sýr", "Rajčata", "Toaletní papír"];
+const VYCHOZI_OBLIBENE_EN = ["Milk", "Bread", "Eggs", "Butter", "Bananas", "Yogurt", "Cheese", "Tomatoes", "Coffee", "Toilet paper"];
 type Krok =
   | { k: "start" }
   | { k: "kod" }
@@ -127,7 +131,7 @@ export default function Onboarding({
     if (error || !data) {
       if (tiche && !error) return;
       setChybaKodu(
-        error ? "Kód se nepodařilo ověřit. Zkus to prosím znovu." : "Tenhle kód neznáme. Zkontroluj ho, nebo si řekni o nový.",
+        error ? t("Kód se nepodařilo ověřit. Zkus to prosím znovu.") : t("Tenhle kód neznáme. Zkontroluj ho, nebo si řekni o nový."),
       );
       setZatres((z) => z + 1);
       return;
@@ -188,7 +192,7 @@ export default function Onboarding({
       : await supabase.rpc("vstoupit_do_kosiku", { p_kod: krok.kod, p_jmeno: jmeno, p_postavicka: postavicka });
     setPracuji(false);
     if (error || !data) {
-      setChyba("Do košíku se nepodařilo vstoupit. Zkus to prosím znovu.");
+      setChyba(t("Do košíku se nepodařilo vstoupit. Zkus to prosím znovu."));
       return;
     }
     // Vybraný vzhled uložit k nově vzniklému členovi (při návratu pod jménem zůstane jeho dřívější).
@@ -209,17 +213,22 @@ export default function Onboarding({
       return;
     }
     const { data: id, error } = await supabase.rpc("zalozit_kosik", {
-      p_nazev: nazevKosiku.trim() || "Doma",
+      p_nazev: nazevKosiku.trim() || t("Doma"),
       p_jmeno: jmeno,
       p_ikona: ikona,
       p_postavicka: postavicka,
     });
     if (error || !id) {
       setPracuji(false);
-      setChyba("Košík se nepodařilo založit. Zkus to prosím znovu.");
+      setChyba(t("Košík se nepodařilo založit. Zkus to prosím znovu."));
       return;
     }
     await nastavitTema(tema);
+    // Výchozí oblíbené pro nový košík v jazyce telefonu (pod srdíčkem, upravit jdou v ⋯ → Oblíbené).
+    const vychozi = aktualniJazyk() === "en" ? VYCHOZI_OBLIBENE_EN : VYCHOZI_OBLIBENE;
+    await supabase
+      .from("oblibene")
+      .upsert(vychozi.map((nazev, i) => ({ domacnost_id: id, nazev, poradi: i })), { onConflict: "domacnost_id,nazev", ignoreDuplicates: true });
     const { data: dom } = await supabase.from("domacnosti").select("nazev, kod_pozvanky").eq("id", id).single();
     setPracuji(false);
     jdi({ k: "hotovo", domacnostId: id as string, nazev: dom?.nazev ?? nazevKosiku, kod: dom?.kod_pozvanky ?? "", ikona });
@@ -227,7 +236,7 @@ export default function Onboarding({
 
   const zpet = (
     <button type="button" onClick={() => jdi({ k: "start" })} className="mb-4 text-sm font-semibold text-tlumena">
-      ← Zpět
+      ← {t("Zpět")}
     </button>
   );
 
@@ -244,8 +253,8 @@ export default function Onboarding({
             <Logo velke={!maKosiky} />
             <p className="mt-3 max-w-[19rem] text-[1.05rem] leading-snug text-tlumena">
               {maKosiky
-                ? "Potraviny už se těší. Do kterého košíku dneska?"
-                : "Aby se z obchodu nosilo všechno, pro co se šlo. Ne jen to, na co si kdo vzpomene."}
+                ? t("Potraviny už se těší. Do kterého košíku dneska?")
+                : t("Aby se z obchodu nosilo všechno, pro co se šlo. Ne jen to, na co si kdo vzpomene.")}
             </p>
           </div>
         </div>
@@ -293,21 +302,21 @@ export default function Onboarding({
             {maKosiky ? (
               <div className="mt-1 grid grid-cols-2 gap-2">
                 <Tlacitko varianta="vedlejsi" onClick={() => jdi({ k: "novy" })}>
-                  + Nový košík
+                  + {t("Nový košík")}
                 </Tlacitko>
                 <Tlacitko varianta="vedlejsi" onClick={() => jdi({ k: "kod" })}>
-                  Mám kód
+                  {t("Mám kód")}
                 </Tlacitko>
               </div>
             ) : (
               <>
                 <Tlacitko className="py-4 text-lg" onClick={() => jdi({ k: "novy" })}>
-                  Založit nový košík
+                  {t("Založit nový košík")}
                 </Tlacitko>
                 <Tlacitko varianta="vedlejsi" className="py-4 text-lg" onClick={() => jdi({ k: "kod" })}>
-                  Mám kód od někoho
+                  {t("Mám kód od někoho")}
                 </Tlacitko>
-                <p className="mt-1 text-center text-sm text-tlumena">Bez registrace, e-mailu a hesla. Stačí jméno.</p>
+                <p className="mt-1 text-center text-sm text-tlumena">{t("Bez registrace, e-mailu a hesla. Stačí jméno.")}</p>
               </>
             )}
           </div>
@@ -318,7 +327,7 @@ export default function Onboarding({
             {zpet}
             <form onSubmit={overitKod} className="flex flex-col">
               <label className="text-lg font-extrabold" htmlFor="kod">
-                Kód košíku
+                {t("Kód košíku")}
               </label>
               <div key={zatres} className={zatres ? "zatres" : undefined}>
                 <Pole
@@ -339,10 +348,10 @@ export default function Onboarding({
               {chybaKodu ? (
                 <p className="mt-2 text-sm font-semibold text-chyba">{chybaKodu}</p>
               ) : (
-                <p className="mt-2 text-sm text-tlumena">Kód ti pošle kdokoli z košíku. Najde ho v ⋯ nahoře v seznamu.</p>
+                <p className="mt-2 text-sm text-tlumena">{t("Kód ti pošle kdokoli z košíku. Najde ho v ⋯ nahoře v seznamu.")}</p>
               )}
               <Tlacitko type="submit" className="mt-4" disabled={pracuji || normalizujKod(kod).length < 6}>
-                {pracuji ? "Hledám tvůj košík…" : "Pokračovat"}
+                {pracuji ? t("Hledám tvůj košík…") : t("Pokračovat")}
               </Tlacitko>
               <div className="my-4 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-tlumena">
                 <span className="h-px flex-1 bg-linka" />
@@ -350,7 +359,7 @@ export default function Onboarding({
                 <span className="h-px flex-1 bg-linka" />
               </div>
               <Tlacitko type="button" varianta="vedlejsi" onClick={() => setSkener(true)}>
-                Naskenovat QR kód
+                {t("Naskenovat QR kód")}
               </Tlacitko>
             </form>
             {skener && <Skener onKod={naskenovano} onZavrit={() => setSkener(false)} />}
@@ -366,13 +375,13 @@ export default function Onboarding({
                 <div className="flex items-center gap-3">
                   <KosikIkona id={krok.ikona} className="h-14 w-14 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-sm text-tlumena">Vstupuješ do košíku</p>
+                    <p className="text-sm text-tlumena">{t("Vstupuješ do košíku")}</p>
                     <p className="nadpis-tecka truncate text-2xl font-extrabold tracking-tight">{krok.nazev}</p>
                   </div>
                 </div>
                 {krok.clenove.length > 0 && (
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm text-tlumena">Uvnitř:</span>
+                    <span className="text-sm text-tlumena">{t("Uvnitř:")}</span>
                     {krok.clenove.map((c) => (
                       <span key={c.user_id} className="flex items-center gap-1.5 rounded-full bg-povrch-2 py-0.5 pr-3 pl-0.5 text-sm font-semibold">
                         <Postavicka id={c.postavicka} iniciala={c.iniciala} className="h-6 w-6 text-xs" />
@@ -383,7 +392,7 @@ export default function Onboarding({
                 )}
                 <form onSubmit={dalsiZaJmenem} className="mt-6 flex flex-col">
                   <label className="text-lg font-extrabold" htmlFor="jmeno">
-                    Jak ti říkat?
+                    {t("Jak ti říkat?")}
                   </label>
                   <Pole
                     id="jmeno"
@@ -395,26 +404,26 @@ export default function Onboarding({
                       setJmeno(e.target.value);
                       setRada(null);
                     }}
-                    placeholder="Tvoje jméno"
+                    placeholder={t("Tvoje jméno")}
                   />
                   {rada ? (
                     <p className="mt-1.5 text-sm font-semibold text-akcent">{rada}</p>
                   ) : (
-                    <p className="mt-1.5 text-sm text-tlumena">Takhle tě uvidí ostatní v košíku.</p>
+                    <p className="mt-1.5 text-sm text-tlumena">{t("Takhle tě uvidí ostatní v košíku.")}</p>
                   )}
                   <Tlacitko type="submit" className="mt-6 py-4 text-lg" disabled={pracuji || !jmeno.trim()}>
-                    Další
+                    {t("Další")}
                   </Tlacitko>
                 </form>
                 {krok.clenove.length > 0 && (
                   <div className="mt-4 text-center">
                     {!ukazJmena ? (
                       <button type="button" onClick={() => setUkazJmena(true)} className="text-sm font-semibold text-tlumena underline">
-                        Už tu máš jméno? Vrať se pod ním
+                        {t("Už tu máš jméno? Vrať se pod ním")}
                       </button>
                     ) : (
                       <div className="rounded-2xl bg-povrch-2 p-3 text-left">
-                        <p className="text-sm font-bold">Kdo jsi?</p>
+                        <p className="text-sm font-bold">{t("Kdo jsi?")}</p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           {krok.clenove.map((c) => (
                             <button
@@ -438,35 +447,35 @@ export default function Onboarding({
 
             {cast === 1 && (
               <>
-                <p className="text-lg font-extrabold">Vyber si postavičku</p>
-                <p className="mt-1 text-sm text-tlumena">Bude u tebe v košíku, ať ostatní hned vidí, kdo co přidal.</p>
+                <p className="text-lg font-extrabold">{t("Vyber si postavičku")}</p>
+                <p className="mt-1 text-sm text-tlumena">{t("Bude u tebe v košíku, ať ostatní hned vidí, kdo co přidal.")}</p>
                 <VyberPostavicky velke vybrana={postavicka} onVyber={setPostavicka} />
                 <Tlacitko className="mt-6 py-4 text-lg" onClick={() => naCast(2)}>
-                  Další
+                  {t("Další")}
                 </Tlacitko>
               </>
             )}
 
             {cast === 2 && (
               <>
-                <p className="text-lg font-extrabold">Vyber si vzhled</p>
-                <p className="mt-1 text-sm text-tlumena">Jen pro tebe, ostatní v košíku můžou mít jiný. Změníš ho kdykoli v ⋯.</p>
+                <p className="text-lg font-extrabold">{t("Vyber si vzhled")}</p>
+                <p className="mt-1 text-sm text-tlumena">{t("Jen pro tebe, ostatní v košíku můžou mít jiný. Změníš ho kdykoli v ⋯.")}</p>
                 <VyberTematu bezNadpisu vybrane={tema} onVyber={nastavitTema} />
                 <Tlacitko className="mt-6 py-4 text-lg" disabled={pracuji} onClick={() => vstoupit(null)}>
-                  {pracuji ? "Otevírám košík…" : "Hurá do košíku"}
+                  {pracuji ? t("Otevírám košík…") : t("Hurá do košíku")}
                 </Tlacitko>
               </>
             )}
 
             {navrat && (
               <Potvrzeni
-                titulek={navrat.duplicitni ? `${navrat.clen.jmeno} už v košíku je. Jsi to ty?` : `Vrátit se jako ${navrat.clen.jmeno}?`}
-                text={`Tenhle telefon převezme jméno i přidané položky. Na druhém telefonu se pak ${navrat.clen.jmeno} z košíku odpojí.`}
+                titulek={navrat.duplicitni ? t("{jmeno} už v košíku je. Jsi to ty?", { jmeno: navrat.clen.jmeno }) : t("Vrátit se jako {jmeno}?", { jmeno: navrat.clen.jmeno })}
+                text={t("Tenhle telefon převezme jméno i přidané položky. Na druhém telefonu se pak {jmeno} z košíku odpojí.", { jmeno: navrat.clen.jmeno })}
                 potvrdit={`Ano, jsem ${navrat.clen.jmeno}`}
-                zrusit={navrat.duplicitni ? "Ne, jsem někdo jiný" : "Zrušit"}
+                zrusit={navrat.duplicitni ? t("Ne, jsem někdo jiný") : t("Zrušit")}
                 onPotvrdit={() => vstoupit(null, navrat.clen)}
                 onZrusit={() => {
-                  if (navrat.duplicitni) setRada(`Přidej ke jménu něco navíc, třeba ${navrat.clen.jmeno} 2 nebo přezdívku.`);
+                  if (navrat.duplicitni) setRada(t("Přidej ke jménu něco navíc, třeba {jmeno} 2 nebo přezdívku.", { jmeno: navrat.clen.jmeno }));
                   setNavrat(null);
                 }}
               >
@@ -491,7 +500,7 @@ export default function Onboarding({
               {cast === 0 && (
                 <>
                   <label className="text-lg font-extrabold" htmlFor="jmeno-novy">
-                    Jak ti říkat?
+                    {t("Jak ti říkat?")}
                   </label>
                   <Pole
                     id="jmeno-novy"
@@ -501,24 +510,24 @@ export default function Onboarding({
                     autoComplete="given-name"
                     value={jmeno}
                     onChange={(e) => setJmeno(e.target.value)}
-                    placeholder="Tvoje jméno"
+                    placeholder={t("Tvoje jméno")}
                   />
-                  <p className="mt-1.5 text-sm text-tlumena">Takhle tě uvidí ostatní v košíku.</p>
+                  <p className="mt-1.5 text-sm text-tlumena">{t("Takhle tě uvidí ostatní v košíku.")}</p>
                 </>
               )}
 
               {cast === 1 && (
                 <>
-                  <p className="text-lg font-extrabold">Vyber si postavičku</p>
-                  <p className="mt-1 text-sm text-tlumena">Bude u tebe v košíku, ať ostatní hned vidí, kdo co přidal.</p>
+                  <p className="text-lg font-extrabold">{t("Vyber si postavičku")}</p>
+                  <p className="mt-1 text-sm text-tlumena">{t("Bude u tebe v košíku, ať ostatní hned vidí, kdo co přidal.")}</p>
                   <VyberPostavicky velke vybrana={postavicka} onVyber={setPostavicka} />
                 </>
               )}
 
               {cast === 2 && (
                 <>
-                  <p className="text-lg font-extrabold">Vyber si vzhled</p>
-                  <p className="mt-1 text-sm text-tlumena">Jen pro tebe, ostatní v košíku můžou mít jiný. Změníš ho kdykoli v ⋯.</p>
+                  <p className="text-lg font-extrabold">{t("Vyber si vzhled")}</p>
+                  <p className="mt-1 text-sm text-tlumena">{t("Jen pro tebe, ostatní v košíku můžou mít jiný. Změníš ho kdykoli v ⋯.")}</p>
                   <VyberTematu bezNadpisu vybrane={tema} onVyber={nastavitTema} />
                 </>
               )}
@@ -526,7 +535,7 @@ export default function Onboarding({
               {cast === 3 && (
                 <>
                   <label className="text-lg font-extrabold" htmlFor="nazev">
-                    Jak se košík bude jmenovat?
+                    {t("Jak se košík bude jmenovat?")}
                   </label>
                   <Pole
                     id="nazev"
@@ -534,19 +543,19 @@ export default function Onboarding({
                     autoFocus
                     value={nazevKosiku}
                     onChange={(e) => setNazevKosiku(e.target.value)}
-                    placeholder="Doma"
+                    placeholder={t("Doma")}
                   />
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {NAVRHY_NAZVU.map((n) => (
                       <button
                         key={n}
                         type="button"
-                        onClick={() => setNazevKosiku(n)}
+                        onClick={() => setNazevKosiku(t(n))}
                         className={`rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
-                          nazevKosiku === n ? "bg-akcent text-na-akcentu" : "bg-povrch-2 text-inkoust active:bg-linka"
+                          nazevKosiku === t(n) ? "bg-akcent text-na-akcentu" : "bg-povrch-2 text-inkoust active:bg-linka"
                         }`}
                       >
-                        {n}
+                        {t(n)}
                       </button>
                     ))}
                   </div>
@@ -555,14 +564,14 @@ export default function Onboarding({
 
               {cast === 4 && (
                 <>
-                  <p className="text-lg font-extrabold">Vyber obrázek košíku</p>
-                  <p className="mt-1 text-sm text-tlumena">Uvidí ho všichni v košíku.</p>
+                  <p className="text-lg font-extrabold">{t("Vyber obrázek košíku")}</p>
+                  <p className="mt-1 text-sm text-tlumena">{t("Uvidí ho všichni v košíku.")}</p>
                   <div className="mt-3 grid grid-cols-5 gap-2">
                     {IKONY_KOSIKU.map((i) => (
                       <button
                         key={i.id}
                         type="button"
-                        aria-label={i.nazev}
+                        aria-label={t(i.nazev)}
                         aria-pressed={ikona === i.id}
                         onClick={() => setIkona(i.id)}
                         className={`aspect-square rounded-2xl p-1 transition-all ${
@@ -577,7 +586,7 @@ export default function Onboarding({
               )}
 
               <Tlacitko type="submit" className="mt-6 py-4 text-lg" disabled={pracuji || !jmeno.trim()}>
-                {cast < 4 ? "Další" : pracuji ? "Pletu košík…" : "Uplést košík"}
+                {cast < 4 ? t("Další") : pracuji ? t("Pletu košík…") : t("Uplést košík")}
               </Tlacitko>
             </form>
           </Karta>
@@ -589,25 +598,25 @@ export default function Onboarding({
               <Konfety />
               <KosikIkona id={krok.ikona} className="oslava mx-auto h-24 w-24" />
             </div>
-            <p className="mt-2 text-center text-2xl font-extrabold tracking-tight">Košík je upletený 🎉</p>
+            <p className="mt-2 text-center text-2xl font-extrabold tracking-tight">{t("Košík je upletený 🎉")}</p>
             <p className="mt-2 text-center text-tlumena">
-              Pošli ostatním odkaz. Otevřou ho, napíšou jméno a jsou v košíku s tebou.
+              {t("Pošli ostatním odkaz. Otevřou ho, napíšou jméno a jsou v košíku s tebou.")}
             </p>
             <div className="mt-4">
               <KodKosiku kod={krok.kod} />
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Tlacitko varianta="vedlejsi" onClick={() => sdiletPozvanku(krok.nazev, krok.kod)}>
-                Poslat odkaz
+                {t("Poslat odkaz")}
               </Tlacitko>
               <Tlacitko varianta="vedlejsi" onClick={() => setQr(true)}>
-                Ukázat QR
+                {t("Ukázat QR")}
               </Tlacitko>
             </div>
             <Tlacitko className="mt-3 w-full py-4 text-lg" onClick={() => onOtevrit(krok.domacnostId)}>
-              Jdeme na to
+              {t("Jdeme na to")}
             </Tlacitko>
-            <p className="mt-3 text-center text-sm text-tlumena">Kód a pozvánku najdeš kdykoli v ⋯ nahoře v seznamu.</p>
+            <p className="mt-3 text-center text-sm text-tlumena">{t("Kód a pozvánku najdeš kdykoli v ⋯ nahoře v seznamu.")}</p>
             {qr && <QrPozvanka nazev={krok.nazev} kod={krok.kod} onZavrit={() => setQr(false)} />}
           </Karta>
         )}
@@ -624,11 +633,9 @@ function HlavaKroku({ cislo, celkem, onZpet }: { cislo: number; celkem: number; 
     <div className="mb-5">
       <div className="flex items-center justify-between">
         <button type="button" onClick={onZpet} className="-ml-1 rounded-full px-1 py-1 text-sm font-semibold text-tlumena active:bg-povrch-2">
-          ← Zpět
+          ← {t("Zpět")}
         </button>
-        <span className="text-sm font-bold text-tlumena">
-          Krok {cislo} z {celkem}
-        </span>
+        <span className="text-sm font-bold text-tlumena">{t("Krok {a} z {b}", { a: cislo, b: celkem })}</span>
       </div>
       <div className="mt-2 flex gap-1" aria-hidden>
         {Array.from({ length: celkem }, (_, i) => (
