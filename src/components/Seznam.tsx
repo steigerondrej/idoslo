@@ -72,6 +72,8 @@ export default function Seznam({
   const [pripojeno, setPripojeno] = useState(true);
   const [potvrditOdpojeni, setPotvrditOdpojeni] = useState(false);
   const [oblibene, setOblibene] = useState<{ id: string; nazev: string }[]>([]);
+  // Často kupujete (posledních 8 týdnů), ukazuje se pod srdíčkem za oblíbenými (D26).
+  const [casto, setCasto] = useState<{ nazev: string; kategorie: string }[]>([]);
   // Co člověk chce v seznamu vidět (D23): výchozí minimum, zbytek si zapne v ⋯.
   const [zobrazeni, setZobrazeni] = useState<Zobrazeni>(nactiZobrazeni);
   // Oblíbené vyjedou po klepnutí na srdíčko (nebo jsou pořád, když si to člověk zapne).
@@ -97,6 +99,25 @@ export default function Seznam({
       .select("user_id, jmeno, iniciala, postavicka")
       .eq("domacnost_id", domacnostId);
     if (data) setClenove(data);
+  }, [domacnostId]);
+
+  const nactiCasto = useCallback(async () => {
+    const { data } = await supabase
+      .from("historie")
+      .select("nazev, kategorie, nakoupeno")
+      .eq("domacnost_id", domacnostId)
+      .order("nakoupeno", { ascending: false })
+      .limit(400);
+    const odKdy = Date.now() - 56 * 86400000;
+    const pocty = new Map<string, { nazev: string; kategorie: string; n: number }>();
+    for (const h of (data ?? []) as { nazev: string; kategorie: string; nakoupeno: string }[]) {
+      if (new Date(h.nakoupeno).getTime() < odKdy) continue;
+      const k = normalizuj(h.nazev);
+      const z = pocty.get(k) ?? { nazev: h.nazev, kategorie: h.kategorie, n: 0 };
+      z.n++;
+      pocty.set(k, z);
+    }
+    setCasto([...pocty.values()].sort((a, b) => b.n - a.n).slice(0, 12));
   }, [domacnostId]);
 
   // Úvodní načtení
@@ -131,8 +152,9 @@ export default function Seznam({
         .order("poradi")
         .order("vytvoreno");
       if (obl) setOblibene(obl);
+      nactiCasto();
     })();
-  }, [domacnostId, nactiClenove, nactiPolozky]);
+  }, [domacnostId, nactiClenove, nactiPolozky, nactiCasto]);
 
   // Realtime: každá změna u druhého → znovu načíst seznam (je malý, je to nejspolehlivější).
   useEffect(() => {
@@ -404,6 +426,7 @@ export default function Seznam({
     } else {
       setOslava(true);
       setTimeout(() => setOslava(false), 1600);
+      nactiCasto();
       const kolik = `${pocetKoupenych} ${pocetKoupenych === 1 ? "věc" : pocetKoupenych < 5 ? "věci" : "věcí"}`;
       ukaz(tema === "levandule" ? `Nákup uzavřený, ${kolik} v historii 🎉` : hlaska(tema, "uzavreno", kolik));
     }
@@ -445,6 +468,9 @@ export default function Seznam({
   const casti = text.split(/(?:[;\n]|(?<!\d),|,(?!\d))/);
   const rozepsano = rozpoznatPolozku(casti[casti.length - 1] ?? "");
   const navrhy = hledatVKatalogu(rozepsano.nazev, 8);
+  // Často kupované, které nejsou mezi oblíbenými (ty jsou pod srdíčkem první).
+  const oblibeneNorm = new Set(oblibene.map((o) => normalizuj(o.nazev)));
+  const castoNavic = casto.filter((c) => !oblibeneNorm.has(normalizuj(c.nazev))).slice(0, 8);
   const vybratNavrh = (nazev: string) =>
     pridatNazev([...casti.slice(0, -1), rozepsano.mnozstvi ? `${nazev} ${rozepsano.mnozstvi}` : nazev].join(","));
 
@@ -623,6 +649,8 @@ export default function Seznam({
           naSeznamu={koupit.map((p) => p.nazev)}
           uklid={uklid}
           zobrazeni={zobrazeni}
+          oblibene={oblibene}
+          onOblibene={setOblibene}
           onDomacnost={(z) => setDomacnost((d) => (d ? { ...d, ...z } : d))}
           onClenove={nactiClenove}
           onPridat={(n) => pridatNazev(n)}
@@ -747,35 +775,26 @@ export default function Seznam({
             </div>
           ) : (
             oblibeneOtevrene &&
-            (oblibene.length === 0 ? (
-              <p className="px-1 pb-2 text-sm text-tlumena">
-                Zatím žádné oblíbené. Přidáš je na úvodní obrazovce košíku (⋯ → Úvodní obrazovka).
-              </p>
+            (oblibene.length === 0 && castoNavic.length === 0 ? (
+              <p className="px-1 pb-2 text-sm text-tlumena">Zatím žádné oblíbené. Přidáš je v ⋯ → Oblíbené.</p>
             ) : (
-              <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2">
-                {oblibene.map((o) => {
-                  const uz = naSeznamu(o.nazev);
-                  return (
-                    <button
-                      key={o.id}
-                      type="button"
-                      onClick={() => pridatNazev(o.nazev)}
-                      className="relative flex w-14 shrink-0 flex-col items-center active:scale-95"
-                    >
-                      <span
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl ${uz ? "bg-akcent-svetle" : "bg-povrch ring-1 ring-linka"}`}
-                      >
-                        <EmojiPolozky nazev={o.nazev} kategorie={najdiVKatalogu(o.nazev)?.kategorie ?? "ostatni"} />
-                      </span>
-                      <span className="mt-0.5 w-full truncate text-center text-[10px] leading-tight text-tlumena">{o.nazev}</span>
-                      {uz && (
-                        <span className="tlacitko absolute -top-1 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-akcent text-[9px] font-bold text-na-akcentu">
-                          ✓
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+              <div className="-mx-4 flex items-start gap-1 overflow-x-auto px-4 pb-2">
+                {oblibene.map((o) => (
+                  <Dlazdicka key={o.id} nazev={o.nazev} uz={naSeznamu(o.nazev)} onClick={() => pridatNazev(o.nazev)} />
+                ))}
+                {castoNavic.length > 0 && (
+                  <>
+                    {oblibene.length > 0 && <span className="mx-1 mt-1 h-9 w-px shrink-0 bg-linka" aria-hidden />}
+                    <span className="mt-3 shrink-0 pr-1 text-[10px] leading-tight font-bold text-tlumena uppercase">
+                      často
+                      <br />
+                      kupujete
+                    </span>
+                    {castoNavic.map((c) => (
+                      <Dlazdicka key={c.nazev} nazev={c.nazev} kategorie={c.kategorie} uz={naSeznamu(c.nazev)} onClick={() => pridatNazev(c.nazev)} />
+                    ))}
+                  </>
+                )}
               </div>
             ))
           )}
@@ -854,5 +873,22 @@ function Srdicko({ plne }: { plne: boolean }) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+// Dlaždička pod srdíčkem (oblíbené a často kupované): ťuknutí = na seznam, ✓ když už tam je.
+function Dlazdicka({ nazev, kategorie, uz, onClick }: { nazev: string; kategorie?: string; uz: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="relative flex w-14 shrink-0 flex-col items-center active:scale-95">
+      <span className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl ${uz ? "bg-akcent-svetle" : "bg-povrch ring-1 ring-linka"}`}>
+        <EmojiPolozky nazev={nazev} kategorie={kategorie ?? najdiVKatalogu(nazev)?.kategorie ?? "ostatni"} />
+      </span>
+      <span className="mt-0.5 w-full truncate text-center text-[10px] leading-tight text-tlumena">{nazev}</span>
+      {uz && (
+        <span className="tlacitko absolute -top-1 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-akcent text-[9px] font-bold text-na-akcentu">
+          ✓
+        </span>
+      )}
+    </button>
   );
 }

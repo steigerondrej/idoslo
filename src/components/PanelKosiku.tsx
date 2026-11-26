@@ -2,6 +2,7 @@
 
 import { EmojiPolozky } from "./Emoji";
 import { useEffect, useMemo, useState } from "react";
+import { sVelkym } from "@/lib/text";
 import { supabase } from "@/lib/supabase";
 import { formatKod, inicialaZJmena, sdiletPozvanku } from "@/lib/kosik";
 import { normalizuj } from "@/lib/text";
@@ -15,7 +16,8 @@ import VyberTematu from "./VyberTematu";
 import { useTema } from "@/lib/tema";
 import { MOZNOSTI_ZOBRAZENI, type Zobrazeni } from "@/lib/zobrazeni";
 
-// Panel Košík: všechno o košíku na jednom místě (místo malého menu).
+// Panel Košík (⋯): hlavní stránka na jednu obrazovku, podrobnosti na podstránkách se Zpět,
+// jako Nastavení v iPhonu (D26).
 
 export const POPIS_UKLIDU: Record<string, string> = {
   "1h": "po hodině",
@@ -28,15 +30,6 @@ type Nakup = { nazev: string; kategorie: string; nakoupeno: string };
 
 const den = new Intl.DateTimeFormat("cs-CZ", { weekday: "long", day: "numeric", month: "numeric" });
 
-function Sekce({ nadpis, children }: { nadpis: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-6">
-      <h3 className="mb-2 px-1 text-xs font-extrabold uppercase tracking-wider text-tlumena">{nadpis}</h3>
-      <div className="rounded-3xl bg-povrch p-4 ring-1 ring-linka">{children}</div>
-    </section>
-  );
-}
-
 function Prepinac({ zapnuto, onZmena, popis }: { zapnuto: boolean; onZmena: () => void; popis: string }) {
   return (
     <button type="button" role="switch" aria-checked={zapnuto} onClick={onZmena} className="flex w-full items-center justify-between gap-3 py-1.5 text-left">
@@ -48,6 +41,55 @@ function Prepinac({ zapnuto, onZmena, popis }: { zapnuto: boolean; onZmena: () =
   );
 }
 
+type Stranka = "hlavni" | "lide" | "ja" | "co-videt" | "oblibene" | "historie" | "mazani";
+export type Oblibena = { id: string; nazev: string };
+
+const NAZVY_STRANEK: Record<Stranka, string> = {
+  hlavni: "Košík",
+  lide: "Lidé",
+  ja: "Já a vzhled",
+  "co-videt": "Co vidět",
+  oblibene: "Oblíbené",
+  historie: "Historie nákupů",
+  mazani: "Koupené věci mazat",
+};
+
+// Skupina řádků jako v Nastavení: bílá karta, řádky oddělené linkou.
+function Skupina({ children, popis }: { children: React.ReactNode; popis?: string }) {
+  return (
+    <section className="mt-4">
+      <div className="divide-y divide-linka overflow-hidden rounded-2xl bg-povrch ring-1 ring-linka">{children}</div>
+      {popis && <p className="mt-1.5 px-4 text-xs text-tlumena">{popis}</p>}
+    </section>
+  );
+}
+
+function Radek({
+  popis,
+  hodnota,
+  onClick,
+  cervene,
+  sipka = true,
+}: {
+  popis: string;
+  hodnota?: string;
+  onClick: () => void;
+  cervene?: boolean;
+  sipka?: boolean;
+}) {
+  return (
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-povrch-2">
+      <span className={`min-w-0 flex-1 truncate font-semibold ${cervene ? "text-chyba" : ""}`}>{popis}</span>
+      {hodnota && <span className="max-w-[45%] truncate text-tlumena">{hodnota}</span>}
+      {sipka && (
+        <span className="text-xl leading-none text-tlumena/60" aria-hidden>
+          ›
+        </span>
+      )}
+    </button>
+  );
+}
+
 export default function PanelKosiku({
   domacnost,
   clenove,
@@ -55,6 +97,8 @@ export default function PanelKosiku({
   naSeznamu,
   uklid,
   zobrazeni,
+  oblibene,
+  onOblibene,
   onDomacnost,
   onClenove,
   onPridat,
@@ -72,6 +116,8 @@ export default function PanelKosiku({
   naSeznamu: string[];
   uklid: string | null;
   zobrazeni: Zobrazeni;
+  oblibene: Oblibena[];
+  onOblibene: (o: Oblibena[]) => void;
   onDomacnost: (zmena: Partial<Domacnost>) => void;
   onClenove: () => void;
   onPridat: (nazev: string) => void;
@@ -85,6 +131,7 @@ export default function PanelKosiku({
 }) {
   const ja = clenove.find((c) => c.user_id === userId);
   const { tema, nastavit: nastavitTema } = useTema();
+  const [stranka, setStranka] = useState<Stranka>("hlavni");
   const [jmeno, setJmeno] = useState(ja?.jmeno ?? "");
   const [nazev, setNazev] = useState(domacnost.nazev);
   const [vyberIkony, setVyberIkony] = useState(false);
@@ -92,7 +139,7 @@ export default function PanelKosiku({
   const [odebrat, setOdebrat] = useState<Clen | null>(null);
   const [novyKod, setNovyKod] = useState(false);
   const [historie, setHistorie] = useState<Nakup[] | null>(null);
-  const [odKdy, setOdKdy] = useState(0); // hranice „posledních 8 týdnů“ pro Často kupujete
+  const [novaOblibena, setNovaOblibena] = useState("");
   const [rovnou, setRovnou] = useState(() => {
     try {
       return localStorage.getItem(KLIC_OTEVIRAT_ROVNOU) === "1";
@@ -101,38 +148,19 @@ export default function PanelKosiku({
     }
   });
 
+  // Historie se načte až při otevření její stránky.
   useEffect(() => {
+    if (stranka !== "historie" || historie) return;
     supabase
       .from("historie")
       .select("nazev, kategorie, nakoupeno")
       .eq("domacnost_id", domacnost.id)
       .order("nakoupeno", { ascending: false })
       .limit(400)
-      .then(({ data }) => {
-        setOdKdy(Date.now() - 56 * 86400000);
-        setHistorie(data ?? []);
-      });
-  }, [domacnost.id]);
+      .then(({ data }) => setHistorie(data ?? []));
+  }, [stranka, historie, domacnost.id]);
 
   const naSeznamuNorm = useMemo(() => new Set(naSeznamu.map(normalizuj)), [naSeznamu]);
-
-  // Často kupujete: posledních 8 týdnů, nejčastější věci, které teď na seznamu nejsou (PRD 3.5).
-  const casto = useMemo(() => {
-    if (!historie) return [];
-    const pocty = new Map<string, { nazev: string; kategorie: string; n: number }>();
-    for (const h of historie) {
-      if (new Date(h.nakoupeno).getTime() < odKdy) continue;
-      const k = normalizuj(h.nazev);
-      const z = pocty.get(k) ?? { nazev: h.nazev, kategorie: h.kategorie, n: 0 };
-      z.n++;
-      pocty.set(k, z);
-    }
-    return [...pocty.entries()]
-      .filter(([k]) => !naSeznamuNorm.has(k))
-      .sort((a, b) => b[1].n - a[1].n)
-      .slice(0, 10)
-      .map(([, z]) => z);
-  }, [historie, naSeznamuNorm, odKdy]);
 
   const poDnech = useMemo(() => {
     const dny = new Map<string, Nakup[]>();
@@ -140,7 +168,7 @@ export default function PanelKosiku({
       const d = den.format(new Date(h.nakoupeno));
       dny.set(d, [...(dny.get(d) ?? []), h]);
     }
-    return [...dny.entries()].slice(0, 5);
+    return [...dny.entries()].slice(0, 8);
   }, [historie]);
 
   async function ulozitJmeno() {
@@ -205,66 +233,130 @@ export default function PanelKosiku({
     } catch {}
   }
 
+  async function pridatOblibenou(e: React.FormEvent) {
+    e.preventDefault();
+    const n = sVelkym(novaOblibena);
+    if (!n || oblibene.some((o) => normalizuj(o.nazev) === normalizuj(n))) {
+      setNovaOblibena("");
+      return;
+    }
+    setNovaOblibena("");
+    const { data, error } = await supabase
+      .from("oblibene")
+      .insert({ domacnost_id: domacnost.id, nazev: n, poradi: oblibene.length })
+      .select("id, nazev")
+      .single();
+    if (error || !data) ukaz("Oblíbenou se nepodařilo uložit.");
+    else onOblibene([...oblibene, data]);
+  }
+
+  async function odebratOblibenou(o: Oblibena) {
+    onOblibene(oblibene.filter((x) => x.id !== o.id));
+    const { error } = await supabase.from("oblibene").delete().eq("id", o.id);
+    if (error) {
+      ukaz("Oblíbenou se nepodařilo odebrat.");
+      onOblibene(oblibene);
+    }
+  }
+
+  const nazevTematu = { levandule: "Levandule", klid: "Klid", hrdina: "Superhrdina" }[tema];
+
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-pozadi">
       <div className="mx-auto max-w-lg px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),2rem)]">
-        <div className="flex items-center justify-between">
-          <h2 className="nadpis-tecka text-2xl font-extrabold tracking-tight">Košík</h2>
-          <button type="button" onClick={onZavrit} className="rounded-full bg-povrch-2 px-4 py-2 font-bold active:bg-linka">
+        {/* Hlavička: na podstránce Zpět vlevo, Hotovo vždy vpravo */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div>
+            {stranka !== "hlavni" && (
+              <button type="button" onClick={() => setStranka("hlavni")} className="-ml-2 rounded-full px-2 py-2 font-bold text-akcent active:bg-akcent-svetle">
+                ‹ Košík
+              </button>
+            )}
+          </div>
+          <h2 className={`nadpis-tecka truncate text-center font-extrabold tracking-tight ${stranka === "hlavni" ? "text-2xl" : "text-lg"}`}>
+            {stranka === "hlavni" ? "" : NAZVY_STRANEK[stranka]}
+          </h2>
+          <button type="button" onClick={onZavrit} className="justify-self-end rounded-full px-2 py-2 font-bold text-akcent active:bg-akcent-svetle">
             Hotovo
           </button>
         </div>
 
-        {/* Košík */}
-        <Sekce nadpis="Košík">
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setVyberIkony((v) => !v)} aria-label="Změnit obrázek košíku" className="relative shrink-0">
-              <KosikIkona id={domacnost.ikona} className="h-16 w-16" />
-              <span className="tlacitko absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-akcent text-xs text-na-akcentu ring-2 ring-povrch">
-                ✎
-              </span>
-            </button>
-            <input
-              value={nazev}
-              onChange={(e) => setNazev(e.target.value)}
-              onBlur={ulozitNazev}
-              aria-label="Název košíku"
-              className="min-w-0 flex-1 rounded-xl bg-povrch-2 px-3 py-2.5 text-xl font-extrabold outline-none focus:ring-2 focus:ring-akcent"
-            />
-          </div>
-          {vyberIkony && (
-            <div className="mt-3 grid grid-cols-5 gap-2">
-              {IKONY_KOSIKU.map((i) => (
-                <button
-                  key={i.id}
-                  type="button"
-                  aria-label={i.nazev}
-                  onClick={() => ulozitIkonu(i.id)}
-                  className={`aspect-square rounded-2xl p-1 ${domacnost.ikona === i.id ? "bg-akcent-svetle ring-2 ring-akcent" : "bg-povrch-2"}`}
-                >
-                  <KosikIkona id={i.id} className="h-full w-full" />
+        {stranka === "hlavni" && (
+          <>
+            {/* Košík: obrázek, název, kód a pozvání */}
+            <section className="mt-2 rounded-3xl bg-povrch p-4 ring-1 ring-linka">
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={() => setVyberIkony((v) => !v)} aria-label="Změnit obrázek košíku" className="relative shrink-0">
+                  <KosikIkona id={domacnost.ikona} className="h-14 w-14" />
+                  <span className="tlacitko absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-akcent text-[10px] text-na-akcentu ring-2 ring-povrch">
+                    ✎
+                  </span>
                 </button>
-              ))}
-            </div>
-          )}
-          <div className="mt-4">
-            <KodKosiku kod={domacnost.kod_pozvanky} />
-          </div>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => sdiletPozvanku(domacnost.nazev, domacnost.kod_pozvanky)} className="tlacitko rounded-2xl bg-akcent py-3 font-bold text-na-akcentu active:bg-akcent-tmave">
-              Poslat odkaz
-            </button>
-            <button type="button" onClick={() => setQr(true)} className="rounded-2xl bg-povrch-2 py-3 font-bold active:bg-linka">
-              Ukázat QR
-            </button>
-          </div>
-        </Sekce>
+                <input
+                  value={nazev}
+                  onChange={(e) => setNazev(e.target.value)}
+                  onBlur={ulozitNazev}
+                  aria-label="Název košíku"
+                  className="min-w-0 flex-1 rounded-xl bg-transparent px-2 py-1.5 text-2xl font-extrabold outline-none focus:bg-povrch-2"
+                />
+              </div>
+              {vyberIkony && (
+                <div className="mt-3 grid grid-cols-5 gap-2">
+                  {IKONY_KOSIKU.map((i) => (
+                    <button
+                      key={i.id}
+                      type="button"
+                      aria-label={i.nazev}
+                      onClick={() => ulozitIkonu(i.id)}
+                      className={`aspect-square rounded-2xl p-1 ${domacnost.ikona === i.id ? "bg-akcent-svetle ring-2 ring-akcent" : "bg-povrch-2"}`}
+                    >
+                      <KosikIkona id={i.id} className="h-full w-full" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="mt-3">
+                <KodKosiku kod={domacnost.kod_pozvanky} />
+              </div>
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => sdiletPozvanku(domacnost.nazev, domacnost.kod_pozvanky)}
+                  className="tlacitko flex-1 rounded-2xl bg-akcent py-3 font-bold text-na-akcentu active:bg-akcent-tmave"
+                >
+                  Poslat odkaz
+                </button>
+                <button type="button" onClick={() => setQr(true)} className="rounded-2xl bg-povrch-2 px-5 py-3 font-bold active:bg-linka">
+                  QR
+                </button>
+              </div>
+            </section>
 
-        {/* Lidé */}
-        <Sekce nadpis={`Lidé v košíku (${clenove.length})`}>
-          <ul className="flex flex-col gap-2">
+            <Skupina>
+              <Radek popis="Lidé" hodnota={String(clenove.length)} onClick={() => setStranka("lide")} />
+              <Radek popis="Já a vzhled" hodnota={`${ja?.jmeno ?? ""} · ${nazevTematu}`} onClick={() => setStranka("ja")} />
+              <Radek popis="Co vidět" onClick={() => setStranka("co-videt")} />
+              <Radek popis="Oblíbené" hodnota={String(oblibene.length)} onClick={() => setStranka("oblibene")} />
+              <Radek popis="Historie nákupů" onClick={() => setStranka("historie")} />
+              {uklid && <Radek popis="Koupené mazat" hodnota={POPIS_UKLIDU[uklid]} onClick={() => setStranka("mazani")} />}
+            </Skupina>
+
+            <Skupina>
+              <Radek popis="Pustit návod" onClick={onNavod} sipka={false} />
+              <Radek popis="Úvodní obrazovka" onClick={onUvod} sipka={false} />
+              <Radek popis="Vyměnit kód košíku" onClick={() => setNovyKod(true)} sipka={false} />
+            </Skupina>
+
+            <Skupina>
+              <Radek popis="Odpojit košík z tohoto telefonu" onClick={onOdpojit} cervene sipka={false} />
+            </Skupina>
+          </>
+        )}
+
+        {stranka === "lide" && (
+          <Skupina popis="Pozvat dalšího jde odkazem nebo QR na hlavní stránce.">
             {clenove.map((c) => (
-              <li key={c.user_id} className="flex items-center gap-3">
+              <div key={c.user_id} className="flex items-center gap-3 px-4 py-2.5">
                 <Postavicka id={c.postavicka} iniciala={c.iniciala} className="h-10 w-10 text-sm" />
                 <span className="min-w-0 flex-1 truncate font-semibold">
                   {c.jmeno}
@@ -275,130 +367,145 @@ export default function PanelKosiku({
                     Odebrat
                   </button>
                 )}
-              </li>
-            ))}
-          </ul>
-        </Sekce>
-
-        {/* Já */}
-        <Sekce nadpis="Já">
-          <label className="text-sm font-bold" htmlFor="moje-jmeno">
-            Jak ti říkat
-          </label>
-          <input
-            id="moje-jmeno"
-            value={jmeno}
-            onChange={(e) => setJmeno(e.target.value)}
-            onBlur={ulozitJmeno}
-            className="mt-2 w-full rounded-xl border border-linka bg-povrch px-3 py-2.5 text-base outline-none focus:border-akcent"
-          />
-          <VyberPostavicky vybrana={ja?.postavicka ?? ""} onVyber={ulozitPostavicku} />
-          <VyberTematu vybrane={tema} onVyber={nastavitTema} />
-        </Sekce>
-
-        {/* Co vidět (D23): výchozí minimum, jen pro tenhle telefon */}
-        <Sekce nadpis="Co vidět">
-          <p className="text-xs text-tlumena">Jen na tomhle telefonu.</p>
-          {(["Seznam", "Nákup"] as const).map((kde) => (
-            <div key={kde} className="mt-3">
-              <p className="text-sm font-bold">{kde === "Seznam" ? "V seznamu" : "Při nákupu"}</p>
-              {MOZNOSTI_ZOBRAZENI.filter((m) => m.kde === kde).map((m) => (
-                <Prepinac key={m.klic} zapnuto={zobrazeni[m.klic]} onZmena={() => onZobrazeni(m.klic)} popis={m.popis} />
-              ))}
-            </div>
-          ))}
-        </Sekce>
-
-        {/* Často kupujete a historie */}
-        <Sekce nadpis="Co kupujeme">
-          {historie === null ? (
-            <p className="text-sm text-tlumena">Načítám…</p>
-          ) : historie.length === 0 ? (
-            <p className="text-sm text-tlumena">Zatím žádný uzavřený nákup. Po prvním se tu ukáže, co kupujete nejčastěji.</p>
-          ) : (
-            <>
-              {casto.length > 0 && (
-                <>
-                  <p className="text-sm font-bold">Často kupujete · ťukni a je to na seznamu</p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {casto.map((z) => (
-                      <button
-                        key={z.nazev}
-                        type="button"
-                        onClick={() => onPridat(z.nazev)}
-                        className="flex items-center gap-1.5 rounded-full bg-povrch-2 py-1.5 pr-3 pl-2 text-sm font-semibold active:bg-linka"
-                      >
-                        <span className="text-lg leading-none"><EmojiPolozky nazev={z.nazev} kategorie={z.kategorie} /></span>
-                        {z.nazev}
-                        <span className="text-xs text-tlumena">{z.n}×</span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-              <p className="mt-4 text-sm font-bold">Poslední nákupy</p>
-              {poDnech.map(([d, veci]) => (
-                <div key={d} className="mt-2">
-                  <p className="text-xs font-semibold text-tlumena first-letter:uppercase">{d}</p>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {veci.map((v, i) => {
-                      const uz = naSeznamuNorm.has(normalizuj(v.nazev));
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => onPridat(v.nazev)}
-                          className={`flex items-center gap-1 rounded-full py-1 pr-2.5 pl-1.5 text-xs font-semibold ${uz ? "bg-akcent-svetle text-akcent" : "bg-povrch-2 active:bg-linka"}`}
-                        >
-                          <span className="text-base leading-none"><EmojiPolozky nazev={v.nazev} kategorie={v.kategorie} /></span>
-                          {v.nazev}
-                          {uz && " ✓"}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </>
-          )}
-        </Sekce>
-
-        {/* Nastavení */}
-        <Sekce nadpis="Nastavení">
-          {uklid && (
-            <>
-              <p className="font-semibold">Koupené věci mazat</p>
-              <div className="mt-2 mb-3 grid grid-cols-2 gap-1.5">
-                {Object.entries(POPIS_UKLIDU).map(([k, popis]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => onUklid(k)}
-                    className={`tlacitko rounded-xl px-3 py-2 text-sm font-semibold ${uklid === k ? "bg-akcent text-na-akcentu" : "bg-povrch-2"}`}
-                  >
-                    {popis}
-                  </button>
-                ))}
               </div>
-            </>
-          )}
-          <Prepinac zapnuto={rovnou} onZmena={prepnoutRovnou} popis="Po spuštění rovnou otevřít seznam" />
-          <button type="button" onClick={() => setNovyKod(true)} className="mt-3 w-full rounded-2xl bg-povrch-2 py-3 text-sm font-bold active:bg-linka">
-            Vyměnit kód košíku
-          </button>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" onClick={onNavod} className="rounded-2xl bg-povrch-2 py-3 text-sm font-bold active:bg-linka">
-              Pustit návod
-            </button>
-            <button type="button" onClick={onUvod} className="rounded-2xl bg-povrch-2 py-3 text-sm font-bold active:bg-linka">
-              Úvodní obrazovka
-            </button>
-          </div>
-        </Sekce>
+            ))}
+          </Skupina>
+        )}
 
-        <button type="button" onClick={onOdpojit} className="mt-6 w-full rounded-2xl py-3.5 font-bold text-chyba ring-1 ring-linka active:bg-povrch-2">
-          Odpojit košík z tohoto telefonu
-        </button>
+        {stranka === "ja" && (
+          <section className="mt-5 rounded-3xl bg-povrch p-4 ring-1 ring-linka">
+            <label className="text-sm font-bold" htmlFor="moje-jmeno">
+              Jak ti říkat
+            </label>
+            <input
+              id="moje-jmeno"
+              value={jmeno}
+              onChange={(e) => setJmeno(e.target.value)}
+              onBlur={ulozitJmeno}
+              className="mt-2 w-full rounded-xl border border-linka bg-povrch px-3 py-2.5 text-base outline-none focus:border-akcent"
+            />
+            <VyberPostavicky vybrana={ja?.postavicka ?? ""} onVyber={ulozitPostavicku} />
+            <VyberTematu vybrane={tema} onVyber={nastavitTema} />
+          </section>
+        )}
+
+        {stranka === "co-videt" && (
+          <>
+            {(["Seznam", "Nákup"] as const).map((kde) => (
+              <div key={kde}>
+                <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">
+                  {kde === "Seznam" ? "V seznamu" : "Při nákupu"}
+                </p>
+                <div className="mt-1.5 rounded-2xl bg-povrch px-4 py-1.5 ring-1 ring-linka">
+                  {MOZNOSTI_ZOBRAZENI.filter((m) => m.kde === kde).map((m) => (
+                    <Prepinac key={m.klic} zapnuto={zobrazeni[m.klic]} onZmena={() => onZobrazeni(m.klic)} popis={m.popis} />
+                  ))}
+                </div>
+              </div>
+            ))}
+            <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">Po spuštění</p>
+            <div className="mt-1.5 rounded-2xl bg-povrch px-4 py-1.5 ring-1 ring-linka">
+              <Prepinac zapnuto={rovnou} onZmena={prepnoutRovnou} popis="Rovnou otevřít seznam" />
+            </div>
+            <p className="mt-1.5 px-4 text-xs text-tlumena">Všechno jen na tomhle telefonu.</p>
+          </>
+        )}
+
+        {stranka === "oblibene" && (
+          <>
+            <p className="mt-2 px-1 text-sm text-tlumena">Věci, které kupujete pořád. V seznamu je máš pod srdíčkem vedle pole. Společné pro celý košík.</p>
+            <form onSubmit={pridatOblibenou} className="mt-3 flex gap-2">
+              <input
+                value={novaOblibena}
+                onChange={(e) => setNovaOblibena(e.target.value)}
+                placeholder="Přidat oblíbenou…"
+                autoCapitalize="sentences"
+                className="min-w-0 flex-1 rounded-xl border border-linka bg-povrch px-3 py-2.5 text-base outline-none focus:border-akcent"
+              />
+              <button
+                type="submit"
+                disabled={!novaOblibena.trim()}
+                className="tlacitko rounded-xl bg-akcent px-4 font-bold text-na-akcentu disabled:bg-povrch-2 disabled:text-tlumena"
+              >
+                Přidat
+              </button>
+            </form>
+            {oblibene.length > 0 && (
+              <Skupina>
+                {oblibene.map((o) => (
+                  <div key={o.id} className="flex items-center gap-3 px-4 py-2.5">
+                    <span className="text-xl leading-none">
+                      <EmojiPolozky nazev={o.nazev} kategorie="ostatni" />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-semibold">{o.nazev}</span>
+                    <button
+                      type="button"
+                      onClick={() => odebratOblibenou(o)}
+                      aria-label={`Odebrat ${o.nazev} z oblíbených`}
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-lg text-tlumena active:bg-povrch-2 active:text-chyba"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </Skupina>
+            )}
+          </>
+        )}
+
+        {stranka === "historie" && (
+          <section className="mt-4">
+            {historie === null ? (
+              <p className="px-1 text-sm text-tlumena">Načítám…</p>
+            ) : historie.length === 0 ? (
+              <p className="px-1 text-sm text-tlumena">Zatím žádný uzavřený nákup.</p>
+            ) : (
+              <>
+                <p className="px-1 text-sm text-tlumena">Ťukni na věc a je zpátky na seznamu.</p>
+                {poDnech.map(([d, veci]) => (
+                  <div key={d} className="mt-4">
+                    <p className="px-1 text-xs font-extrabold uppercase tracking-wider text-tlumena">{d}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {veci.map((v, i) => {
+                        const uz = naSeznamuNorm.has(normalizuj(v.nazev));
+                        return (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => onPridat(v.nazev)}
+                            className={`flex items-center gap-1.5 rounded-full py-1.5 pr-3 pl-2 text-sm font-semibold ${uz ? "bg-akcent-svetle text-akcent" : "bg-povrch ring-1 ring-linka active:bg-povrch-2"}`}
+                          >
+                            <span className="text-base leading-none">
+                              <EmojiPolozky nazev={v.nazev} kategorie={v.kategorie} />
+                            </span>
+                            {v.nazev}
+                            {uz && " ✓"}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+          </section>
+        )}
+
+        {stranka === "mazani" && (
+          <Skupina popis="Platí pro celý košík. Koupené věci zmizí ze sekce Koupeno, v historii zůstanou.">
+            {Object.entries(POPIS_UKLIDU).map(([k, popis]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => onUklid(k)}
+                className="flex w-full items-center px-4 py-3.5 text-left font-semibold active:bg-povrch-2"
+              >
+                <span className="flex-1">{popis.charAt(0).toUpperCase() + popis.slice(1)}</span>
+                {uklid === k && <span className="font-bold text-akcent">✓</span>}
+              </button>
+            ))}
+          </Skupina>
+        )}
       </div>
 
       {qr && <QrPozvanka nazev={domacnost.nazev} kod={domacnost.kod_pozvanky} onZavrit={() => setQr(false)} />}
