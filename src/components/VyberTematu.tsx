@@ -3,11 +3,23 @@
 import { TEMATA, type TemaId } from "@/lib/tema";
 
 // Výběr vzhledu: každá karta je malý náhled tématu (barvy se berou přímo z tématu).
-export default function VyberTematu({ vybrane, onVyber }: { vybrane: TemaId; onVyber: (t: TemaId) => void }) {
+export default function VyberTematu({
+  vybrane,
+  onVyber,
+  bezNadpisu = false,
+}: {
+  vybrane: TemaId;
+  onVyber: (t: TemaId) => void;
+  bezNadpisu?: boolean;
+}) {
   return (
     <div className="mt-4">
-      <p className="text-sm font-bold">Vyber si vzhled</p>
-      <p className="text-xs text-tlumena">Jen pro tebe, ostatní v košíku můžou mít jiný.</p>
+      {!bezNadpisu && (
+        <>
+          <p className="text-sm font-bold">Vyber si vzhled</p>
+          <p className="text-xs text-tlumena">Jen pro tebe, ostatní v košíku můžou mít jiný.</p>
+        </>
+      )}
       <div className="mt-2 grid grid-cols-3 gap-2">
         {TEMATA.map((t) => (
           <button

@@ -48,7 +48,32 @@ export default function Postavicka({
   );
 }
 
-export function VyberPostavicky({ vybrana, onVyber }: { vybrana: string; onVyber: (id: string) => void }) {
+export function VyberPostavicky({
+  vybrana,
+  onVyber,
+  velke = false,
+}: {
+  vybrana: string;
+  onVyber: (id: string) => void;
+  velke?: boolean; // samostatný krok při zakládání: mřížka velkých postaviček bez nadpisu
+}) {
+  if (velke)
+    return (
+      <div className="mt-3 grid grid-cols-4 gap-2">
+        {POSTAVICKY.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            aria-label={p.nazev}
+            aria-pressed={vybrana === p.id}
+            onClick={() => onVyber(p.id)}
+            className={`flex aspect-square items-center justify-center rounded-2xl transition-all ${vybrana === p.id ? "bg-akcent-svetle ring-2 ring-akcent" : "bg-povrch-2 active:scale-95"}`}
+          >
+            <Postavicka id={p.id} className="h-14 w-14" />
+          </button>
+        ))}
+      </div>
+    );
   return (
     <div className="mt-4">
       <p className="text-sm font-bold">Vyber si postavičku</p>

@@ -37,9 +37,9 @@ export default function KartaKosiku({
   const [novaOblibena, setNovaOblibena] = useState("");
   const [rovnou, setRovnou] = useState(() => {
     try {
-      return localStorage.getItem(KLIC_OTEVIRAT_ROVNOU) === "1";
+      return localStorage.getItem(KLIC_OTEVIRAT_ROVNOU) !== "0";
     } catch {
-      return false;
+      return true;
     }
   });
 

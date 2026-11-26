@@ -52,7 +52,7 @@ export default function App() {
   }, []);
 
   // Úvodní obrazovka: má tenhle telefon uložený košík?
-  const nactiUvod = useCallback(async (kodZOdkazu: string | null) => {
+  const nactiUvod = useCallback(async (kodZOdkazu: string | null, ukazatUvod = false) => {
     const { data } = await supabase.auth.getSession();
     const userId = data.session?.user.id;
     if (!userId) {
@@ -78,12 +78,13 @@ export default function App() {
       supabase.from("domacnosti").select("nazev, kod_pozvanky, ikona").eq("id", clen.domacnost_id).single(),
       supabase.from("clenove").select("user_id, jmeno, iniciala, postavicka").eq("domacnost_id", clen.domacnost_id).order("vytvoreno"),
     ]);
-    // Uživatel si zapnul „Po spuštění rovnou otevřít košík“ (a nepřišel z cizí pozvánky).
-    let rovnou = false;
+    // Výchozí je rovnou otevřít seznam (D27). Úvodní kartu ukáže jen vypnutí v ⋯ → Co vidět,
+    // cizí pozvánka nebo ⋯ → Úvodní obrazovka.
+    let rovnou = true;
     try {
-      rovnou = localStorage.getItem(KLIC_OTEVIRAT_ROVNOU) === "1";
+      rovnou = localStorage.getItem(KLIC_OTEVIRAT_ROVNOU) !== "0";
     } catch {}
-    if (rovnou && !kodZOdkazu) {
+    if (rovnou && !kodZOdkazu && !ukazatUvod) {
       setStav({ krok: "seznam", userId, domacnostId: clen.domacnost_id });
       return;
     }
@@ -137,12 +138,7 @@ export default function App() {
         await odpojit();
         await nactiUvod(null);
       }}
-      onUvod={() => {
-        try {
-          localStorage.setItem(KLIC_OTEVIRAT_ROVNOU, "0");
-        } catch {}
-        nactiUvod(null);
-      }}
+      onUvod={() => nactiUvod(null, true)}
     />
   );
   }

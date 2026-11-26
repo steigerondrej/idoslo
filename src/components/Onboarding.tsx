@@ -82,10 +82,22 @@ export default function Onboarding({
   const { tema, nastavit: nastavitTema } = useTema();
   const [chyba, setChyba] = useState<string | null>(null);
   const [pracuji, setPracuji] = useState(false);
+  // Zakládání (5 kroků) a vstup kódem (3 kroky) jdou po jedné věci, s ukazatelem „Krok 2 z 5“ (D27).
+  const [cast, setCast] = useState(0);
 
   function jdi(k: Krok) {
     setChyba(null);
+    setCast(0);
     setKrok(k);
+  }
+
+  function dalsiZaJmenem(e: React.FormEvent) {
+    e.preventDefault();
+    if (krok.k !== "kdo" || !jmeno.trim()) return;
+    // Napsané jméno už v košíku je: nejdřív se zeptat, jestli je to on(a).
+    const shoda = krok.clenove.find((c) => normalizuj(c.jmeno) === normalizuj(jmeno));
+    if (shoda) setNavrat({ clen: shoda, duplicitni: true });
+    else setCast(1);
   }
 
   async function jinyKosik() {
@@ -124,6 +136,7 @@ export default function Onboarding({
     const k = data as { nazev: string; ikona?: string; clenove: Clen[] };
     setChyba(null);
     setPostavicka(volnaPostavicka(k.clenove.map((c) => c.postavicka)));
+    setCast(0);
     setKrok({ k: "kdo", kod: zadany, nazev: k.nazev, ikona: k.ikona ?? null, clenove: k.clenove });
   }, []);
 
@@ -295,7 +308,7 @@ export default function Onboarding({
               {chybaKodu ? (
                 <p className="mt-2 text-sm font-semibold text-chyba">{chybaKodu}</p>
               ) : (
-                <p className="mt-2 text-sm text-tlumena">Kód ti pošle kdokoli z košíku. Najde ho v menu košíku.</p>
+                <p className="mt-2 text-sm text-tlumena">Kód ti pošle kdokoli z košíku. Najde ho v ⋯ nahoře v seznamu.</p>
               )}
               <Tlacitko type="submit" className="mt-4" disabled={pracuji || normalizujKod(kod).length < 6}>
                 {pracuji ? "Hledám košík…" : "Pokračovat"}
@@ -315,80 +328,103 @@ export default function Onboarding({
 
         {krok.k === "kdo" && (
           <Karta>
-            {zpet}
-            <div className="flex items-center gap-3">
-              <KosikIkona id={krok.ikona} className="h-14 w-14 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-sm text-tlumena">Vstupuješ do košíku</p>
-                <p className="nadpis-tecka truncate text-2xl font-extrabold tracking-tight">{krok.nazev}</p>
-              </div>
-            </div>
-            {krok.clenove.length > 0 && (
-              <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <span className="text-sm text-tlumena">Uvnitř:</span>
-                {krok.clenove.map((c) => (
-                  <span key={c.user_id} className="flex items-center gap-1.5 rounded-full bg-povrch-2 py-0.5 pr-3 pl-0.5 text-sm font-semibold">
-                    <Postavicka id={c.postavicka} iniciala={c.iniciala} className="h-6 w-6 text-xs" />
-                    {c.jmeno}
-                  </span>
-                ))}
-              </div>
-            )}
+            <HlavaKroku cislo={cast + 1} celkem={3} onZpet={() => (cast === 0 ? jdi({ k: "start" }) : setCast((c) => c - 1))} />
 
-            <form onSubmit={(e) => vstoupit(e)} className="mt-6 flex flex-col">
-              <label className="text-lg font-extrabold" htmlFor="jmeno">
-                Jak ti říkat?
-              </label>
-              <Pole
-                id="jmeno"
-                className="mt-2"
-                autoFocus
-                autoComplete="given-name"
-                value={jmeno}
-                onChange={(e) => {
-                  setJmeno(e.target.value);
-                  setRada(null);
-                }}
-                placeholder="Tvoje jméno"
-              />
-              {rada ? (
-                <p className="mt-1.5 text-sm font-semibold text-akcent">{rada}</p>
-              ) : (
-                <p className="mt-1.5 text-sm text-tlumena">Takhle tě uvidí ostatní v košíku.</p>
-              )}
-              <VyberPostavicky vybrana={postavicka} onVyber={setPostavicka} />
-              <VyberTematu vybrane={tema} onVyber={nastavitTema} />
-              <Tlacitko type="submit" className="mt-6 py-4 text-lg" disabled={pracuji || !jmeno.trim()}>
-                {pracuji ? "Chvilku…" : "Vstoupit do košíku"}
-              </Tlacitko>
-            </form>
-
-            {krok.clenove.length > 0 && (
-              <div className="mt-4 text-center">
-                {!ukazJmena ? (
-                  <button type="button" onClick={() => setUkazJmena(true)} className="text-sm font-semibold text-tlumena underline">
-                    Už tu máš jméno? Vrať se pod ním
-                  </button>
-                ) : (
-                  <div className="rounded-2xl bg-povrch-2 p-3 text-left">
-                    <p className="text-sm font-bold">Kdo jsi?</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {krok.clenove.map((c) => (
-                        <button
-                          key={c.user_id}
-                          type="button"
-                          disabled={pracuji}
-                          onClick={() => setNavrat({ clen: c, duplicitni: false })}
-                          className="flex items-center gap-2 rounded-full bg-povrch py-1 pr-4 pl-1 font-semibold ring-1 ring-linka active:bg-linka"
-                        >
-                          <Postavicka id={c.postavicka} iniciala={c.iniciala} className="h-8 w-8 text-sm" />
-                          {c.jmeno}
-                        </button>
-                      ))}
-                    </div>
+            {cast === 0 && (
+              <>
+                <div className="flex items-center gap-3">
+                  <KosikIkona id={krok.ikona} className="h-14 w-14 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm text-tlumena">Vstupuješ do košíku</p>
+                    <p className="nadpis-tecka truncate text-2xl font-extrabold tracking-tight">{krok.nazev}</p>
+                  </div>
+                </div>
+                {krok.clenove.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm text-tlumena">Uvnitř:</span>
+                    {krok.clenove.map((c) => (
+                      <span key={c.user_id} className="flex items-center gap-1.5 rounded-full bg-povrch-2 py-0.5 pr-3 pl-0.5 text-sm font-semibold">
+                        <Postavicka id={c.postavicka} iniciala={c.iniciala} className="h-6 w-6 text-xs" />
+                        {c.jmeno}
+                      </span>
+                    ))}
                   </div>
                 )}
-              </div>
+                <form onSubmit={dalsiZaJmenem} className="mt-6 flex flex-col">
+                  <label className="text-lg font-extrabold" htmlFor="jmeno">
+                    Jak ti říkat?
+                  </label>
+                  <Pole
+                    id="jmeno"
+                    className="mt-2"
+                    autoFocus
+                    autoComplete="given-name"
+                    value={jmeno}
+                    onChange={(e) => {
+                      setJmeno(e.target.value);
+                      setRada(null);
+                    }}
+                    placeholder="Tvoje jméno"
+                  />
+                  {rada ? (
+                    <p className="mt-1.5 text-sm font-semibold text-akcent">{rada}</p>
+                  ) : (
+                    <p className="mt-1.5 text-sm text-tlumena">Takhle tě uvidí ostatní v košíku.</p>
+                  )}
+                  <Tlacitko type="submit" className="mt-6 py-4 text-lg" disabled={pracuji || !jmeno.trim()}>
+                    Další
+                  </Tlacitko>
+                </form>
+                {krok.clenove.length > 0 && (
+                  <div className="mt-4 text-center">
+                    {!ukazJmena ? (
+                      <button type="button" onClick={() => setUkazJmena(true)} className="text-sm font-semibold text-tlumena underline">
+                        Už tu máš jméno? Vrať se pod ním
+                      </button>
+                    ) : (
+                      <div className="rounded-2xl bg-povrch-2 p-3 text-left">
+                        <p className="text-sm font-bold">Kdo jsi?</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {krok.clenove.map((c) => (
+                            <button
+                              key={c.user_id}
+                              type="button"
+                              disabled={pracuji}
+                              onClick={() => setNavrat({ clen: c, duplicitni: false })}
+                              className="flex items-center gap-2 rounded-full bg-povrch py-1 pr-4 pl-1 font-semibold ring-1 ring-linka active:bg-linka"
+                            >
+                              <Postavicka id={c.postavicka} iniciala={c.iniciala} className="h-8 w-8 text-sm" />
+                              {c.jmeno}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+
+            {cast === 1 && (
+              <>
+                <p className="text-lg font-extrabold">Vyber si postavičku</p>
+                <p className="mt-1 text-sm text-tlumena">Bude u tebe v košíku, ať ostatní hned vidí, kdo co přidal.</p>
+                <VyberPostavicky velke vybrana={postavicka} onVyber={setPostavicka} />
+                <Tlacitko className="mt-6 py-4 text-lg" onClick={() => setCast(2)}>
+                  Další
+                </Tlacitko>
+              </>
+            )}
+
+            {cast === 2 && (
+              <>
+                <p className="text-lg font-extrabold">Vyber si vzhled</p>
+                <p className="mt-1 text-sm text-tlumena">Jen pro tebe, ostatní v košíku můžou mít jiný. Změníš ho kdykoli v ⋯.</p>
+                <VyberTematu bezNadpisu vybrane={tema} onVyber={nastavitTema} />
+                <Tlacitko className="mt-6 py-4 text-lg" disabled={pracuji} onClick={() => vstoupit(null)}>
+                  {pracuji ? "Chvilku…" : "Vstoupit do košíku"}
+                </Tlacitko>
+              </>
             )}
 
             {navrat && (
@@ -411,70 +447,106 @@ export default function Onboarding({
 
         {krok.k === "novy" && (
           <Karta>
-            {zpet}
-            <form onSubmit={zalozit} className="flex flex-col">
-              <label className="text-lg font-extrabold" htmlFor="jmeno-novy">
-                Jak ti říkat?
-              </label>
-              <Pole
-                id="jmeno-novy"
-                className="mt-2"
-                required
-                autoFocus
-                autoComplete="given-name"
-                value={jmeno}
-                onChange={(e) => setJmeno(e.target.value)}
-                placeholder="Tvoje jméno"
-              />
-              <p className="mt-1.5 text-sm text-tlumena">Takhle tě uvidí ostatní v košíku.</p>
-              <VyberPostavicky vybrana={postavicka} onVyber={setPostavicka} />
-              <VyberTematu vybrane={tema} onVyber={nastavitTema} />
+            <HlavaKroku cislo={cast + 1} celkem={5} onZpet={() => (cast === 0 ? jdi({ k: "start" }) : setCast((c) => c - 1))} />
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!jmeno.trim()) return;
+                if (cast < 4) setCast((c) => c + 1);
+                else zalozit(e);
+              }}
+              className="flex flex-col"
+            >
+              {cast === 0 && (
+                <>
+                  <label className="text-lg font-extrabold" htmlFor="jmeno-novy">
+                    Jak ti říkat?
+                  </label>
+                  <Pole
+                    id="jmeno-novy"
+                    className="mt-2"
+                    required
+                    autoFocus
+                    autoComplete="given-name"
+                    value={jmeno}
+                    onChange={(e) => setJmeno(e.target.value)}
+                    placeholder="Tvoje jméno"
+                  />
+                  <p className="mt-1.5 text-sm text-tlumena">Takhle tě uvidí ostatní v košíku.</p>
+                </>
+              )}
 
-              <label className="mt-6 text-lg font-extrabold" htmlFor="nazev">
-                Jak se košík bude jmenovat?
-              </label>
-              <Pole
-                id="nazev"
-                className="mt-2"
-                value={nazevKosiku}
-                onChange={(e) => setNazevKosiku(e.target.value)}
-                placeholder="Doma"
-              />
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {NAVRHY_NAZVU.map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setNazevKosiku(n)}
-                    className={`rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
-                      nazevKosiku === n ? "bg-akcent text-na-akcentu" : "bg-povrch-2 text-inkoust active:bg-linka"
-                    }`}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
+              {cast === 1 && (
+                <>
+                  <p className="text-lg font-extrabold">Vyber si postavičku</p>
+                  <p className="mt-1 text-sm text-tlumena">Bude u tebe v košíku, ať ostatní hned vidí, kdo co přidal.</p>
+                  <VyberPostavicky velke vybrana={postavicka} onVyber={setPostavicka} />
+                </>
+              )}
 
-              <p className="mt-6 text-lg font-extrabold">Vyber obrázek košíku</p>
-              <div className="mt-2 grid grid-cols-5 gap-2">
-                {IKONY_KOSIKU.map((i) => (
-                  <button
-                    key={i.id}
-                    type="button"
-                    aria-label={i.nazev}
-                    aria-pressed={ikona === i.id}
-                    onClick={() => setIkona(i.id)}
-                    className={`aspect-square rounded-2xl p-1 transition-all ${
-                      ikona === i.id ? "bg-akcent-svetle ring-2 ring-akcent" : "bg-povrch-2 active:scale-95"
-                    }`}
-                  >
-                    <KosikIkona id={i.id} className="h-full w-full" />
-                  </button>
-                ))}
-              </div>
+              {cast === 2 && (
+                <>
+                  <p className="text-lg font-extrabold">Vyber si vzhled</p>
+                  <p className="mt-1 text-sm text-tlumena">Jen pro tebe, ostatní v košíku můžou mít jiný. Změníš ho kdykoli v ⋯.</p>
+                  <VyberTematu bezNadpisu vybrane={tema} onVyber={nastavitTema} />
+                </>
+              )}
+
+              {cast === 3 && (
+                <>
+                  <label className="text-lg font-extrabold" htmlFor="nazev">
+                    Jak se košík bude jmenovat?
+                  </label>
+                  <Pole
+                    id="nazev"
+                    className="mt-2"
+                    autoFocus
+                    value={nazevKosiku}
+                    onChange={(e) => setNazevKosiku(e.target.value)}
+                    placeholder="Doma"
+                  />
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {NAVRHY_NAZVU.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setNazevKosiku(n)}
+                        className={`rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
+                          nazevKosiku === n ? "bg-akcent text-na-akcentu" : "bg-povrch-2 text-inkoust active:bg-linka"
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {cast === 4 && (
+                <>
+                  <p className="text-lg font-extrabold">Vyber obrázek košíku</p>
+                  <p className="mt-1 text-sm text-tlumena">Uvidí ho všichni v košíku.</p>
+                  <div className="mt-3 grid grid-cols-5 gap-2">
+                    {IKONY_KOSIKU.map((i) => (
+                      <button
+                        key={i.id}
+                        type="button"
+                        aria-label={i.nazev}
+                        aria-pressed={ikona === i.id}
+                        onClick={() => setIkona(i.id)}
+                        className={`aspect-square rounded-2xl p-1 transition-all ${
+                          ikona === i.id ? "bg-akcent-svetle ring-2 ring-akcent" : "bg-povrch-2 active:scale-95"
+                        }`}
+                      >
+                        <KosikIkona id={i.id} className="h-full w-full" />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
 
               <Tlacitko type="submit" className="mt-6 py-4 text-lg" disabled={pracuji || !jmeno.trim()}>
-                {pracuji ? "Zakládám…" : "Založit košík"}
+                {cast < 4 ? "Další" : pracuji ? "Zakládám…" : "Založit košík"}
               </Tlacitko>
             </form>
           </Karta>
@@ -504,7 +576,7 @@ export default function Onboarding({
             <Tlacitko className="mt-3 w-full py-4 text-lg" onClick={() => onOtevrit(krok.domacnostId)}>
               Otevřít košík
             </Tlacitko>
-            <p className="mt-3 text-center text-sm text-tlumena">Kód a pozvánku najdeš kdykoli v menu košíku.</p>
+            <p className="mt-3 text-center text-sm text-tlumena">Kód a pozvánku najdeš kdykoli v ⋯ nahoře v seznamu.</p>
             {qr && <QrPozvanka nazev={krok.nazev} kod={krok.kod} onZavrit={() => setQr(false)} />}
           </Karta>
         )}
@@ -529,5 +601,26 @@ export default function Onboarding({
         {chyba && <p className="mt-3 text-center text-sm text-chyba">{chyba}</p>}
       </div>
     </main>
+  );
+}
+
+// Hlavička kroku při zakládání a vstupu: Zpět, „Krok 2 z 5“ a pruh s dílky.
+function HlavaKroku({ cislo, celkem, onZpet }: { cislo: number; celkem: number; onZpet: () => void }) {
+  return (
+    <div className="mb-5">
+      <div className="flex items-center justify-between">
+        <button type="button" onClick={onZpet} className="-ml-1 rounded-full px-1 py-1 text-sm font-semibold text-tlumena active:bg-povrch-2">
+          ← Zpět
+        </button>
+        <span className="text-sm font-bold text-tlumena">
+          Krok {cislo} z {celkem}
+        </span>
+      </div>
+      <div className="mt-2 flex gap-1" aria-hidden>
+        {Array.from({ length: celkem }, (_, i) => (
+          <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i < cislo ? "bg-akcent" : "bg-povrch-2"}`} />
+        ))}
+      </div>
+    </div>
   );
 }
