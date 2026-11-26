@@ -3,7 +3,7 @@
 import { EmojiPolozky } from "./Emoji";
 import { useRef, useState } from "react";
 import { kdyPridano } from "@/lib/cas";
-import { KATEGORIE, barvaKategorie } from "@/lib/kategorie";
+import { KATEGORIE, barvaKategorie, nazevKategorie } from "@/lib/kategorie";
 import type { Clen, Polozka } from "@/lib/typy";
 import Postavicka from "./Postavicka";
 
@@ -180,6 +180,7 @@ export function DetailPolozky({
   const [jednotka, setJednotka] = useState(vychozi.jednotka);
   const [poznamka, setPoznamka] = useState(p.poznamka ?? "");
   const [kategorie, setKategorie] = useState(p.kategorie);
+  const [vyberKategorie, setVyberKategorie] = useState(false);
 
   function krok(o: number) {
     const n = parseFloat(cislo.replace(",", ".")) || 0;
@@ -188,18 +189,21 @@ export function DetailPolozky({
     setCislo(nove === 0 ? "" : String(nove).replace(".", ","));
   }
 
+  // Ukládá se samo: Hotovo, klepnutí mimo okno i zavření (D25). Beze změny se jen zavře.
   function ulozit() {
-    const mnozstvi = cislo ? `${cislo}${jednotka ? ` ${jednotka}` : ""}` : null;
-    onUlozit({
+    const zmeny = {
       nazev: nazev.trim() || p.nazev,
-      mnozstvi,
+      mnozstvi: cislo ? `${cislo}${jednotka ? ` ${jednotka}` : ""}` : null,
       poznamka: poznamka.trim() || null,
       kategorie,
-    });
+    };
+    const beze = zmeny.nazev === p.nazev && zmeny.mnozstvi === p.mnozstvi && zmeny.poznamka === p.poznamka && zmeny.kategorie === p.kategorie;
+    if (beze) onZavrit();
+    else onUlozit(zmeny);
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-inkoust/40 sm:items-center" onClick={onZavrit}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-inkoust/40 sm:items-center" onClick={ulozit}>
       <div
         role="dialog"
         aria-modal="true"
@@ -225,8 +229,9 @@ export function DetailPolozky({
         )}
 
         <p className="mt-5 text-sm font-bold">Kolik</p>
-        <div className="mt-2 flex items-center gap-2">
-          <button type="button" onClick={() => krok(-1)} className="h-11 w-11 rounded-xl bg-povrch-2 text-2xl font-bold active:bg-linka">
+        {/* Množství vždy na jednom řádku: − číslo + a jednotky jako přepínač */}
+        <div className="mt-2 flex items-center gap-1.5">
+          <button type="button" onClick={() => krok(-1)} aria-label="Méně" className="h-10 w-10 shrink-0 rounded-xl bg-povrch-2 text-2xl font-bold active:bg-linka">
             −
           </button>
           <input
@@ -235,18 +240,19 @@ export function DetailPolozky({
             inputMode="decimal"
             placeholder="–"
             aria-label="Množství"
-            className="h-11 w-20 rounded-xl border border-linka bg-povrch text-center text-xl font-bold outline-none focus:border-akcent"
+            className="h-10 w-14 shrink-0 rounded-xl border border-linka bg-povrch text-center text-lg font-bold outline-none focus:border-akcent"
           />
-          <button type="button" onClick={() => krok(1)} className="h-11 w-11 rounded-xl bg-povrch-2 text-2xl font-bold active:bg-linka">
+          <button type="button" onClick={() => krok(1)} aria-label="Více" className="h-10 w-10 shrink-0 rounded-xl bg-povrch-2 text-2xl font-bold active:bg-linka">
             +
           </button>
-          <div className="ml-1 flex flex-wrap gap-1">
+          <div className="ml-auto flex shrink-0 rounded-full bg-povrch-2 p-0.5">
             {JEDNOTKY.map((j) => (
               <button
                 key={j}
                 type="button"
                 onClick={() => setJednotka(jednotka === j ? "" : j)}
-                className={`tlacitko rounded-full px-2.5 py-1.5 text-sm font-semibold ${jednotka === j ? "bg-akcent text-na-akcentu" : "bg-povrch-2"}`}
+                aria-pressed={jednotka === j}
+                className={`tlacitko rounded-full px-2 py-1.5 text-sm font-semibold whitespace-nowrap ${jednotka === j ? "bg-akcent text-na-akcentu" : ""}`}
               >
                 {j}
               </button>
@@ -262,22 +268,42 @@ export function DetailPolozky({
           className="mt-2 w-full rounded-xl border border-linka bg-povrch px-3 py-2.5 text-base outline-none focus:border-akcent"
         />
 
-        <p className="mt-5 text-sm font-bold">Kategorie</p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {KATEGORIE.map((k) => (
-            <button
-              key={k.id}
-              type="button"
-              onClick={() => setKategorie(k.id)}
-              className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${
-                kategorie === k.id ? "bg-inkoust text-pozadi" : "bg-povrch-2"
-              }`}
-            >
-              <span className="tecka-kategorie h-2 w-2 rounded-full" style={{ backgroundColor: barvaKategorie(k.id) }} />
-              {k.nazev}
-            </button>
-          ))}
-        </div>
+        {/* Kategorii určí katalog sám, ruční změna je výjimka: jeden řádek, výběr až po klepnutí */}
+        <button
+          type="button"
+          onClick={() => setVyberKategorie((v) => !v)}
+          aria-expanded={vyberKategorie}
+          className="mt-5 flex w-full items-center gap-2 rounded-xl py-1 text-left"
+        >
+          <span className="text-sm font-bold">Kategorie</span>
+          <span className="ml-auto flex min-w-0 items-center gap-1.5 text-sm text-tlumena">
+            <span className="tecka-kategorie h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: barvaKategorie(kategorie) }} />
+            <span className="truncate">{nazevKategorie(kategorie)}</span>
+            <span className={`text-base transition-transform ${vyberKategorie ? "rotate-90" : ""}`} aria-hidden>
+              ›
+            </span>
+          </span>
+        </button>
+        {vyberKategorie && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {KATEGORIE.map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                onClick={() => {
+                  setKategorie(k.id);
+                  setVyberKategorie(false);
+                }}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${
+                  kategorie === k.id ? "bg-inkoust text-pozadi" : "bg-povrch-2"
+                }`}
+              >
+                <span className="tecka-kategorie h-2 w-2 rounded-full" style={{ backgroundColor: barvaKategorie(k.id) }} />
+                {k.nazev}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="mt-6 flex gap-2">
           <button type="button" onClick={onSmazat} className="rounded-2xl bg-povrch-2 px-5 py-3.5 font-bold text-chyba active:bg-linka">
