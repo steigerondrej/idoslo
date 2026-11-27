@@ -19,6 +19,7 @@ import { useJazyk } from "@/lib/jazyk-kontext";
 import { sVelkym } from "@/lib/text";
 import VyberTematu from "./VyberTematu";
 import { useTema } from "@/lib/tema";
+import { jeZima, nastavitSnih, useSnihZapnuty } from "@/lib/snih";
 import { MOZNOSTI_ZOBRAZENI, VZHLEDY_SEZNAMU, type PrepinacZobrazeni, type VzhledSeznamu, type Zobrazeni } from "@/lib/zobrazeni";
 
 // Panel Košík (⋯): hlavní stránka na jednu obrazovku, podrobnosti na podstránkách se Zpět,
@@ -147,6 +148,7 @@ export default function PanelKosiku({
   const mimoPlochu = naIOSvProhlizeci || lzeInstalovat;
   const ja = clenove.find((c) => c.user_id === userId);
   const { tema, nastavit: nastavitTema } = useTema();
+  const snih = useSnihZapnuty();
   const { jazyk, nastavit: nastavitJazyk } = useJazyk();
   const router = useRouter();
   const [stranka, setStranka] = useState<Stranka>("hlavni");
@@ -364,6 +366,9 @@ export default function PanelKosiku({
               <Radek popis="Lidé" hodnota={String(clenove.length)} onClick={() => jdiNa("lide")} />
               <Radek popis="Já a vzhled" hodnota={`${ja?.jmeno ?? ""} · ${nazevTematu}`} onClick={() => jdiNa("ja")} />
               <Radek popis="Co vidět" onClick={() => jdiNa("co-videt")} />
+              {jeZima() && (
+                <Radek popis="Sníh ❄️" hodnota={t(snih ? "Padá" : "Vypnutý")} onClick={() => nastavitSnih(!snih)} sipka={false} />
+              )}
               <Radek popis="Oblíbené" hodnota={String(oblibene.length)} onClick={() => jdiNa("oblibene")} />
               <Radek popis="Historie nákupů" onClick={() => jdiNa("historie")} />
               <Radek popis="Jazyk" hodnota={JAZYKY.find((j) => j.id === jazyk)?.nazev} onClick={() => jdiNa("jazyk")} />
