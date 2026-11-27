@@ -27,6 +27,7 @@ import Onboarding from "./Onboarding";
 
 const KLIC_PLOCHA_NABIDNUTO = "idoslo-plocha-nabidnuto";
 import Seznam from "./Seznam";
+import Snih from "./Snih";
 
 // Kód košíku z odkazu pozvánky (?kosik=KOD, starší odkazy ?pozvanka=KOD) a u přesunu ze Safari
 // na plochu i člověk, za kterého pokračovat (?jako=ID, D42).
@@ -264,6 +265,8 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
     <JazykKontext.Provider value={{ jazyk, nastavit: nastavitJazyk }}>
       <TemaKontext.Provider value={{ tema, nastavit: nastavitTema }}>
         {obsah}
+        {/* Sněžení (D48): po spuštění a na úvodu hustě, v seznamu jen trochu */}
+        <Snih husto={stav.krok !== "seznam"} />
         {plocha !== false && <NavodPlocha jmeno={plocha} onZavrit={() => setPlocha(false)} />}
       </TemaKontext.Provider>
     </JazykKontext.Provider>
