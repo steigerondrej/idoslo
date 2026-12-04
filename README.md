@@ -27,8 +27,16 @@
 | Hosting | Vercel |
 | iPhone app | Capacitor 8, branch `app-store` (in progress) |
 
+## Product
+
+What we are building, for whom and why: [docs/PRD.md](docs/PRD.md).
+
 ## Status
 
 A family project that started at our kitchen table in October 2026 and is now open for everyone. Free to use. The native iPhone app with a home screen widget is on its way to the App Store.
 
 Built by [Ondřej Steiger](https://github.com/steigerondrej) with [Claude Code](https://claude.com/claude-code).
+
+## License
+
+Source available for reference, all rights reserved. See [LICENSE](LICENSE). Found a security issue? See [SECURITY.md](SECURITY.md).
