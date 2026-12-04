@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# iDošlo
 
-## Getting Started
+**A shared grocery list for the whole household.** One list on everyone's phone, in real time, so what ran out at home actually gets bought.
 
-First, run the development server:
+*„Došlo“ is Czech for “we ran out”.*
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+👉 **Try it:** [idoslo.vercel.app](https://idoslo.vercel.app) (Czech and English, works on any phone, add it to your home screen)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+![iDošlo](https://idoslo.vercel.app/opengraph-image)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## What it does
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **One basket, everyone in it.** Start a basket, invite your family with a link, a code or a QR. Changes show up on every phone instantly.
+- **No sign-up.** No e-mail, no password. You pick a name and a character and you are in.
+- **Type it the way you say it.** “2 milks, eggs, bread” becomes three items with quantities. Every item gets a category and an emoji on its own from a built-in catalogue (Czech and English).
+- **In-store mode.** Big tiles, screen stays on, tick things off as they go into the cart, close the trip when you are done.
+- **Works without signal.** The list lives on the phone, changes made in a basement supermarket are sent once you are back online.
+- **Favourites and history.** Frequently bought items one tap away, past shopping trips by day.
+- **Three looks.** Lavender (cute characters), Calm (black and white) and Superhero (comic style). Light and dark mode. And in winter it snows ❄️
 
-## Learn More
+## Under the hood
 
-To learn more about Next.js, take a look at the following resources:
+| Layer | Tech |
+|---|---|
+| App | Next.js 16, React 19, Tailwind CSS 4, installable PWA |
+| Data and sync | Supabase: Postgres, Realtime, anonymous auth, row-level security |
+| Hosting | Vercel |
+| iPhone app | Capacitor 8, branch `app-store` (in progress) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Status
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+A family project that started at our kitchen table in October 2026 and is now open for everyone. Free to use. The native iPhone app with a home screen widget is on its way to the App Store.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Built by [Ondřej Steiger](https://github.com/steigerondrej) with [Claude Code](https://claude.com/claude-code).
