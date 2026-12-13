@@ -410,9 +410,6 @@ export default function Ukolnicek({
             onSubmit={pridat}
             className="flex items-center gap-2 rounded-2xl bg-povrch p-1.5 shadow-vznos ring-1 ring-linka focus-within:ring-2 focus-within:ring-akcent/40"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center text-xl" aria-hidden>
-              📝
-            </span>
             <input
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -421,7 +418,7 @@ export default function Ukolnicek({
               enterKeyHint="done"
               autoCapitalize="sentences"
               autoComplete="off"
-              className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-base outline-none placeholder:text-tlumena/70"
+              className="min-w-0 flex-1 bg-transparent py-2.5 pl-3 pr-1 text-base outline-none placeholder:text-tlumena/70"
             />
             {text.trim() ? (
               <button
