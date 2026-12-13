@@ -269,7 +269,7 @@ export default function Onboarding({
             <Logo velke={!maKosiky} />
             <p className="mt-3 max-w-[19rem] text-[1.05rem] leading-snug text-tlumena">
               {maKosiky
-                ? t("Kam dneska? Do košíku, nebo do úkolníčku?")
+                ? t("Potraviny už se těší. Do kterého košíku dneska?")
                 : t("Aby se z obchodu nosilo všechno, pro co se šlo. Ne jen to, na co si kdo vzpomene.")}
             </p>
           </div>
@@ -290,40 +290,30 @@ export default function Onboarding({
       >
         {krok.k === "start" && (
           <div className="flex flex-col gap-3">
-            {/* Košíky na tomhle telefonu (D30), u každého volba Košík / Úkolníček (D52) */}
+            {/* Košíky na tomhle telefonu (D30): klepnutí kamkoli na kartu = otevřít, tam kde člověk skončil (D55) */}
             {kosiky.map((k) => (
-              <div key={k.userId} className="w-full rounded-3xl bg-povrch p-3.5 shadow-vznos ring-1 ring-linka">
-                <div className="flex items-center gap-3">
-                  <KosikIkona id={k.ikona} className="h-14 w-14 shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="nadpis-tecka block truncate text-xl font-extrabold tracking-tight">{k.nazev}</span>
-                    <span className="mt-1 flex items-center gap-1.5">
-                      <span className="flex -space-x-1.5">
-                        {k.clenove.slice(0, 5).map((c) => (
-                          <Postavicka key={c.user_id} id={c.postavicka} iniciala={c.iniciala} className="h-6 w-6 text-[10px] ring-2 ring-povrch" />
-                        ))}
-                      </span>
-                      <span className="truncate text-sm text-tlumena">{k.clenove.map((c) => c.jmeno).join(", ")}</span>
+              <button
+                key={k.userId}
+                type="button"
+                onClick={() => onOtevrit(k.domacnostId)}
+                className="flex w-full items-center gap-3 rounded-3xl bg-povrch p-3.5 text-left shadow-vznos ring-1 ring-linka active:bg-povrch-2"
+              >
+                <KosikIkona id={k.ikona} className="h-14 w-14 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="nadpis-tecka block truncate text-xl font-extrabold tracking-tight">{k.nazev}</span>
+                  <span className="mt-1 flex items-center gap-1.5">
+                    <span className="flex -space-x-1.5">
+                      {k.clenove.slice(0, 5).map((c) => (
+                        <Postavicka key={c.user_id} id={c.postavicka} iniciala={c.iniciala} className="h-6 w-6 text-[10px] ring-2 ring-povrch" />
+                      ))}
                     </span>
+                    <span className="truncate text-sm text-tlumena">{k.clenove.map((c) => c.jmeno).join(", ")}</span>
                   </span>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onOtevrit(k.domacnostId, "kosik")}
-                    className="tlacitko flex items-center justify-center gap-2 rounded-2xl bg-akcent py-3.5 font-bold text-na-akcentu active:bg-akcent-tmave"
-                  >
-                    <span className="ikona-emoji text-lg">🧺</span> {t("Košík")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOtevrit(k.domacnostId, "ukoly")}
-                    className="tlacitko flex items-center justify-center gap-2 rounded-2xl bg-povrch-2 py-3.5 font-bold active:bg-linka"
-                  >
-                    <span className="ikona-emoji text-lg">📝</span> {t("Úkolníček")}
-                  </button>
-                </div>
-              </div>
+                </span>
+                <span className="text-2xl leading-none text-tlumena/60" aria-hidden>
+                  ›
+                </span>
+              </button>
             ))}
             {maKosiky ? (
               <div className="mt-1 grid grid-cols-2 gap-2">

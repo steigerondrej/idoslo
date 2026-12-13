@@ -330,7 +330,6 @@ const EN: Record<string, string> = {
   "Přepnout na Košík": "Switch to the basket",
   "Nastavení": "Settings",
   "Košík nebo Úkolníček": "Basket or to-dos",
-  "Kam dneska? Do košíku, nebo do úkolníčku?": "Where to today? The basket or the to-dos?",
   "Přeskočit úvodní obrazovku": "Skip the start screen",
   "Zapnuto": "On",
   "Vypnuto": "Off",
