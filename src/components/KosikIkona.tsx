@@ -5,7 +5,7 @@ import { t } from "@/lib/preklad";
 
 // Obrázek košíku: proutěný košík a v něm veselé potraviny. Každý košík si jeden vybere při založení.
 
-function Tvar({ y }: { y: number }) {
+export function Tvar({ y }: { y: number }) {
   const { tema } = useTema();
   if (tema === "hrdina") {
     // superhrdinská maska přes oči

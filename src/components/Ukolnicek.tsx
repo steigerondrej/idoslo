@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase";
 import type { Clen, Polozka } from "@/lib/typy";
 import { DetailUkolu, Radek } from "./Polozky";
 import { Rozbalit } from "./ui";
+import { ZapisnikPostavicka } from "./Ikony";
+import Postavicka from "./Postavicka";
 import { t, tn } from "@/lib/preklad";
 import { aplikovat, frontaKosiku, odeslat, zaradit, type NovaOperace } from "@/lib/fronta";
 import { precist, zapsat } from "@/lib/uloziste";
@@ -264,6 +266,18 @@ export default function Ukolnicek({
   }
 
   const vice = clenove.length > 1;
+  const podil = hotove.length / Math.max(1, otevrene.length + hotove.length);
+  const nalada =
+    otevrene.length === 0 ? "Všechno hotovo 🎉" : hotove.length === 0 ? "Jdeme na to 💪" : podil < 0.5 ? "Rozjíždí se to" : "Pěkně to odsýpá";
+  // Kdo kolik udělal za posledních 7 dní (archiv drží právě tolik), nejvíc první.
+  const kdoUdelal = Object.entries(
+    hotove.reduce<Record<string, number>>((a, p) => {
+      if (p.odskrtl) a[p.odskrtl] = (a[p.odskrtl] ?? 0) + 1;
+      return a;
+    }, {}),
+  )
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
   const seznamUkolu = (polozky: Polozka[], hotoveSekce: boolean) => (
     <ul
       className={`divide-y divide-linka overflow-hidden rounded-2xl ring-1 ring-linka ${hotoveSekce ? "bg-povrch/60" : "bg-povrch shadow-karta"}`}
@@ -275,7 +289,6 @@ export default function Ukolnicek({
           kdo={clen(hotoveSekce ? p.odskrtl : p.pridal)}
           novy={noveIds.includes(p.id)}
           ukazAutora={vice}
-          ukazObrazek={false}
           ukol
           odchod={odchody[p.id]}
           onPrepnout={(zTahu) => prepnout(p, zTahu)}
@@ -289,13 +302,45 @@ export default function Ukolnicek({
   return (
     <>
       <section className="px-4">
-        {nacteno && otevrene.length === 0 && (
-          <div className="flex flex-col items-center py-16 text-center">
-            <span className="text-5xl" aria-hidden>
-              📝
-            </span>
-            <p className="mt-3 font-bold">{t("Nic nehoří 😌")}</p>
+        {nacteno && otevrene.length === 0 && hotove.length === 0 && (
+          <div className="flex flex-col items-center py-14 text-center">
+            <ZapisnikPostavicka className="postava-hup h-28 w-28" />
+            <p className="mt-2 font-bold">{t("Nic nehoří 😌")}</p>
             <p className="mt-1 text-sm text-tlumena">{t("Co je potřeba udělat, napiš dolů. Ostatní to uvidí hned.")}</p>
+          </div>
+        )}
+
+        {/* Týdenní karta: zápisník, kolik je hotovo za 7 dní a kdo to udělal (2026-12-13) */}
+        {otevrene.length + hotove.length > 0 && (
+          <div className="mt-4 flex items-center gap-3 rounded-3xl bg-povrch p-3.5 shadow-karta ring-1 ring-linka">
+            <ZapisnikPostavicka className="h-16 w-16 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="truncate font-extrabold">{t(nalada)}</p>
+                <p className="shrink-0 text-sm font-extrabold text-akcent">
+                  {hotove.length}/{otevrene.length + hotove.length}
+                </p>
+              </div>
+              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-povrch-2" aria-hidden>
+                <div
+                  className="h-full rounded-full bg-akcent transition-[width] duration-700 ease-out"
+                  style={{ width: `${Math.round((hotove.length / (otevrene.length + hotove.length)) * 100)}%` }}
+                />
+              </div>
+              <div className="mt-1.5 flex items-center gap-2 text-xs text-tlumena">
+                <span className="truncate">{t("Hotovo za posledních 7 dní")}</span>
+                {vice &&
+                  kdoUdelal.map(([id, n]) => {
+                    const c = clen(id);
+                    return (
+                      <span key={id} className="flex shrink-0 items-center gap-0.5 font-bold text-inkoust">
+                        <Postavicka id={c?.postavicka} iniciala={c?.iniciala} className="h-5 w-5 text-[9px]" />
+                        {n}
+                      </span>
+                    );
+                  })}
+              </div>
+            </div>
           </div>
         )}
 

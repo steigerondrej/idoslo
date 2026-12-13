@@ -363,6 +363,9 @@ body {
   filter: grayscale(1) contrast(1.05);
 }
 /* tečky kategorií bez barev */
+[data-tema="klid"] .dlazdice-ukolu {
+  background-color: var(--povrch-2) !important;
+}
 [data-tema="klid"] .tecka-kategorie {
   background-color: var(--tlumena) !important;
 }

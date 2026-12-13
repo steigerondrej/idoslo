@@ -9,6 +9,7 @@ import Postavicka from "./Postavicka";
 import { Rozbalit, SpodniOkno } from "./ui";
 import { useOdchod } from "@/lib/pohyb";
 import { aktualniJazyk, t } from "@/lib/preklad";
+import { ikonaUkolu } from "@/lib/ukoly-ikony";
 
 // Řádek položky (D37): ťuknutí na věc = úprava (detail), koupeno jen kolečkem nebo tahem prstem,
 // táhnutí doprava = koupeno, doleva = smazat.
@@ -149,11 +150,12 @@ export function Radek({
             type="button"
             onClick={klik(onDetail)}
             aria-label={t("Upravit {nazev}", { nazev: p.nazev })}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-povrch-2 text-2xl leading-none active:scale-95 ${
+            className={`${ukol ? "dlazdice-ukolu" : "bg-povrch-2"} flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl leading-none active:scale-95 ${
               vKosiku ? "opacity-40 grayscale" : ""
             }`}
+            style={ukol ? { backgroundColor: `${ikonaUkolu(p.nazev).barva}24` } : undefined}
           >
-            <EmojiPolozky nazev={p.nazev} kategorie={p.kategorie} />
+            {ukol ? <span className="ikona-emoji">{ikonaUkolu(p.nazev).emoji}</span> : <EmojiPolozky nazev={p.nazev} kategorie={p.kategorie} />}
           </button>
         )}
         {/* Ťuknutí na název otevře úpravu (jako v Připomínkách). Odškrtnout jde jen kolečkem nebo tahem (D37). */}
