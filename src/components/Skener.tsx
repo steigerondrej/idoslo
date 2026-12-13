@@ -93,7 +93,7 @@ export default function Skener({ onKod, onZavrit }: { onKod: (kod: string) => vo
       </div>
       <div className="relative px-5 pb-[max(env(safe-area-inset-bottom),1.5rem)] text-center text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.7)]">
         <p className="text-lg font-extrabold">{chyba ?? t("Namiř na QR kód košíku")}</p>
-        {!chyba && <p className="mt-1 text-sm text-white/75">{t("Najdeš ho u druhého v ⋯ nahoře v seznamu.")}</p>}
+        {!chyba && <p className="mt-1 text-sm text-white/75">{t("Najdeš ho u druhého v nastavení ⚙️ nahoře v seznamu.")}</p>}
         <button
           type="button"
           onClick={onZavrit}

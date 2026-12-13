@@ -377,7 +377,7 @@ export default function Onboarding({
               {chybaKodu ? (
                 <p className="mt-2 text-sm font-semibold text-chyba">{chybaKodu}</p>
               ) : (
-                <p className="mt-2 text-sm text-tlumena">{t("Kód ti pošle kdokoli z košíku. Najde ho v ⋯ nahoře v seznamu.")}</p>
+                <p className="mt-2 text-sm text-tlumena">{t("Kód ti pošle kdokoli z košíku. Najde ho v nastavení ⚙️ nahoře v seznamu.")}</p>
               )}
               <Tlacitko type="submit" className="mt-4" disabled={pracuji || normalizujKod(kod).length < 6}>
                 {pracuji ? t("Hledám tvůj košík…") : t("Pokračovat")}
@@ -488,7 +488,7 @@ export default function Onboarding({
             {cast === 2 && (
               <>
                 <p className="text-lg font-extrabold">{t("Vyber si vzhled")}</p>
-                <p className="mt-1 text-sm text-tlumena">{t("Jen pro tebe, ostatní v košíku můžou mít jiný. Změníš ho kdykoli v ⋯.")}</p>
+                <p className="mt-1 text-sm text-tlumena">{t("Jen pro tebe, ostatní v košíku můžou mít jiný. Změníš ho kdykoli v nastavení ⚙️.")}</p>
                 <VyberTematu bezNadpisu vybrane={tema} onVyber={nastavitTema} />
                 <Tlacitko className="mt-6 py-4 text-lg" disabled={pracuji} onClick={() => vstoupit(null)}>
                   {pracuji ? t("Otevírám košík…") : t("Hurá do košíku")}
@@ -566,7 +566,7 @@ export default function Onboarding({
               {cast === 2 && (
                 <>
                   <p className="text-lg font-extrabold">{t("Vyber si vzhled")}</p>
-                  <p className="mt-1 text-sm text-tlumena">{t("Jen pro tebe, ostatní v košíku můžou mít jiný. Změníš ho kdykoli v ⋯.")}</p>
+                  <p className="mt-1 text-sm text-tlumena">{t("Jen pro tebe, ostatní v košíku můžou mít jiný. Změníš ho kdykoli v nastavení ⚙️.")}</p>
                   <VyberTematu bezNadpisu vybrane={tema} onVyber={nastavitTema} />
                 </>
               )}
@@ -655,7 +655,7 @@ export default function Onboarding({
             <Tlacitko className="mt-3 w-full py-4 text-lg" onClick={() => onOtevrit(krok.domacnostId, "kosik")}>
               {t("Jdeme na to")}
             </Tlacitko>
-            <p className="mt-3 text-center text-sm text-tlumena">{t("Kód a pozvánku najdeš kdykoli v ⋯ nahoře v seznamu.")}</p>
+            <p className="mt-3 text-center text-sm text-tlumena">{t("Kód a pozvánku najdeš kdykoli v nastavení ⚙️ nahoře v seznamu.")}</p>
             {qr && <QrPozvanka nazev={krok.nazev} kod={krok.kod} onZavrit={() => setQr(false)} />}
           </Karta>
         )}

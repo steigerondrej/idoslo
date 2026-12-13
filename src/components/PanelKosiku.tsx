@@ -22,7 +22,7 @@ import { useTema } from "@/lib/tema";
 import { jeZima, nastavitSnih, useSnihZapnuty } from "@/lib/snih";
 import { MOZNOSTI_ZOBRAZENI, VZHLEDY_SEZNAMU, type PrepinacZobrazeni, type VzhledSeznamu, type Zobrazeni } from "@/lib/zobrazeni";
 
-// Panel Košík (⋯): hlavní stránka na jednu obrazovku, podrobnosti na podstránkách se Zpět,
+// Nastavení košíku (⚙, dřív ⋯, D54): hlavní stránka na jednu obrazovku, podrobnosti na podstránkách se Zpět,
 // jako Nastavení v iPhonu (D26).
 
 export const POPIS_UKLIDU: Record<string, string> = {
@@ -298,12 +298,12 @@ export default function PanelKosiku({
           <div>
             {stranka !== "hlavni" && (
               <button type="button" onClick={() => jdiNa("hlavni")} className="rounded-full bg-povrch-2 px-3.5 py-1.5 font-bold text-akcent active:bg-linka">
-                ‹ {t("Košík")}
+                ‹ {t("Nastavení")}
               </button>
             )}
           </div>
           <h2 className={`nadpis-tecka truncate text-center font-extrabold tracking-tight ${stranka === "hlavni" ? "text-2xl" : "text-lg"}`}>
-            {stranka === "hlavni" ? "" : t(NAZVY_STRANEK[stranka])}
+            {stranka === "hlavni" ? t("Nastavení") : t(NAZVY_STRANEK[stranka])}
           </h2>
           <button type="button" onClick={zavrit} className="tlacitko justify-self-end rounded-full bg-akcent px-4 py-1.5 font-bold text-na-akcentu shadow-sm active:bg-akcent-tmave">
             {t("Hotovo")}

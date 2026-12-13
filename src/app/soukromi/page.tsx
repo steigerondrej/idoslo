@@ -46,7 +46,7 @@ const OBSAH: Record<Jazyk, { nadpis: string; zpet: string; aktualizace: string; 
         "Jak dlouho a jak smazat",
         [
           "Data držíme, dokud účet existuje.",
-          "Účet smažeš v appce: ⋯ → Smazat můj účet. Smaže se tvoje jméno a přihlášení; když jsi v košíku poslední, smaže se celý košík.",
+          "Účet smažeš v appce: nastavení ⚙️ → Smazat můj účet. Smaže se tvoje jméno a přihlášení; když jsi v košíku poslední, smaže se celý košík.",
         ],
       ],
       [
@@ -96,7 +96,7 @@ const OBSAH: Record<Jazyk, { nadpis: string; zpet: string; aktualizace: string; 
         "How long and how to delete",
         [
           "We keep data while your account exists.",
-          "Delete your account in the app: ⋯ → Delete my account. Your name and sign-in are deleted; if you're the last one in a basket, the whole basket goes.",
+          "Delete your account in the app: settings ⚙️ → Delete my account. Your name and sign-in are deleted; if you're the last one in a basket, the whole basket goes.",
         ],
       ],
       [

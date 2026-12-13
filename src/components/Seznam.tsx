@@ -9,6 +9,7 @@ import { Potvrzeni, Rozbalit } from "./ui";
 import KosikIkona from "./KosikIkona";
 import { DetailPolozky, Dlazdice, Radek } from "./Polozky";
 import Ukolnicek, { popisUkolu, ulozenyPocetUkolu } from "./Ukolnicek";
+import { IkonaKosik, IkonaNastaveni, IkonaUkolnicek } from "./Ikony";
 import PanelKosiku, { POPIS_UKLIDU } from "./PanelKosiku";
 import Navod, { KLIC_NAVOD } from "./Navod";
 import { hlaska, useTema } from "@/lib/tema";
@@ -103,7 +104,7 @@ export default function Seznam({
   const [oblibene, setOblibene] = useState<{ id: string; nazev: string }[]>(ulozeny?.oblibene ?? []);
   // Často kupujete (posledních 8 týdnů), ukazuje se pod srdíčkem za oblíbenými (D26).
   const [casto, setCasto] = useState<{ nazev: string; kategorie: string }[]>(ulozeny?.casto ?? []);
-  // Co člověk chce v seznamu vidět (D23): výchozí minimum, zbytek si zapne v ⋯.
+  // Co člověk chce v seznamu vidět (D23): výchozí minimum, zbytek si zapne v nastavení (⚙).
   const [zobrazeni, setZobrazeni] = useState<Zobrazeni>(nactiZobrazeni);
   // Oblíbené vyjedou po klepnutí na srdíčko (nebo jsou pořád, když si to člověk zapne).
   const [oblibeneOtevrene, setOblibeneOtevrene] = useState(() => nactiZobrazeni().oblibene);
@@ -628,9 +629,9 @@ export default function Seznam({
               ) : ceka > 0 ? (
                 <span className="text-xs font-bold whitespace-nowrap text-tlumena">{t("ukládám…")}</span>
               ) : (
-                <span className="text-xs font-bold whitespace-nowrap text-akcent">
+                <span className="truncate text-xs font-bold whitespace-nowrap text-akcent">
                   {rezim === "ukoly"
-                    ? popisUkolu(pocetUkolu)
+                    ? `📝 ${popisUkolu(pocetUkolu)}`
                     : pocet === 0
                       ? t("lednice spokojená")
                       : `${pocet} ${tn(pocet, "věc|věci|věcí")}`}
@@ -638,16 +639,34 @@ export default function Seznam({
               )}
             </div>
           </div>
-          <div className="relative">
-            <button
-              type="button"
-              aria-label={t("Menu")}
-              onClick={() => setPanel(true)}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-tlumena active:bg-povrch-2"
-            >
-              ⋯
-            </button>
-          </div>
+          {/* Přepnutí Košík ↔ Úkolníček (D54): ikonka toho, kam se jde, s počtem otevřených věcí */}
+          {(() => {
+            const doUkolu = rezim === "kosik";
+            const n = doUkolu ? pocetUkolu : pocet;
+            return (
+              <button
+                type="button"
+                onClick={() => prepnoutRezim(doUkolu ? "ukoly" : "kosik")}
+                aria-label={doUkolu ? t("Přepnout na Úkolníček") : t("Přepnout na Košík")}
+                className="tlacitko relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-akcent-svetle text-akcent active:scale-95"
+              >
+                {doUkolu ? <IkonaUkolnicek /> : <IkonaKosik />}
+                {n > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-akcent px-1 text-[11px] font-extrabold text-na-akcentu ring-2 ring-pozadi">
+                    {n > 99 ? "99+" : n}
+                  </span>
+                )}
+              </button>
+            );
+          })()}
+          <button
+            type="button"
+            aria-label={t("Nastavení")}
+            onClick={() => setPanel(true)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-tlumena active:bg-povrch-2"
+          >
+            <IkonaNastaveni />
+          </button>
         </div>
 
         {clenove.length === 1 && (
@@ -656,36 +675,10 @@ export default function Seznam({
           </button>
         )}
 
-        {/* Přepínač Košík / Úkolníček (D52), místo dřívějšího režimu V obchodě */}
-        <div role="tablist" aria-label={t("Košík nebo Úkolníček")} className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-povrch-2 p-1">
-          {(
-            [
-              { id: "kosik", emoji: "🧺", popis: t("Košík"), n: pocet },
-              { id: "ukoly", emoji: "📝", popis: t("Úkolníček"), n: pocetUkolu },
-            ] as const
-          ).map((z) => (
-            <button
-              key={z.id}
-              type="button"
-              role="tab"
-              aria-selected={rezim === z.id}
-              onClick={() => prepnoutRezim(z.id)}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold transition-colors ${
-                rezim === z.id ? "bg-povrch text-inkoust shadow-sm ring-1 ring-linka" : "text-tlumena active:bg-linka/50"
-              }`}
-            >
-              <span className="ikona-emoji">{z.emoji}</span>
-              {z.popis}
-              {z.n > 0 && (
-                <span className={`rounded-full px-1.5 text-xs ${rezim === z.id ? "bg-akcent text-na-akcentu" : "bg-linka text-tlumena"}`}>{z.n}</span>
-              )}
-            </button>
-          ))}
-        </div>
       </header>
 
       {rezim === "ukoly" && <Ukolnicek userId={userId} domacnostId={domacnostId} clenove={clenove} onPocet={setPocetUkolu} />}
-      {/* Hlášky z panelu ⋯ (pozvánka, chyby) i v Úkolníčku, který má vlastní spodní lištu */}
+      {/* Hlášky z nastavení (pozvánka, chyby) i v Úkolníčku, který má vlastní spodní lištu */}
       {rezim === "ukoly" && zprava && (
         <div
           key={zprava.id}
@@ -925,7 +918,7 @@ export default function Seznam({
             // Pás pod srdíčkem se plynule vysune a zasune (D28)
             <Rozbalit otevreno={oblibeneOtevrene}>
             {(oblibene.length === 0 && castoNavic.length === 0 ? (
-              <p className="px-1 pb-2 text-sm text-tlumena">{t("Srdíčko je zatím prázdné. Oblíbené přidáš v ⋯ → Oblíbené.")}</p>
+              <p className="px-1 pb-2 text-sm text-tlumena">{t("Srdíčko je zatím prázdné. Oblíbené přidáš v nastavení ⚙ → Oblíbené.")}</p>
             ) : (
               <div className="-mx-4 flex items-start gap-1 overflow-x-auto px-4 pb-2">
                 {oblibene.map((o) => (

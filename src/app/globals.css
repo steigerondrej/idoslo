@@ -213,20 +213,6 @@ body {
   42%, 85% { transform: translateY(0); }
   97%, 100% { transform: translateY(110%); }
 }
-@keyframes navod-let {
-  0%, 30% { transform: none; opacity: 1; }
-  36% { transform: scale(0.88); }
-  42% { transform: scale(1); }
-  72% { transform: translate(0, 128px) scale(0.25) rotate(25deg); opacity: 0.4; }
-  73%, 92% { opacity: 0; transform: translate(0, 128px) scale(0.25); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes navod-kosik {
-  0%, 70% { transform: rotate(0); }
-  76% { transform: rotate(-9deg) scale(1.08, 0.92); }
-  82% { transform: rotate(6deg); }
-  88%, 100% { transform: rotate(0); }
-}
 .navod-psani { width: 0; animation: navod-psani 4s steps(3, end) infinite; }
 .navod-kurzor { animation: navod-kurzor 1s step-end infinite; }
 .navod-napoveda { animation: navod-napoveda 4s ease-out infinite; }
@@ -238,8 +224,6 @@ body {
 .navod-tah { animation: navod-tah 4s ease-in-out infinite; }
 .navod-vratit { animation: navod-vratit 4s ease-out infinite; }
 .navod-panel { animation: navod-panel 4s cubic-bezier(0.3, 1.2, 0.5, 1) infinite; }
-.navod-let { animation: navod-let 4s ease-in-out infinite; }
-.navod-kosik { transform-origin: center bottom; animation: navod-kosik 4s ease-out infinite; }
 /* Návod: celá scéna se na konci 4s smyčky plynule prolne (nic nevyskakuje zvlášť) */
 @keyframes navod-scena {
   0% { opacity: 0; }
@@ -290,24 +274,6 @@ body {
   [class*="navod-"] { animation: none !important; opacity: 1 !important; transform: none !important; width: auto !important; }
 }
 
-/* Režim nákupu: košík se zhoupne, když do něj něco spadne */
-@keyframes houpnuti {
-  0%,
-  100% {
-    transform: rotate(0) scale(1);
-  }
-  30% {
-    transform: rotate(-9deg) scale(1.08, 0.92);
-  }
-  60% {
-    transform: rotate(6deg) scale(0.97, 1.04);
-  }
-}
-.houpnuti {
-  transform-origin: center bottom;
-  animation: houpnuti 0.45s ease-out;
-}
-
 /* Špatný kód: pole se zatřese */
 @keyframes zatres {
   0%,
@@ -328,7 +294,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .houpnuti,
   .zatres,
   .oslava,
   .konfeta,

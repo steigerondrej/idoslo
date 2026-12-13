@@ -1,5 +1,6 @@
 "use client";
 
+import { IkonaNastaveni, IkonaUkolnicek } from "./Ikony";
 import { useRef, useState } from "react";
 import KosikIkona from "./KosikIkona";
 import Postavicky from "./Postavicky";
@@ -79,7 +80,7 @@ export const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string
   },
   {
     titulek: "Oblíbené jedním ťuknutím",
-    text: "Ťukni na srdíčko vedle pole. Vyjedou oblíbené a za nimi to, co kupujete nejčastěji. Ťukneš na věc a je na seznamu. Oblíbené si upravíš v ⋯ → Oblíbené.",
+    text: "Ťukni na srdíčko vedle pole. Vyjedou oblíbené a za nimi to, co kupujete nejčastěji. Ťukneš na věc a je na seznamu. Oblíbené si upravíš v nastavení ⚙️ → Oblíbené.",
     ukazka: () => (
       <Telefon>
         <div className="navod-novy-radek">
@@ -168,12 +169,18 @@ export const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string
   {
     // D52: místo režimu V obchodě (zrušený v D51)
     titulek: "Vedle košíku je Úkolníček",
-    text: "Nahoře přepneš mezi košíkem a úkoly. Vynést koš, zavolat instalatérovi: co je potřeba udělat, vidí celá domácnost. Hotové odškrtneš kolečkem a půjdou do archivu.",
+    text: "Ikonka vedle ozubeného kolečka přepne mezi košíkem a úkoly. Vynést koš, zavolat instalatérovi: co je potřeba udělat, vidí celá domácnost. Hotové odškrtneš kolečkem a půjdou do archivu.",
     ukazka: () => (
       <Telefon>
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-povrch-2 p-1 text-xs font-bold">
-          <span className="flex items-center justify-center gap-1 rounded-lg py-1.5 text-tlumena">🧺 {t("Košík")}</span>
-          <span className="navod-tuk flex items-center justify-center gap-1 rounded-lg bg-povrch py-1.5 shadow-sm ring-1 ring-linka">📝 {t("Úkolníček")}</span>
+        <div className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate font-extrabold">{t("Úkolníček")}</span>
+          <span className="navod-tuk relative flex h-8 w-8 items-center justify-center rounded-xl bg-akcent-svetle text-akcent">
+            <IkonaUkolnicek className="h-5 w-5" />
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-akcent px-0.5 text-[9px] font-extrabold text-na-akcentu">2</span>
+          </span>
+          <span className="rounded-xl p-1 text-tlumena">
+            <IkonaNastaveni className="h-5 w-5" />
+          </span>
         </div>
         <div className="mt-3 flex flex-col gap-2">
           {[t("Vynést koš"), t("Zavolat instalatérovi"), t("Zalít kytky")].map((u, i) => (
@@ -189,19 +196,21 @@ export const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string
             </div>
           ))}
         </div>
-        <Prst className="navod-prst-tuk top-1 right-6" />
+        <Prst className="navod-prst-tuk top-2 right-9" />
       </Telefon>
     ),
   },
   {
     titulek: "Pozvi ostatní",
-    text: "Pod třemi tečkami vpravo nahoře je kód košíku a QR pro ostatní. Najdeš tam i lidi v košíku, oblíbené, historii nákupů a svůj vzhled.",
+    text: "Pod ozubeným kolečkem vpravo nahoře je kód košíku a QR pro ostatní. Najdeš tam i lidi v košíku, oblíbené, historii nákupů a svůj vzhled.",
     ukazka: ({ nazev, ikona }) => (
       <Telefon>
         <div className="flex items-center gap-2">
           <KosikIkona id={ikona} className="h-10 w-10" />
           <span className="min-w-0 flex-1 truncate font-extrabold">{nazev}</span>
-          <span className="navod-tuk rounded-full bg-povrch-2 px-2.5 py-1 text-lg leading-none">⋯</span>
+          <span className="navod-tuk rounded-xl p-1 text-tlumena">
+            <IkonaNastaveni className="h-5 w-5" />
+          </span>
         </div>
         <div className="navod-panel absolute inset-x-0 bottom-0 rounded-t-3xl bg-povrch p-4 shadow-vznos ring-1 ring-linka">
           <p className="text-center text-xs font-extrabold tracking-wider text-akcent uppercase">{t("Kód košíku")}</p>
@@ -216,7 +225,7 @@ export const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string
   },
   {
     titulek: "Ukaž si, co chceš",
-    text: "Seznam je schválně jednoduchý. V ⋯ → Co vidět si zapneš víc: kdo co přidal, oblíbené pořád nad polem, lištu Koupeno, počítadlo a barvy při nákupu.",
+    text: "Seznam je schválně jednoduchý. V nastavení ⚙️ → Co vidět si zapneš víc: kdo co přidal, oblíbené pořád nad polem a lištu Koupeno.",
     ukazka: () => (
       <Telefon>
         <div className="relative overflow-hidden rounded-2xl">
