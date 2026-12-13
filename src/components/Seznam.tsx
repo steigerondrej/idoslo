@@ -308,9 +308,9 @@ export default function Seznam({
   useEffect(() => {
     ukazRef.current = (text: string) => ukaz(text);
   });
-  function ukaz(text: string, akce?: { popis: string; fn: () => void }) {
+  function ukaz(text: string, akce?: { popis: string; fn: () => void }, delka?: number) {
     const id = ++zpravaId.current;
-    const doba = akce ? 5000 : 3500;
+    const doba = delka ?? (akce ? 5000 : 3500);
     setZprava({ id, text, akce });
     setTimeout(() => setZprava((s) => (s?.id === id ? { ...s, pryc: true } : s)), doba);
     setTimeout(() => setZprava((s) => (s?.id === id ? null : s)), doba + 200);
@@ -467,6 +467,8 @@ export default function Seznam({
         delete n[p.id];
         return n;
       });
+      // Hláška s Vrátit po odškrtnutí do košíku: vrácená z D51, drží 10 s (D56). Lišta Uzavřít nákup zrušená.
+      if (doKosiku) ukaz(hlaska(tema, "koupeno", p.nazev), { popis: t("Vrátit"), fn: () => nastavitStav(p, false) }, 10000);
     }, pauza + 260);
   }
 
@@ -877,20 +879,6 @@ export default function Seznam({
                   {zprava.akce.popis}
                 </button>
               )}
-            </div>
-          )}
-          {zobrazeni.lista && vKosiku.length > 0 && !text && (
-            <div className="mb-2 flex items-center gap-3 rounded-2xl bg-akcent-svetle py-2 pr-2 pl-4">
-              <span className="min-w-0 flex-1 text-sm font-bold text-akcent">
-                ✓ {t("Koupeno {a} z {b}", { a: vKosiku.length, b: vKosiku.length + koupit.length })}
-              </span>
-              <button
-                type="button"
-                onClick={nakoupeno}
-                className="tlacitko shrink-0 rounded-xl bg-akcent px-4 py-2 text-sm font-bold text-na-akcentu active:bg-akcent-tmave"
-              >
-                {t("Uzavřít nákup")}
-              </button>
             </div>
           )}
           {navrhy.length > 0 ? (

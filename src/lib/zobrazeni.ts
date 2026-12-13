@@ -14,7 +14,6 @@ export type Zobrazeni = {
   obrazky: boolean; // emoji u každé věci
   autor: boolean; // postavička toho, kdo věc přidal
   oblibene: boolean; // pás oblíbených pořád nad polem (jinak až po klepnutí na srdíčko)
-  lista: boolean; // lišta „Koupeno X z Y“ nad polem (jinak jen sekce na konci seznamu)
 };
 
 export const VYCHOZI_ZOBRAZENI: Zobrazeni = {
@@ -22,7 +21,6 @@ export const VYCHOZI_ZOBRAZENI: Zobrazeni = {
   obrazky: true,
   autor: false,
   oblibene: false,
-  lista: false,
 };
 
 export type PrepinacZobrazeni = Exclude<keyof Zobrazeni, "vzhled">;
@@ -31,7 +29,6 @@ export const MOZNOSTI_ZOBRAZENI: { klic: PrepinacZobrazeni; popis: string }[] = 
   { klic: "obrazky", popis: "Obrázky u věcí" },
   { klic: "autor", popis: "Kdo věc přidal" },
   { klic: "oblibene", popis: "Oblíbené pořád nad polem" },
-  { klic: "lista", popis: "Lišta Koupeno nad polem" },
 ];
 
 const KLIC = "idoslo-zobrazeni";
