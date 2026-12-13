@@ -23,6 +23,7 @@ export function Radek({
   odchod,
   ukazAutora = false,
   ukazObrazek = true,
+  ukol = false,
   onPrepnout,
   onSmazat,
   onDetail,
@@ -36,6 +37,7 @@ export function Radek({
   odchod?: "fajfka" | "sbaleni" | "maze";
   ukazAutora?: boolean;
   ukazObrazek?: boolean;
+  ukol?: boolean; // řádek v Úkolníčku (D52): hotovo místo koupeno
   onPrepnout: (zTahu?: boolean) => void;
   onSmazat: () => void;
   onDetail: () => void;
@@ -119,7 +121,7 @@ export function Radek({
       {/* co se odkrývá při táhnutí */}
       <div className="absolute inset-0 flex items-center justify-between text-sm font-bold text-white">
         <span className={`flex h-full items-center bg-akcent pl-5 ${posun > 0 ? "w-full" : "w-0"}`}>
-          {vKosiku ? t("↩ Zpět na seznam") : t("✓ Koupeno")}
+          {vKosiku ? t("↩ Zpět na seznam") : ukol ? t("✓ Hotovo") : t("✓ Koupeno")}
         </span>
         <span className={`flex h-full items-center justify-end bg-chyba pr-5 ${posun < 0 ? "w-full" : "w-0"}`}>{t("Smazat")}</span>
       </div>
@@ -135,7 +137,7 @@ export function Radek({
         <button
           type="button"
           onClick={klik(onPrepnout)}
-          aria-label={vKosiku ? t("Vrátit na seznam") : t("Do košíku")}
+          aria-label={vKosiku ? t("Vrátit na seznam") : ukol ? t("Hotovo") : t("Do košíku")}
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
             vKosiku ? "border-akcent bg-akcent text-na-akcentu" : "border-linka active:border-akcent"
           }`}
@@ -430,6 +432,72 @@ export function DetailPolozky({
             ))}
           </div>
         </Rozbalit>
+
+        <div className="mt-6 flex gap-2">
+          <button type="button" onClick={() => odejit(onSmazat)} className="rounded-2xl bg-povrch-2 px-5 py-3.5 font-bold text-chyba active:bg-linka">
+            {t("Smazat")}
+          </button>
+          <button
+            type="button"
+            onClick={ulozit}
+            className="tlacitko flex-1 rounded-2xl bg-akcent py-3.5 text-base font-bold text-na-akcentu active:bg-akcent-tmave"
+          >
+            {t("Hotovo")}
+          </button>
+        </div>
+      </div>
+    </SpodniOkno>
+  );
+}
+
+// Detail úkolu v Úkolníčku (D52): jen název, poznámka a kdo přidal. Ukládá se samo jako detail položky.
+export function DetailUkolu({
+  p,
+  kdo,
+  onUlozit,
+  onSmazat,
+  onZavrit,
+}: {
+  p: Polozka;
+  kdo: Clen | undefined;
+  onUlozit: (zmeny: Pick<Polozka, "nazev" | "poznamka">) => void;
+  onSmazat: () => void;
+  onZavrit: () => void;
+}) {
+  const [nazev, setNazev] = useState(p.nazev);
+  const [poznamka, setPoznamka] = useState(p.poznamka ?? "");
+  const { odchazi, odejit } = useOdchod();
+
+  function ulozit() {
+    const zmeny = { nazev: nazev.trim() || p.nazev, poznamka: poznamka.trim() || null };
+    const beze = zmeny.nazev === p.nazev && zmeny.poznamka === p.poznamka;
+    odejit(() => (beze ? onZavrit() : onUlozit(zmeny)));
+  }
+
+  return (
+    <SpodniOkno odchazi={odchazi} onPozadi={ulozit}>
+      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-povrch p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] shadow-vznos sm:rounded-3xl">
+        <textarea
+          value={nazev}
+          onChange={(e) => setNazev(e.target.value.replace(/\n/g, " "))}
+          aria-label={t("Úkol")}
+          rows={nazev.length > 22 ? 2 : 1}
+          className="w-full resize-none rounded-xl bg-transparent px-2 py-1 text-2xl leading-tight font-extrabold tracking-tight outline-none focus:bg-povrch-2"
+        />
+        {kdo && (
+          <p className="mt-2 flex items-center gap-2 px-2 text-sm text-tlumena">
+            <Postavicka id={kdo.postavicka} iniciala={kdo.iniciala} className="h-6 w-6 text-[10px]" />
+            {t("Přidáno: {kdo}, {kdy}", { kdo: kdo.jmeno, kdy: kdyPridano(p.pridano) })}
+          </p>
+        )}
+
+        <p className="mt-5 text-sm font-bold">{t("Poznámka")}</p>
+        <input
+          value={poznamka}
+          onChange={(e) => setPoznamka(e.target.value)}
+          placeholder={t("Třeba do pátku, číslo na instalatéra…")}
+          className="mt-2 w-full rounded-xl border border-linka bg-povrch px-3 py-2.5 text-base outline-none focus:border-akcent"
+        />
 
         <div className="mt-6 flex gap-2">
           <button type="button" onClick={() => odejit(onSmazat)} className="rounded-2xl bg-povrch-2 px-5 py-3.5 font-bold text-chyba active:bg-linka">

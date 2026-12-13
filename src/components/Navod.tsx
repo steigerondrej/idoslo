@@ -166,23 +166,30 @@ export const KARTY: { titulek: string; text: string; ukazka: (k: { nazev: string
     ),
   },
   {
-    titulek: "Jsi v obchodě? Ťukni na V obchodě",
-    text: "Velké ikony na ťukání za chodu. Co ťukneš, letí do košíku. Na konci Uzavřít nákup, Hotovo tě vrátí do seznamu.",
-    ukazka: ({ ikona }) => (
+    // D52: místo režimu V obchodě (zrušený v D51)
+    titulek: "Vedle košíku je Úkolníček",
+    text: "Nahoře přepneš mezi košíkem a úkoly. Vynést koš, zavolat instalatérovi: co je potřeba udělat, vidí celá domácnost. Hotové odškrtneš kolečkem a půjdou do archivu.",
+    ukazka: () => (
       <Telefon>
-        <div className="grid grid-cols-3 gap-2">
-          {["🍅", "🥛", "🧀", "🍞", "🍌", "☕"].map((e, i) => (
-            <span
-              key={e}
-              className={`flex h-14 items-center justify-center rounded-2xl bg-povrch-2 text-2xl ring-1 ring-linka ${i === 1 ? "navod-let" : ""}`}
-            >
-              {e}
-            </span>
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-povrch-2 p-1 text-xs font-bold">
+          <span className="flex items-center justify-center gap-1 rounded-lg py-1.5 text-tlumena">🧺 {t("Košík")}</span>
+          <span className="navod-tuk flex items-center justify-center gap-1 rounded-lg bg-povrch py-1.5 shadow-sm ring-1 ring-linka">📝 {t("Úkolníček")}</span>
+        </div>
+        <div className="mt-3 flex flex-col gap-2">
+          {[t("Vynést koš"), t("Zavolat instalatérovi"), t("Zalít kytky")].map((u, i) => (
+            <div key={u} className="flex items-center gap-2.5 rounded-2xl bg-povrch px-3 py-2.5 ring-1 ring-linka">
+              <span
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-[10px] font-bold ${
+                  i === 2 ? "border-akcent bg-akcent text-na-akcentu" : "border-linka"
+                }`}
+              >
+                {i === 2 && "✓"}
+              </span>
+              <span className={`truncate text-sm font-semibold ${i === 2 ? "font-normal text-tlumena line-through" : ""}`}>{u}</span>
+            </div>
           ))}
         </div>
-        <div className="absolute inset-x-0 bottom-2 flex justify-center">
-          <KosikIkona id={ikona} className="navod-kosik h-16 w-16" />
-        </div>
+        <Prst className="navod-prst-tuk top-1 right-6" />
       </Telefon>
     ),
   },

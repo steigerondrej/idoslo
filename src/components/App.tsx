@@ -14,10 +14,12 @@ import {
   nactiKosiky,
   najitPodleKodu,
   oznacitOtevreny,
+  posledniRezim,
   prepnoutNa,
   zapamatovatAktualni,
   zapomenoutKosik,
   type KosikNaTelefonu,
+  type Rezim,
 } from "@/lib/kosiky";
 import { KLIC_TEMA, TemaKontext, platneTema, pouzitTema, type TemaId } from "@/lib/tema";
 import type { StartAppky } from "./Brana";
@@ -55,7 +57,7 @@ function odkazJednou(): Odkaz {
 type Stav =
   | { krok: "nacitam" }
   | { krok: "vitej"; kosiky: KosikNaTelefonu[]; kodZOdkazu: string | null; jako?: string | null; chyba?: string }
-  | { krok: "seznam"; userId: string; domacnostId: string };
+  | { krok: "seznam"; userId: string; domacnostId: string; rezim: Rezim };
 
 export default function App({ start = null }: { start?: StartAppky } = {}) {
   const [stav, setStav] = useState<Stav>({ krok: "nacitam" });
@@ -98,7 +100,8 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
   }, []);
 
   // Otevřít košík: přepnout na jeho přihlášení, načíst čerstvé údaje a vzhled člověka.
-  const otevrit = useCallback(async (domacnostId: string) => {
+  // Režim = Košík, nebo Úkolníček (D52); bez volby tam, kde člověk minule skončil.
+  const otevrit = useCallback(async (domacnostId: string, rezim: Rezim = posledniRezim()) => {
     const k = nactiKosiky().find((x) => x.domacnostId === domacnostId);
     if (k) {
       const chyba = await prepnoutNa(k);
@@ -131,7 +134,7 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
       // Bez signálu: otevřít košík z telefonu, seznam se ukáže z uloženého stavu (D39).
       if (k) {
         oznacitOtevreny(k.userId);
-        setStav({ krok: "seznam", userId: k.userId, domacnostId: k.domacnostId });
+        setStav({ krok: "seznam", userId: k.userId, domacnostId: k.domacnostId, rezim });
       }
       return;
     }
@@ -142,10 +145,11 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
       pouzitTema(vzhled);
     }
     oznacitOtevreny(aktualni.userId);
-    setStav({ krok: "seznam", userId: aktualni.userId, domacnostId: aktualni.domacnostId });
+    setStav({ krok: "seznam", userId: aktualni.userId, domacnostId: aktualni.domacnostId, rezim });
   }, []);
 
-  // Úvodní obrazovka se všemi košíky na telefonu (D30). Rovnou do košíku jen když si to člověk zapne.
+  // Úvodní obrazovka se všemi košíky na telefonu (D30): u každého volba Košík / Úkolníček (D52).
+  // S přeskočeným úvodem (D51) rovnou do posledního košíku a tam, kde člověk minule skončil.
   const nactiUvod = useCallback(
     async (kodZOdkazu: string | null, ukazatUvod = false, jako: string | null = null) => {
       // Košík aktuálního přihlášení (i ten z doby před víc košíky) si zapamatovat.
@@ -246,6 +250,7 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
         key={stav.domacnostId}
         userId={stav.userId}
         domacnostId={stav.domacnostId}
+        rezimStart={stav.rezim}
         onOdpojit={async () => {
           await odpojit();
           await nactiUvod(null, true);

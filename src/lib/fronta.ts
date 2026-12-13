@@ -49,11 +49,15 @@ export function zaradit(userId: string, domacnostId: string, op: NovaOperace) {
 }
 
 // Položky ze serveru + změny, které ještě čekají v telefonu: obrazovka ukazuje stav, jak ho člověk udělal.
-export function aplikovat(polozky: Polozka[], ops: Operace[]): Polozka[] {
+// Fronta je společná pro celý košík (nákup i Úkolníček, D52): nové řádky jen do svého seznamu.
+export function aplikovat(polozky: Polozka[], ops: Operace[], seznamId?: string | null): Polozka[] {
   let vysledek = [...polozky];
   for (const o of ops) {
     if (o.typ === "vlozit") {
-      for (const r of o.radky) if (r.id && !vysledek.some((p) => p.id === r.id)) vysledek.push(r as Polozka);
+      for (const r of o.radky) {
+        if (seznamId && r.seznam_id && r.seznam_id !== seznamId) continue;
+        if (r.id && !vysledek.some((p) => p.id === r.id)) vysledek.push(r as Polozka);
+      }
     } else if (o.typ === "upravit") {
       vysledek = vysledek.map((p) => (p.id === o.polozkaId ? { ...p, ...o.zmena } : p));
     } else if (o.typ === "smazat") {

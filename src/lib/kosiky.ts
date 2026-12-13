@@ -23,7 +23,18 @@ export type KosikNaTelefonu = {
 };
 
 const KLIC = "idoslo-kosiky";
+// Přeskočit úvodní obrazovku (D51): po spuštění rovnou tam, kde člověk minule skončil.
 export const KLIC_OTEVIRAT_ROVNOU = "idoslo-otevirat-rovnou";
+
+// Košík (nákupní seznam), nebo Úkolníček (D52). Pamatuje se, kde člověk naposledy byl.
+export type Rezim = "kosik" | "ukoly";
+const KLIC_REZIM = "idoslo-posledni-rezim";
+export function posledniRezim(): Rezim {
+  return precist<Rezim>(KLIC_REZIM, "kosik") === "ukoly" ? "ukoly" : "kosik";
+}
+export function zapamatovatRezim(r: Rezim) {
+  zapsat(KLIC_REZIM, r);
+}
 // Přihlášení, které bylo aktivní naposledy: jen jeho košík jde otevřít bez signálu (D39).
 const KLIC_AKTIVNI = "idoslo-aktivni-uzivatel";
 

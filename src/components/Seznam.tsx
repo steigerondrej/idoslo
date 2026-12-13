@@ -8,7 +8,7 @@ import type { Clen, Domacnost, Polozka } from "@/lib/typy";
 import { Potvrzeni, Rozbalit } from "./ui";
 import KosikIkona from "./KosikIkona";
 import { DetailPolozky, Dlazdice, Radek } from "./Polozky";
-import RezimNakupu from "./RezimNakupu";
+import Ukolnicek, { popisUkolu, ulozenyPocetUkolu } from "./Ukolnicek";
 import PanelKosiku, { POPIS_UKLIDU } from "./PanelKosiku";
 import Navod, { KLIC_NAVOD } from "./Navod";
 import { hlaska, useTema } from "@/lib/tema";
@@ -24,6 +24,8 @@ import { nactiZobrazeni, ulozZobrazeni, type PrepinacZobrazeni, type VzhledSezna
 import { rozdelitVstup, rozpoznatPolozku } from "@/lib/vstup";
 import { aplikovat, frontaKosiku, odeslat, sledovatFrontu, zaradit, type NovaOperace } from "@/lib/fronta";
 import { precist, zapsat } from "@/lib/uloziste";
+import { useKlavesnice } from "@/lib/klavesnice";
+import { zapamatovatRezim, type Rezim } from "@/lib/kosiky";
 
 export default function Seznam({
   userId,
@@ -32,20 +34,33 @@ export default function Seznam({
   onUvod,
   onSmazatUcet,
   onPlocha,
+  rezimStart = "kosik",
 }: {
   userId: string;
   domacnostId: string;
+  rezimStart?: Rezim;
   onOdpojit: () => Promise<void>;
   onSmazatUcet: () => Promise<string | null>;
   onUvod: () => void;
   onPlocha?: (jmeno: string | null) => void;
 }) {
+  // Košík, nebo Úkolníček (D52). Kde člověk skončí, tam se po spuštění vrátí (s přeskočeným úvodem).
+  const [rezim, setRezimStav] = useState<Rezim>(rezimStart);
+  const [pocetUkolu, setPocetUkolu] = useState(() => ulozenyPocetUkolu(domacnostId));
+  const prepnoutRezim = (r: Rezim) => {
+    setRezimStav(r);
+    zapamatovatRezim(r);
+    window.scrollTo({ top: 0 });
+  };
+  useEffect(() => {
+    zapamatovatRezim(rezimStart);
+  }, [rezimStart]);
   // Poslední známý stav košíku uložený v telefonu (D39): appka ho ukáže hned, i bez signálu.
   const [ulozeny] = useState(() => precist<UlozenyStav | null>(klicKosiku(domacnostId), null));
   const [domacnost, setDomacnost] = useState<Domacnost | null>(ulozeny?.domacnost ?? null);
   const [clenove, setClenove] = useState<Clen[]>(ulozeny?.clenove ?? []);
   const [seznamId, setSeznamId] = useState<string | null>(ulozeny?.seznamId ?? null);
-  const [polozky, setPolozky] = useState<Polozka[]>(() => aplikovat(ulozeny?.polozky ?? [], frontaKosiku(domacnostId)));
+  const [polozky, setPolozky] = useState<Polozka[]>(() => aplikovat(ulozeny?.polozky ?? [], frontaKosiku(domacnostId), ulozeny?.seznamId));
   // Bez signálu (telefon to ví) a počet změn, které čekají v telefonu na odeslání.
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [ceka, setCeka] = useState(() => frontaKosiku(domacnostId).length);
@@ -62,7 +77,6 @@ export default function Seznam({
       return [];
     }
   });
-  const [rezim, setRezim] = useState(false);
   const [oslava, setOslava] = useState(false);
   const [uklid, setUklid] = useState<string | null>(ulozeny?.uklid ?? null);
   const [koupenoRozbalene, setKoupenoRozbalene] = useState(() => {
@@ -106,7 +120,7 @@ export default function Seznam({
       .eq("seznam_id", id)
       .order("pridano", { ascending: true });
     // Ze serveru + změny, které ještě čekají v telefonu (jinak by na chvíli „zmizely“).
-    if (!error && data) setPolozky(aplikovat(data as Polozka[], frontaKosiku(domacnostId)));
+    if (!error && data) setPolozky(aplikovat(data as Polozka[], frontaKosiku(domacnostId), id));
   }, [domacnostId]);
 
   // Odeslat čekající změny. Co server odmítne (ne kvůli signálu), zahodit a načíst aktuální stav.
@@ -452,7 +466,6 @@ export default function Seznam({
         delete n[p.id];
         return n;
       });
-      if (doKosiku) ukaz(hlaska(tema, "koupeno", p.nazev), { popis: t("Vrátit"), fn: () => nastavitStav(p, false) });
     }, pauza + 260);
   }
 
@@ -495,7 +508,6 @@ export default function Seznam({
     const pocetKoupenych = vKosiku.length;
     const ids = vKosiku.map((p) => p.id);
     setPolozky((vse) => vse.filter((x) => x.stav !== "v_kosiku"));
-    setRezim(false);
     // Uzavření nákupu jde také přes frontu: v obchodě bez signálu se odešle, až bude signál.
     zmenit({ typ: "nakoupeno", seznamId, ids });
     setOslava(true);
@@ -617,20 +629,15 @@ export default function Seznam({
                 <span className="text-xs font-bold whitespace-nowrap text-tlumena">{t("ukládám…")}</span>
               ) : (
                 <span className="text-xs font-bold whitespace-nowrap text-akcent">
-                  {pocet === 0 ? t("lednice spokojená") : `${pocet} ${tn(pocet, "věc|věci|věcí")}`}
+                  {rezim === "ukoly"
+                    ? popisUkolu(pocetUkolu)
+                    : pocet === 0
+                      ? t("lednice spokojená")
+                      : `${pocet} ${tn(pocet, "věc|věci|věcí")}`}
                 </span>
               )}
             </div>
           </div>
-          {pocet > 0 && (
-            <button
-              type="button"
-              onClick={() => setRezim(true)}
-              className="tlacitko shrink-0 rounded-full bg-akcent px-3 py-2 text-sm font-bold whitespace-nowrap text-na-akcentu shadow-sm active:bg-akcent-tmave"
-            >
-              <span className="ikona-emoji">🛒</span> {t("V obchodě")}
-            </button>
-          )}
           <div className="relative">
             <button
               type="button"
@@ -648,8 +655,48 @@ export default function Seznam({
             {t("Pozvi ostatní do košíku")}
           </button>
         )}
+
+        {/* Přepínač Košík / Úkolníček (D52), místo dřívějšího režimu V obchodě */}
+        <div role="tablist" aria-label={t("Košík nebo Úkolníček")} className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-povrch-2 p-1">
+          {(
+            [
+              { id: "kosik", emoji: "🧺", popis: t("Košík"), n: pocet },
+              { id: "ukoly", emoji: "📝", popis: t("Úkolníček"), n: pocetUkolu },
+            ] as const
+          ).map((z) => (
+            <button
+              key={z.id}
+              type="button"
+              role="tab"
+              aria-selected={rezim === z.id}
+              onClick={() => prepnoutRezim(z.id)}
+              className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold transition-colors ${
+                rezim === z.id ? "bg-povrch text-inkoust shadow-sm ring-1 ring-linka" : "text-tlumena active:bg-linka/50"
+              }`}
+            >
+              <span className="ikona-emoji">{z.emoji}</span>
+              {z.popis}
+              {z.n > 0 && (
+                <span className={`rounded-full px-1.5 text-xs ${rezim === z.id ? "bg-akcent text-na-akcentu" : "bg-linka text-tlumena"}`}>{z.n}</span>
+              )}
+            </button>
+          ))}
+        </div>
       </header>
 
+      {rezim === "ukoly" && <Ukolnicek userId={userId} domacnostId={domacnostId} clenove={clenove} onPocet={setPocetUkolu} />}
+      {/* Hlášky z panelu ⋯ (pozvánka, chyby) i v Úkolníčku, který má vlastní spodní lištu */}
+      {rezim === "ukoly" && zprava && (
+        <div
+          key={zprava.id}
+          {...(zprava.pryc ? { "data-odchazi": "" } : {})}
+          className="zprava p-objevit fixed inset-x-4 bottom-28 z-30 mx-auto max-w-md rounded-2xl bg-inkoust px-4 py-3 text-sm font-semibold text-pozadi shadow-lg"
+        >
+          {zprava.text}
+        </div>
+      )}
+
+      {rezim === "kosik" && (
       <section className="px-4">
         {koupit.length === 0 && (
           <div className="flex flex-col items-center py-16 text-center">
@@ -715,19 +762,6 @@ export default function Seznam({
           </div>
         )}
       </section>
-
-      {rezim && (
-        <RezimNakupu
-          nazev={domacnost?.nazev ?? ""}
-          ikona={domacnost?.ikona}
-          koupit={[...koupit].sort((a, b) => poradiKategorie(a.kategorie) - poradiKategorie(b.kategorie))}
-          vKosiku={vKosiku}
-          onKoupit={(p) => nastavitStav(p, true)}
-          onVratit={(p) => nastavitStav(p, false)}
-          onUzavrit={nakoupeno}
-          onZavrit={() => setRezim(false)}
-          zobrazeni={zobrazeni}
-        />
       )}
 
       {oslava && (
@@ -824,7 +858,8 @@ export default function Seznam({
         />
       )}
 
-      {/* Přidávání dole u palce: našeptávač nebo oblíbené, pod tím pole „Co došlo?“ */}
+      {/* Přidávání dole u palce: našeptávač nebo oblíbené, pod tím pole „Co došlo?“ (Úkolníček má vlastní) */}
+      {rezim === "kosik" && (
       <div
         ref={spodek}
         className="fixed inset-x-0 bottom-0 z-20 border-t border-linka bg-pozadi/95 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur-md transition-transform"
@@ -955,25 +990,9 @@ export default function Seznam({
           </form>
         </div>
       </div>
+      )}
     </main>
   );
-}
-
-// Výška klávesnice iPhonu: lišta s polem se posune nad ni (fixní prvky iOS jinak schová pod klávesnici).
-function useKlavesnice(): number {
-  const [vyska, setVyska] = useState(0);
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const prepocitat = () => setVyska(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
-    vv.addEventListener("resize", prepocitat);
-    vv.addEventListener("scroll", prepocitat);
-    return () => {
-      vv.removeEventListener("resize", prepocitat);
-      vv.removeEventListener("scroll", prepocitat);
-    };
-  }, []);
-  return vyska;
 }
 
 // Srdíčko u pole: obrys = oblíbené schované, plné = vyjeté.

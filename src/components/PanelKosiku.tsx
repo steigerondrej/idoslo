@@ -366,6 +366,8 @@ export default function PanelKosiku({
               <Radek popis="Lidé" hodnota={String(clenove.length)} onClick={() => jdiNa("lide")} />
               <Radek popis="Já a vzhled" hodnota={`${ja?.jmeno ?? ""} · ${nazevTematu}`} onClick={() => jdiNa("ja")} />
               <Radek popis="Co vidět" onClick={() => jdiNa("co-videt")} />
+              {/* D51: po spuštění rovnou do posledního košíku, tam kde člověk skončil (Košík, nebo Úkolníček) */}
+              <Radek popis="Přeskočit úvodní obrazovku" hodnota={t(rovnou ? "Zapnuto" : "Vypnuto")} onClick={prepnoutRovnou} sipka={false} />
               {jeZima() && (
                 <Radek popis="Sníh ❄️" hodnota={t(snih ? "Padá" : "Vypnutý")} onClick={() => nastavitSnih(!snih)} sipka={false} />
               )}
@@ -447,22 +449,17 @@ export default function PanelKosiku({
                 </button>
               ))}
             </div>
-            {(["Seznam", "Nákup"] as const).map((kde) => (
-              <div key={kde}>
-                <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">
-                  {kde === "Seznam" ? t("V seznamu") : t("Při nákupu")}
-                </p>
-                <div className="mt-1.5 rounded-2xl bg-povrch px-4 py-1.5 ring-1 ring-linka">
-                  {MOZNOSTI_ZOBRAZENI.filter((m) => m.kde === kde).map((m) => (
-                    <Prepinac key={m.klic} zapnuto={zobrazeni[m.klic]} onZmena={() => onZobrazeni(m.klic)} popis={m.popis} />
-                  ))}
-                </div>
-              </div>
-            ))}
+            <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">{t("V seznamu")}</p>
+            <div className="mt-1.5 rounded-2xl bg-povrch px-4 py-1.5 ring-1 ring-linka">
+              {MOZNOSTI_ZOBRAZENI.map((m) => (
+                <Prepinac key={m.klic} zapnuto={zobrazeni[m.klic]} onZmena={() => onZobrazeni(m.klic)} popis={m.popis} />
+              ))}
+            </div>
             <p className="mt-5 px-4 text-xs font-extrabold uppercase tracking-wider text-tlumena">{t("Po spuštění")}</p>
             <div className="mt-1.5 rounded-2xl bg-povrch px-4 py-1.5 ring-1 ring-linka">
-              <Prepinac zapnuto={rovnou} onZmena={prepnoutRovnou} popis="Rovnou otevřít poslední košík" />
+              <Prepinac zapnuto={rovnou} onZmena={prepnoutRovnou} popis="Přeskočit úvodní obrazovku" />
             </div>
+            <p className="mt-1.5 px-4 text-xs text-tlumena">{t("Appka se otevře v posledním košíku, tam kde jsi skončil: v košíku, nebo v úkolníčku.")}</p>
             <p className="mt-1.5 px-4 text-xs text-tlumena">{t("Všechno jen na tomhle telefonu.")}</p>
           </>
         )}

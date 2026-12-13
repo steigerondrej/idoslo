@@ -1,4 +1,5 @@
 "use client";
+// NEPOUŽÍVÁ SE: režim V obchodě zrušený (D51, 2026-12-13). Smazat jen se souhlasem Ondřeje.
 
 import { EmojiPolozky } from "./Emoji";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -124,7 +125,7 @@ export default function RezimNakupu({
       {/* Název uprostřed, Hotovo vpravo (počítadlo vlevo jen když si ho člověk zapne) */}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 pb-2">
         <div>
-          {zobrazeni.nakupPocitadlo && (
+          {false && (
             <span className="rounded-full bg-akcent-svetle px-3 py-1.5 text-sm font-extrabold text-akcent">
               {vKosiku.length} z {celkem}
             </span>
@@ -174,7 +175,7 @@ export default function RezimNakupu({
                   }`}
                   style={{ height: vyska }}
                 >
-                  {zobrazeni.nakupTecky && (
+                  {false && (
                     <span
                       className="tecka-kategorie absolute top-2.5 left-2.5 h-2.5 w-2.5 rounded-full"
                       style={{ backgroundColor: barvaKategorie(p.kategorie) }}

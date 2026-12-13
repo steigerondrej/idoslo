@@ -36,7 +36,7 @@ const T = {
     funkce: [
       { karta: 1, h: "Napiš, co došlo", p: "„2 mléka, rohlíky, máslo“ a appka to sama rozdělí, spočítá a zařadí do kategorií." },
       { karta: 6, h: "Celá domácnost v jednom košíku", p: "Pošli odkaz nebo QR kód. Co přidáš doma, tomu, kdo stojí v obchodě, naskočí hned." },
-      { karta: 5, h: "V obchodě jen ťukáš", p: "Velké dlaždice: ťuk a věc letí do košíku. Funguje i bez signálu, změny se pošlou samy." },
+      { karta: 5, h: "A k tomu Úkolníček", p: "Vedle košíku společné úkoly domácnosti: vynést koš, zavolat instalatérovi. Přepneš jedním ťuknutím." },
       { karta: 2, h: "Co kupujete pořád, máte po ruce", p: "Oblíbené a často kupované věci jedním ťuknutím. Žádné vypisování mléka každý týden." },
     ],
     jakH: "Za minutu máte hotovo",
@@ -66,7 +66,7 @@ const T = {
     funkce: [
       { karta: 1, h: "Type what ran out", p: "“2 milks, bread, butter” and the app splits it, counts it and sorts it into aisles by itself." },
       { karta: 6, h: "The whole household in one basket", p: "Send a link or a QR code. Add something at home and whoever is at the store sees it instantly." },
-      { karta: 5, h: "At the store, just tap", p: "Big tiles: tap and the item flies into the basket. Works without signal too, changes sync on their own." },
+      { karta: 5, h: "Plus a shared to-do list", p: "Next to the basket, the household's to-dos: take out the trash, call the plumber. Switch with one tap." },
       { karta: 2, h: "Your regulars, one tap away", p: "Favourites and frequent buys in one tap. No more typing milk every single week." },
     ],
     jakH: "Ready in a minute",

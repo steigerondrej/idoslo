@@ -9,7 +9,7 @@ import {
   sdiletPozvanku,
   zajistitPrihlaseni,
 } from "@/lib/kosik";
-import { najitPodleKodu, uvolnitPrihlaseni, type KosikNaTelefonu } from "@/lib/kosiky";
+import { najitPodleKodu, uvolnitPrihlaseni, type KosikNaTelefonu, type Rezim } from "@/lib/kosiky";
 import KosikIkona, { IKONY_KOSIKU, VYCHOZI_IKONA } from "./KosikIkona";
 import Postavicky from "./Postavicky";
 import { KodKosiku, Konfety, QrPozvanka } from "./Pozvanka";
@@ -64,7 +64,7 @@ export default function Onboarding({
   start?: "kod" | "novy" | null; // z představení rovnou do zadání kódu nebo zakládání
   onStartPouzit?: () => void;
   chyba?: string;
-  onOtevrit: (domacnostId: string) => void;
+  onOtevrit: (domacnostId: string, rezim?: Rezim) => void;
 }) {
   const maKosiky = kosiky.length > 0;
   const [krok, setKrok] = useState<Krok>(() =>
@@ -213,7 +213,7 @@ export default function Onboarding({
     }
     // Vybraný vzhled uložit k nově vzniklému členovi (při návratu pod jménem zůstane jeho dřívější).
     if (!puvodni) await nastavitTema(tema);
-    onOtevrit(data as string);
+    onOtevrit(data as string, "kosik");
   }
 
   async function zalozit(e: React.FormEvent) {
@@ -269,7 +269,7 @@ export default function Onboarding({
             <Logo velke={!maKosiky} />
             <p className="mt-3 max-w-[19rem] text-[1.05rem] leading-snug text-tlumena">
               {maKosiky
-                ? t("Potraviny už se těší. Do kterého košíku dneska?")
+                ? t("Kam dneska? Do košíku, nebo do úkolníčku?")
                 : t("Aby se z obchodu nosilo všechno, pro co se šlo. Ne jen to, na co si kdo vzpomene.")}
             </p>
           </div>
@@ -290,30 +290,40 @@ export default function Onboarding({
       >
         {krok.k === "start" && (
           <div className="flex flex-col gap-3">
-            {/* Košíky na tomhle telefonu (D30): klepnutí = otevřít */}
+            {/* Košíky na tomhle telefonu (D30), u každého volba Košík / Úkolníček (D52) */}
             {kosiky.map((k) => (
-              <button
-                key={k.userId}
-                type="button"
-                onClick={() => onOtevrit(k.domacnostId)}
-                className="flex w-full items-center gap-3 rounded-3xl bg-povrch p-3.5 text-left shadow-vznos ring-1 ring-linka active:bg-povrch-2"
-              >
-                <KosikIkona id={k.ikona} className="h-14 w-14 shrink-0" />
-                <span className="min-w-0 flex-1">
-                  <span className="nadpis-tecka block truncate text-xl font-extrabold tracking-tight">{k.nazev}</span>
-                  <span className="mt-1 flex items-center gap-1.5">
-                    <span className="flex -space-x-1.5">
-                      {k.clenove.slice(0, 5).map((c) => (
-                        <Postavicka key={c.user_id} id={c.postavicka} iniciala={c.iniciala} className="h-6 w-6 text-[10px] ring-2 ring-povrch" />
-                      ))}
+              <div key={k.userId} className="w-full rounded-3xl bg-povrch p-3.5 shadow-vznos ring-1 ring-linka">
+                <div className="flex items-center gap-3">
+                  <KosikIkona id={k.ikona} className="h-14 w-14 shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="nadpis-tecka block truncate text-xl font-extrabold tracking-tight">{k.nazev}</span>
+                    <span className="mt-1 flex items-center gap-1.5">
+                      <span className="flex -space-x-1.5">
+                        {k.clenove.slice(0, 5).map((c) => (
+                          <Postavicka key={c.user_id} id={c.postavicka} iniciala={c.iniciala} className="h-6 w-6 text-[10px] ring-2 ring-povrch" />
+                        ))}
+                      </span>
+                      <span className="truncate text-sm text-tlumena">{k.clenove.map((c) => c.jmeno).join(", ")}</span>
                     </span>
-                    <span className="truncate text-sm text-tlumena">{k.clenove.map((c) => c.jmeno).join(", ")}</span>
                   </span>
-                </span>
-                <span className="text-2xl leading-none text-tlumena/60" aria-hidden>
-                  ›
-                </span>
-              </button>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onOtevrit(k.domacnostId, "kosik")}
+                    className="tlacitko flex items-center justify-center gap-2 rounded-2xl bg-akcent py-3.5 font-bold text-na-akcentu active:bg-akcent-tmave"
+                  >
+                    <span className="ikona-emoji text-lg">🧺</span> {t("Košík")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOtevrit(k.domacnostId, "ukoly")}
+                    className="tlacitko flex items-center justify-center gap-2 rounded-2xl bg-povrch-2 py-3.5 font-bold active:bg-linka"
+                  >
+                    <span className="ikona-emoji text-lg">📝</span> {t("Úkolníček")}
+                  </button>
+                </div>
+              </div>
             ))}
             {maKosiky ? (
               <div className="mt-1 grid grid-cols-2 gap-2">
@@ -642,7 +652,7 @@ export default function Onboarding({
                 {t("Ukázat QR")}
               </Tlacitko>
             </div>
-            <Tlacitko className="mt-3 w-full py-4 text-lg" onClick={() => onOtevrit(krok.domacnostId)}>
+            <Tlacitko className="mt-3 w-full py-4 text-lg" onClick={() => onOtevrit(krok.domacnostId, "kosik")}>
               {t("Jdeme na to")}
             </Tlacitko>
             <p className="mt-3 text-center text-sm text-tlumena">{t("Kód a pozvánku najdeš kdykoli v ⋯ nahoře v seznamu.")}</p>
