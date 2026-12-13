@@ -75,13 +75,44 @@ export const POTRAVINY = {
     </>
   ),
   banan: (
+    // Na výšku (2026-12-13): naležato byl moc tenký a oči nebyly vidět
     <>
-      <path d="M-11 16 C-8 31 9 32 12 15 C10 14 9 15 8 17 C5 25 -4 26 -7 16 Z" fill="#f7d046" stroke="#d9a93a" strokeWidth="0.8" />
-      <path d="M12 15 l1 -2.5" stroke="#7a5a2a" strokeWidth="1.6" strokeLinecap="round" />
-      <g transform="translate(0 0.5)">
-        <Tvar y={21} />
+      <path d="M-4.5 8 L-5.6 4.4" stroke="#7a5a2a" strokeWidth="1.8" strokeLinecap="round" />
+      <path
+        d="M-2.5 6.8 C11 9 13.5 24 1.5 33.6 C0 34.4 -1.4 33.7 -0.8 32.4 C-2 25 -4 15 -7.6 10.2 C-6.4 8.4 -4.6 6.6 -2.5 6.8 Z"
+        fill="#f7d046"
+        stroke="#d9a93a"
+        strokeWidth="0.8"
+      />
+      <path d="M6.5 13.5 C9 18 9 25 4.5 30" stroke="#e8b730" strokeWidth="0.9" strokeLinecap="round" fill="none" />
+      <path d="M-1 33.2 l0.6 1.4" stroke="#7a5a2a" strokeWidth="1.2" strokeLinecap="round" />
+      <g transform="translate(2.6 0)">
+        <Tvar y={19} />
       </g>
     </>
+  ),
+  pivo: (
+    // Půllitr s pěnou (2026-12-13, Ondřejovo přání)
+    <g transform="translate(-1.6 0)">
+      <path d="M6 17.5 h3.2 a3.3 3.3 0 0 1 3.3 3.3 v4.4 a3.3 3.3 0 0 1 -3.3 3.3 H6" fill="none" stroke="#cfc6e6" strokeWidth="2.6" />
+      <rect x="-8" y="13" width="14" height="21" rx="2.2" fill="#f3b23a" stroke="#cfc6e6" strokeWidth="1.2" />
+      <rect x="-6.2" y="16" width="1.6" height="15" rx="0.8" fill="#fff" opacity="0.35" />
+      <g fill="#fff8ea">
+        <circle cx="0.5" cy="31" r="0.6" opacity="0.7" />
+        <circle cx="3" cy="28" r="0.5" opacity="0.7" />
+        <circle cx="-2.5" cy="29.5" r="0.45" opacity="0.7" />
+      </g>
+      <g fill="#fffdf7" stroke="#efe6d4" strokeWidth="0.5">
+        <circle cx="-5.6" cy="12.6" r="3.2" />
+        <circle cx="-1.2" cy="10.8" r="3.8" />
+        <circle cx="3.6" cy="12" r="3.4" />
+      </g>
+      <rect x="-8.2" y="12.4" width="14.4" height="3" fill="#fffdf7" />
+      <path d="M5.8 14.6 q0.9 2.4 0 3.6 q-0.9 -1.2 0 -3.6Z" fill="#fffdf7" />
+      <g transform="translate(-1 0)">
+        <Tvar y={22} />
+      </g>
+    </g>
   ),
   jablko: (
     <>

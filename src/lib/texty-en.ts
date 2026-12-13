@@ -46,6 +46,7 @@ const EN: Record<string, string> = {
   "Avokádo a rajče": "Avocado & tomato",
   "Až něco dojde, napiš to dolů. Ostatní to uvidí hned.": "When something runs out, type it below. Everyone sees it instantly.",
   "Banán": "Banana",
+  "Pivo": "Beer",
   "Banán a jablko": "Banana & apple",
   "Banány": "Bananas",
   "Barvy kategorií na dlaždicích": "Category colours on tiles",

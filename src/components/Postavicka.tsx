@@ -15,6 +15,7 @@ export const POSTAVICKY: { id: Potravina; nazev: string }[] = [
   { id: "vejce", nazev: "Vejce" },
   { id: "chleba", nazev: "Chleba" },
   { id: "mleko", nazev: "Mléko" },
+  { id: "pivo", nazev: "Pivo" },
 ];
 
 // První postavička, kterou v košíku ještě nikdo nemá.
