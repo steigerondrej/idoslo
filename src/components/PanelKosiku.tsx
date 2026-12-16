@@ -597,7 +597,7 @@ export default function PanelKosiku({
           text={
             clenove.length <= 1
               ? t("Jsi v košíku „{nazev}“ poslední, takže se smaže celý: seznam, historie i oblíbené. Vrátit to nejde.", { nazev: domacnost.nazev })
-              : t("Smaže se tvoje jméno a přihlášení v košíku „{nazev}“. Věci, které jsi přidal, zůstanou ostatním na seznamu. Vrátit to nejde.", { nazev: domacnost.nazev })
+              : t("Smaže se tvoje jméno a přihlášení v košíku „{nazev}“, na všech tvých zařízeních. Věci, které jsi přidal, zůstanou ostatním na seznamu. Vrátit to nejde.", { nazev: domacnost.nazev })
           }
           potvrdit={t("Smazat účet")}
           nebezpecne

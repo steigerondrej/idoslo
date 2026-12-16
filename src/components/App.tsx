@@ -11,6 +11,7 @@ import { jeIOS, jeNaPlose, nastavitStartAdresu, oznacitStart, startUzPouzity } f
 import {
   KLIC_OTEVIRAT_ROVNOU,
   aktualizovatSezeni,
+  clenKosiku,
   nactiKosiky,
   najitPodleKodu,
   oznacitOtevreny,
@@ -57,7 +58,7 @@ function odkazJednou(): Odkaz {
 type Stav =
   | { krok: "nacitam" }
   | { krok: "vitej"; kosiky: KosikNaTelefonu[]; kodZOdkazu: string | null; jako?: string | null; chyba?: string }
-  | { krok: "seznam"; userId: string; domacnostId: string; rezim: Rezim };
+  | { krok: "seznam"; userId: string; clenId: string; domacnostId: string; rezim: Rezim };
 
 export default function App({ start = null }: { start?: StartAppky } = {}) {
   const [stav, setStav] = useState<Stav>({ krok: "nacitam" });
@@ -83,8 +84,11 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
     setTema(novy);
     pouzitTema(novy);
     const { data } = await supabase.auth.getSession();
-    const uid = data.session?.user.id;
-    if (uid) await supabase.from("clenove").update({ tema: novy }).eq("user_id", uid);
+    if (!data.session) return;
+    // Člověk, ne zařízení (D57): vzhled patří jménu na všech jeho zařízeních.
+    const { data: ja } = await supabase.rpc("ja");
+    const uid = (ja as string | null) ?? data.session.user.id;
+    await supabase.from("clenove").update({ tema: novy }).eq("user_id", uid);
   }, []);
 
   // Webová verze: soubory appky uložit do telefonu, ať se spustí i bez signálu (D39, jen produkce).
@@ -134,18 +138,18 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
       // Bez signálu: otevřít košík z telefonu, seznam se ukáže z uloženého stavu (D39).
       if (k) {
         oznacitOtevreny(k.userId);
-        setStav({ krok: "seznam", userId: k.userId, domacnostId: k.domacnostId, rezim });
+        setStav({ krok: "seznam", userId: k.userId, clenId: clenKosiku(k), domacnostId: k.domacnostId, rezim });
       }
       return;
     }
-    const { data: clen } = await supabase.from("clenove").select("tema").eq("user_id", aktualni.userId).maybeSingle();
+    const { data: clen } = await supabase.from("clenove").select("tema").eq("user_id", clenKosiku(aktualni)).maybeSingle();
     if (clen?.tema) {
       const vzhled = platneTema(clen.tema);
       setTema(vzhled);
       pouzitTema(vzhled);
     }
     oznacitOtevreny(aktualni.userId);
-    setStav({ krok: "seznam", userId: aktualni.userId, domacnostId: aktualni.domacnostId, rezim });
+    setStav({ krok: "seznam", userId: aktualni.userId, clenId: clenKosiku(aktualni), domacnostId: aktualni.domacnostId, rezim });
   }, []);
 
   // Úvodní obrazovka se všemi košíky na telefonu (D30): u každého volba Košík / Úkolníček (D52).
@@ -183,7 +187,7 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
   // iPhone v Safari (D42): adresa a manifest nesou otevřený košík a člověka, ať appka přidaná
   // na plochu (vlastní úložiště) rovnou nabídne „Pokračovat jako …“. Jednou nabídnout návod na plochu,
   // až po úvodním návodu appky.
-  const otevrenyUserId = stav.krok === "seznam" ? stav.userId : null;
+  const otevrenyUserId = stav.krok === "seznam" ? stav.clenId : null;
   const otevrenaDomacnost = stav.krok === "seznam" ? stav.domacnostId : null;
   useEffect(() => {
     if (!otevrenyUserId || !jeIOS() || jeNaPlose()) return;
@@ -215,10 +219,15 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
   }, []);
 
   // Odpojit košík z telefonu: zrušit jeho přihlášení a zapomenout ho, ostatní košíky zůstanou.
+  // Na ostatních zařízeních téhož člověka zůstane v košíku (D57).
   const odpojit = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
     const uid = data.session?.user.id;
-    await supabase.auth.signOut();
+    await supabase.rpc("odpojit_zarizeni").then(
+      () => {},
+      () => {},
+    );
+    await supabase.auth.signOut({ scope: "local" });
     if (uid) zapomenoutKosik(uid);
   }, []);
 
@@ -249,6 +258,7 @@ export default function App({ start = null }: { start?: StartAppky } = {}) {
       <Seznam
         key={stav.domacnostId}
         userId={stav.userId}
+        clenId={stav.clenId}
         domacnostId={stav.domacnostId}
         rezimStart={stav.rezim}
         onOdpojit={async () => {

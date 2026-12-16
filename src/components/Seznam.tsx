@@ -30,6 +30,7 @@ import { zapamatovatRezim, type Rezim } from "@/lib/kosiky";
 
 export default function Seznam({
   userId,
+  clenId,
   domacnostId,
   onOdpojit,
   onUvod,
@@ -37,7 +38,8 @@ export default function Seznam({
   onPlocha,
   rezimStart = "kosik",
 }: {
-  userId: string;
+  userId: string; // přihlášení zařízení: fronta změn
+  clenId: string; // člověk (D57): kdo přidal, kdo koupil, „ty“
   domacnostId: string;
   rezimStart?: Rezim;
   onOdpojit: () => Promise<void>;
@@ -367,7 +369,7 @@ export default function Seznam({
         // Kategorii určí katalog běžných položek, neznámé věci jdou do Ostatní.
         kategorie: najdiVKatalogu(nazev)?.kategorie ?? "ostatni",
         stav: "koupit",
-        pridal: userId,
+        pridal: clenId,
         pridano: new Date().toISOString(),
         odskrtl: null,
         odskrtnuto: null,
@@ -443,7 +445,7 @@ export default function Seznam({
   async function nastavitStav(p: Polozka, doKosiku: boolean, vybuch = true) {
     const zmena = {
       stav: doKosiku ? ("v_kosiku" as const) : ("koupit" as const),
-      odskrtl: doKosiku ? userId : null,
+      odskrtl: doKosiku ? clenId : null,
       odskrtnuto: doKosiku ? new Date().toISOString() : null,
     };
     setPolozky((vse) => vse.map((x) => (x.id === p.id ? { ...x, ...zmena } : x)));
@@ -679,7 +681,7 @@ export default function Seznam({
 
       </header>
 
-      {rezim === "ukoly" && <Ukolnicek userId={userId} domacnostId={domacnostId} clenove={clenove} onPocet={setPocetUkolu} />}
+      {rezim === "ukoly" && <Ukolnicek userId={userId} clenId={clenId} domacnostId={domacnostId} clenove={clenove} onPocet={setPocetUkolu} />}
       {/* Hlášky z nastavení (pozvánka, chyby) i v Úkolníčku, který má vlastní spodní lištu */}
       {rezim === "ukoly" && zprava && (
         <div
@@ -771,7 +773,7 @@ export default function Seznam({
         <PanelKosiku
           domacnost={domacnost}
           clenove={clenove}
-          userId={userId}
+          userId={clenId}
           naSeznamu={koupit.map((p) => p.nazev)}
           uklid={uklid}
           zobrazeni={zobrazeni}
@@ -800,7 +802,7 @@ export default function Seznam({
             onPlocha
               ? () => {
                   setPanel(false);
-                  onPlocha(clenove.find((c) => c.user_id === userId)?.jmeno ?? null);
+                  onPlocha(clenove.find((c) => c.user_id === clenId)?.jmeno ?? null);
                 }
               : undefined
           }

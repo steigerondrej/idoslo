@@ -39,11 +39,13 @@ const klicUkolu = (domacnostId: string) => `idoslo-ukoly-${domacnostId}`;
 
 export default function Ukolnicek({
   userId,
+  clenId,
   domacnostId,
   clenove,
   onPocet,
 }: {
-  userId: string;
+  userId: string; // přihlášení zařízení: fronta změn
+  clenId: string; // člověk (D57): kdo přidal, kdo udělal
   domacnostId: string;
   clenove: Clen[];
   onPocet: (n: number) => void;
@@ -164,7 +166,7 @@ export default function Ukolnicek({
         poznamka: null,
         kategorie: "ostatni",
         stav: "koupit" as const,
-        pridal: userId,
+        pridal: clenId,
         pridano: new Date().toISOString(),
         odskrtl: null,
         odskrtnuto: null,
@@ -202,7 +204,7 @@ export default function Ukolnicek({
   function nastavitStav(p: Polozka, hotovo: boolean) {
     const zmena = {
       stav: hotovo ? ("v_kosiku" as const) : ("koupit" as const),
-      odskrtl: hotovo ? userId : null,
+      odskrtl: hotovo ? clenId : null,
       odskrtnuto: hotovo ? new Date().toISOString() : null,
     };
     setUkoly((vse) => vse.map((x) => (x.id === p.id ? { ...x, ...zmena } : x)));

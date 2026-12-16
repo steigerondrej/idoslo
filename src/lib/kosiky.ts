@@ -12,7 +12,8 @@ import { jeSitovaChyba } from "./fronta";
 // Tady se drží seznam košíků i s jejich přihlášením (stejně jako Supabase drží to aktivní).
 
 export type KosikNaTelefonu = {
-  userId: string;
+  userId: string; // přihlášení tohoto zařízení (přepínání košíků, fronta změn)
+  clenId?: string; // člověk v košíku; na připojeném zařízení jiný než userId (D57). Starší záznamy ho nemají.
   domacnostId: string;
   nazev: string;
   ikona: string | null;
@@ -80,7 +81,10 @@ async function zapamatovatAktualniBezChyb(): Promise<KosikNaTelefonu | null> {
   const { data } = await supabase.auth.getSession();
   const s = data.session;
   if (!s) return null;
-  const { data: clen } = await supabase.from("clenove").select("domacnost_id").eq("user_id", s.user.id).maybeSingle();
+  // Člověk, ke kterému tohle přihlášení patří (D57: jeden člověk může mít víc zařízení).
+  const { data: ja } = await supabase.rpc("ja");
+  const clenId = (ja as string | null) ?? s.user.id;
+  const { data: clen } = await supabase.from("clenove").select("domacnost_id").eq("user_id", clenId).maybeSingle();
   if (!clen) return null;
   const [{ data: dom }, { data: clenove }] = await Promise.all([
     supabase.from("domacnosti").select("nazev, kod_pozvanky, ikona").eq("id", clen.domacnost_id).single(),
@@ -89,6 +93,7 @@ async function zapamatovatAktualniBezChyb(): Promise<KosikNaTelefonu | null> {
   const vse = nactiKosiky().filter((x) => x.userId !== s.user.id);
   const k: KosikNaTelefonu = {
     userId: s.user.id,
+    clenId,
     domacnostId: clen.domacnost_id,
     nazev: dom?.nazev ?? t("Košík"),
     ikona: dom?.ikona ?? null,
@@ -128,11 +133,16 @@ export async function uvolnitPrihlaseni(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   const s = data.session;
   if (!s) return null;
-  const { data: clen } = await supabase.from("clenove").select("user_id").eq("user_id", s.user.id).maybeSingle();
-  if (!clen) return null;
+  const { data: vKosiku } = await supabase.rpc("je_v_kosiku");
+  if (!vKosiku) return null;
   aktualizovatSezeni(s);
   const { error } = await supabase.auth.signInAnonymously();
   return error ? t("Nepodařilo se připojit. Zkus to prosím za chvilku znovu.") : null;
+}
+
+// Člověk v košíku (D57), u starších záznamů v telefonu stejný jako přihlášení.
+export function clenKosiku(k: KosikNaTelefonu): string {
+  return k.clenId ?? k.userId;
 }
 
 export function zapomenoutKosik(userId: string) {

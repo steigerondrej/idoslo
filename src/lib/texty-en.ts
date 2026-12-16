@@ -214,7 +214,7 @@ const EN: Record<string, string> = {
   "Takhle tě uvidí ostatní v košíku.": "This is how others in the basket will see you.",
   "Tenhle kód neznáme. Zkontroluj ho, nebo si řekni o nový.": "We don't know this code. Check it, or ask for a new one.",
   "Tenhle prohlížeč fotoaparát nepustí. Kód prosím opiš ručně.": "This browser won't open the camera. Please type the code.",
-  "Tenhle telefon převezme jméno i přidané položky. Na druhém telefonu se pak {jmeno} z košíku odpojí.": "This phone takes over the name and items. {jmeno} will be disconnected on the other phone.",
+  "Tohle zařízení se připojí jako {jmeno}. Na telefonu i počítači pak uvidíš stejný košík, pořád jako jeden člověk.": "This device joins as {jmeno}. You’ll see the same basket on your phone and computer, as one person.",
   "Tvoje jméno": "Your name",
   "Táhni prstem": "Swipe it",
   "Tým Rohlík": "Team Bagel",
@@ -301,7 +301,7 @@ const EN: Record<string, string> = {
   "Smazat tvůj účet?": "Delete your account?",
   "Smazat účet": "Delete account",
   "Jsi v košíku „{nazev}“ poslední, takže se smaže celý: seznam, historie i oblíbené. Vrátit to nejde.": "You're the last one in “{nazev}”, so the whole basket goes: list, history and favourites. This can't be undone.",
-  "Smaže se tvoje jméno a přihlášení v košíku „{nazev}“. Věci, které jsi přidal, zůstanou ostatním na seznamu. Vrátit to nejde.": "Your name and sign-in in “{nazev}” will be deleted. Items you added stay on the list for the others. This can't be undone.",
+  "Smaže se tvoje jméno a přihlášení v košíku „{nazev}“, na všech tvých zařízeních. Věci, které jsi přidal, zůstanou ostatním na seznamu. Vrátit to nejde.": "Your name and sign-in in “{nazev}” will be deleted on all your devices. Items you added stay on the list for the others. This can't be undone.",
   "Účet se nepodařilo smazat. Zkontroluj připojení a zkus to znovu.": "Couldn't delete the account. Check your connection and try again.",
   "Ochrana soukromí": "Privacy",
   // Vstupní brána a appka na ploše (D42)

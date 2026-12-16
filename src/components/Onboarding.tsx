@@ -498,7 +498,7 @@ export default function Onboarding({
                 text={
                   navrat.presun
                     ? t("Appka na ploše převezme tvůj košík {nazev} z prohlížeče i se jménem a položkami.", { nazev: krok.k === "kdo" ? krok.nazev : "" })
-                    : t("Tenhle telefon převezme jméno i přidané položky. Na druhém telefonu se pak {jmeno} z košíku odpojí.", { jmeno: navrat.clen.jmeno })
+                    : t("Tohle zařízení se připojí jako {jmeno}. Na telefonu i počítači pak uvidíš stejný košík, pořád jako jeden člověk.", { jmeno: navrat.clen.jmeno })
                 }
                 potvrdit={t("Ano, jsem {jmeno}", { jmeno: navrat.clen.jmeno })}
                 zrusit={navrat.duplicitni ? t("Ne, jsem někdo jiný") : t("Zrušit")}
