@@ -4,7 +4,7 @@ import { EmojiPolozky } from "./Emoji";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { kdyPridano } from "@/lib/cas";
-import { najdiVKatalogu } from "@/lib/katalog";
+import { zaznamPolozky } from "@/lib/katalog";
 import type { UlozenyKosik } from "@/lib/kosik";
 import { normalizuj, sVelkym } from "@/lib/text";
 import KosikIkona from "./KosikIkona";
@@ -110,7 +110,7 @@ export default function KartaKosiku({
       id: nova.id,
       seznam_id: seznamId,
       nazev,
-      kategorie: najdiVKatalogu(nazev)?.kategorie ?? "ostatni",
+      kategorie: zaznamPolozky(nazev)?.kategorie ?? "ostatni",
     });
     if (error) {
       setNaSeznamu((s) => (s ?? []).filter((p) => p.id !== nova.id));
@@ -242,7 +242,7 @@ export default function KartaKosiku({
                   uzJe && !upravuji ? "bg-akcent-svetle" : "bg-povrch-2"
                 } ${upravuji ? "animate-pulse" : ""}`}
               >
-                <EmojiPolozky nazev={o.nazev} kategorie={najdiVKatalogu(o.nazev)?.kategorie ?? "ostatni"} />
+                <EmojiPolozky nazev={o.nazev} kategorie={zaznamPolozky(o.nazev)?.kategorie ?? "ostatni"} />
               </span>
               <span className="mt-1 w-full truncate text-center text-[11px] leading-tight text-tlumena">{o.nazev}</span>
               {upravuji ? (

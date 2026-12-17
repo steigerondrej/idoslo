@@ -147,7 +147,7 @@ Vepřová kotleta|🥩|kotlety,veprova panenka,panenka
 Vepřový bůček|🥓|bucek
 Hovězí maso|🥩|hovezi,hovezi zadni,hovezi predni,hovezi licka
 Hovězí steak|🥩|steak,steaky,rostenec
-Mleté maso|🥩|mlete,mlete maso,mlete hovezi,mlete veprove
+Mleté maso|🥩|mlete maso,mlete hovezi,mlete veprove
 Kachna|🦆|kachni prsa
 Králík|🐇|kralik
 Jehněčí|🐑|jehneci
@@ -425,8 +425,14 @@ function shodaSlov(a: string, b: string): boolean {
   while (spolecne < a.length && spolecne < b.length && a[spolecne] === b[spolecne]) spolecne++;
   const kratsi = Math.min(a.length, b.length);
   const delsi = Math.max(a.length, b.length);
-  return spolecne >= Math.max(3, kratsi - 2) && spolecne >= 0.6 * delsi;
+  if (spolecne < Math.max(3, kratsi - 2) || spolecne < 0.6 * delsi) return false;
+  // Koncovky se liší samohláskou (jablko/jablka, mrkev/mrkve) nebo jedno slovo
+  // pokračuje dál (rohlík/rohlíky). Dvě různé souhlásky znamenají jiné slovo
+  // (mletý není mléko, pepř není pepsi).
+  if (spolecne === kratsi) return true;
+  return SAMOHLASKY.has(a[spolecne]) || SAMOHLASKY.has(b[spolecne]);
 }
+const SAMOHLASKY = new Set("aeiouy");
 
 // Najde položku v katalogu podle názvu, jak ho kdo napsal („rohlíky 10“, „kuřecí prsní řízky“).
 export function najdiVKatalogu(nazev: string, jazyk?: Jazyk): ZaznamKatalogu | null {
@@ -454,12 +460,16 @@ export function najdiVKatalogu(nazev: string, jazyk?: Jazyk): ZaznamKatalogu | n
   return vysledek;
 }
 
+// Položka z katalogu jazyka appky, a když tam není, z toho druhého. V jednom košíku
+// může jeden psát česky s appkou v angličtině (Gabi: „Mléko“ skončilo v Ostatních).
+export function zaznamPolozky(nazev: string): ZaznamKatalogu | null {
+  const druhy: Jazyk = aktualniJazyk() === "en" ? "cs" : "en";
+  return najdiVKatalogu(nazev) ?? najdiVKatalogu(nazev, druhy);
+}
+
 // Emoji: nejdřív katalog jazyka appky, pak toho druhého (smíšené košíky, starší položky).
 export function emojiPolozky(nazev: string, kategorie: string): string {
-  const druhy: Jazyk = aktualniJazyk() === "en" ? "cs" : "en";
-  return (
-    najdiVKatalogu(nazev)?.emoji ?? najdiVKatalogu(nazev, druhy)?.emoji ?? EMOJI_KATEGORIE[kategorie as KategorieId] ?? "🛒"
-  );
+  return zaznamPolozky(nazev)?.emoji ?? EMOJI_KATEGORIE[kategorie as KategorieId] ?? "🛒";
 }
 
 export const POCET_V_KATALOGU = new Set([...index("cs").presne.values()]).size;

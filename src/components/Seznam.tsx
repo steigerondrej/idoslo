@@ -16,7 +16,7 @@ import { hlaska, useTema } from "@/lib/tema";
 import Vybuch, { vybuchnout } from "./Vybuch";
 import { Konfety } from "./Pozvanka";
 import Postavicka from "./Postavicka";
-import { hledatVKatalogu, najdiVKatalogu } from "@/lib/katalog";
+import { hledatVKatalogu, zaznamPolozky } from "@/lib/katalog";
 import { normalizuj } from "@/lib/text";
 import { formatKod, sdiletPozvanku } from "@/lib/kosik";
 import { kdyPridano } from "@/lib/cas";
@@ -300,7 +300,7 @@ export default function Seznam({
     const mapa = new Map<string, Polozka[]>();
     for (const p of koupit) {
       // Starší položky bez kategorie zařadí katalog (ručně zvolená kategorie má přednost).
-      const kat = p.kategorie === "ostatni" ? (najdiVKatalogu(p.nazev)?.kategorie ?? "ostatni") : p.kategorie;
+      const kat = p.kategorie === "ostatni" ? (zaznamPolozky(p.nazev)?.kategorie ?? "ostatni") : p.kategorie;
       mapa.set(kat, [...(mapa.get(kat) ?? []), p]);
     }
     return [...mapa.entries()].sort((a, b) => poradiKategorie(a[0]) - poradiKategorie(b[0]));
@@ -367,7 +367,7 @@ export default function Seznam({
         mnozstvi,
         poznamka: null,
         // Kategorii určí katalog běžných položek, neznámé věci jdou do Ostatní.
-        kategorie: najdiVKatalogu(nazev)?.kategorie ?? "ostatni",
+        kategorie: zaznamPolozky(nazev)?.kategorie ?? "ostatni",
         stav: "koupit",
         pridal: clenId,
         pridano: new Date().toISOString(),
@@ -998,7 +998,7 @@ function Dlazdicka({ nazev, kategorie, uz, onClick }: { nazev: string; kategorie
   return (
     <button type="button" onClick={onClick} className="relative flex w-14 shrink-0 flex-col items-center active:scale-95">
       <span className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl ${uz ? "bg-akcent-svetle" : "bg-povrch ring-1 ring-linka"}`}>
-        <EmojiPolozky nazev={nazev} kategorie={kategorie ?? najdiVKatalogu(nazev)?.kategorie ?? "ostatni"} />
+        <EmojiPolozky nazev={nazev} kategorie={kategorie ?? zaznamPolozky(nazev)?.kategorie ?? "ostatni"} />
       </span>
       <span className="mt-0.5 w-full truncate text-center text-[10px] leading-tight text-tlumena">{nazev}</span>
       {uz && (

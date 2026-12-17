@@ -1,7 +1,7 @@
 // Rozpoznání toho, co člověk napíše do pole „Co došlo?“ (D24).
 // „mléko, rohlíky, máslo“ = 3 položky. „2 mléka“, „mléko 2 l“, „rohlíky 10x“ = název + množství.
 
-import { najdiVKatalogu } from "./katalog";
+import { zaznamPolozky } from "./katalog";
 import { sVelkym } from "./text";
 import { aktualniJazyk, t } from "./preklad";
 
@@ -54,7 +54,7 @@ export function rozpoznatPolozku(vstup: string): { nazev: string; mnozstvi: stri
 
   // „2 mléka“ → Mléko: když je u čísla jen tvar slova z katalogu (stejný počet slov), vezme se název z katalogu.
   if (mnozstvi) {
-    const zaznam = najdiVKatalogu(nazev);
+    const zaznam = zaznamPolozky(nazev);
     if (zaznam && zaznam.nazev.split(" ").length === nazev.split(" ").length) nazev = zaznam.nazev;
   }
   return { nazev: sVelkym(nazev), mnozstvi };
